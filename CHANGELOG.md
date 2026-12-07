@@ -18,6 +18,18 @@ Published version: to be confirmed.
   `GET /v1/anime/52991/forum` → topic `2151690` ("Episode 28 Discussion") with `replies: null`.
   *After:* `replies: 1200`. Cached forum lists are refetched on their next request.
 
+### Added
+
+- **`aboutHtml` on `/v1/users/:username`, `/v1/users/:username/full` and `/v1/users/:username/about`:
+  the About as MyAnimeList renders it** (issue #20). `about` stays exactly as it was, plain text;
+  `aboutHtml` keeps what the text drops — images, centred blocks, links, colours, spoiler buttons.
+  **It is untrusted HTML**: it carries MyAnimeList's inline `onClick` handlers and `<iframe>` embeds,
+  so sanitise it before rendering. `null` when the profile has no About; an About made only of
+  images has `aboutHtml` and `about: null`. *Before:* `GET /v1/users/AMayacrab/about` →
+  `{ "about": "…• 𝚐𝚒𝚝𝚑𝚞𝚋 • 𝚕𝚊𝚜𝚝.𝚏𝚖 •…" }`, the five images and the link targets gone. *After:* the
+  same `about`, plus `aboutHtml` starting `<div style="text-align: center;"><img class="userimg …`.
+  Cached profiles are refetched on their next request.
+
 ## 2026-11-18
 
 Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); the wait for a refresh in flight: to be confirmed.

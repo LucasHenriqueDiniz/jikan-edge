@@ -37,6 +37,7 @@ function dbWithCachedProfile(): D1Database {
     profile_url: 'https://myanimelist.net/profile/Xinil',
     avatar_url: null,
     about: null,
+    about_html: null,
     gender: null,
     location: null,
     birthday: null,

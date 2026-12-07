@@ -160,6 +160,10 @@ footer a { color: var(--paper-dim); }
 <ul>
 <li><strong>A forum topic with 1,000 or more replies had <code>replies: null</code>.</strong> MyAnimeList writes the count with a thousands separator (<code>1,200</code>), and the parser only read plain digits, so the count was dropped. Affects <code>/v1/anime/:id/forum</code> and <code>/v1/manga/:id/forum</code> (issue #19). <em>Before:</em> <code>GET /v1/anime/52991/forum</code> → topic <code>2151690</code> (&quot;Episode 28 Discussion&quot;) with <code>replies: null</code>. <em>After:</em> <code>replies: 1200</code>. Cached forum lists are refetched on their next request.</li>
 </ul>
+<h3 class="group-label added">Added</h3>
+<ul>
+<li><strong><code>aboutHtml</code> on <code>/v1/users/:username</code>, <code>/v1/users/:username/full</code> and <code>/v1/users/:username/about</code>: the About as MyAnimeList renders it</strong> (issue #20). <code>about</code> stays exactly as it was, plain text; <code>aboutHtml</code> keeps what the text drops — images, centred blocks, links, colours, spoiler buttons. <strong>It is untrusted HTML</strong>: it carries MyAnimeList's inline <code>onClick</code> handlers and <code>&lt;iframe&gt;</code> embeds, so sanitise it before rendering. <code>null</code> when the profile has no About; an About made only of images has <code>aboutHtml</code> and <code>about: null</code>. <em>Before:</em> <code>GET /v1/users/AMayacrab/about</code> → <code>{ &quot;about&quot;: &quot;…• 𝚐𝚒𝚝𝚑𝚞𝚋 • 𝚕𝚊𝚜𝚝.𝚏𝚖 •…&quot; }</code>, the five images and the link targets gone. <em>After:</em> the same <code>about</code>, plus <code>aboutHtml</code> starting <code>&lt;div style=&quot;text-align: center;&quot;&gt;&lt;img class=&quot;userimg …</code>. Cached profiles are refetched on their next request.</li>
+</ul>
 </section>
 
 <section class="entry">

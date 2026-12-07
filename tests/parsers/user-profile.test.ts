@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseUserProfile, parseUserStatistics } from '../../src/parsers/user-profile.parser';
 import { parseUserFavorites } from '../../src/parsers/user-favorites.parser';
+import { divContent, richText } from '../../src/parsers/html';
 
 const html = readFileSync('tests/fixtures/users/profile-valid.html', 'utf8');
 describe('user profile parser', () => {
@@ -106,6 +107,56 @@ describe('user profile parser, against a real profile', () => {
     expect(parseUserProfile(noAvatar, 'AMayacrab', '2026-07-19T00:00:00.000Z').avatarUrl).toBeNull();
     const noAbout = realHtml.replace('class="user-profile-about', 'class="user-profile-nothing');
     expect(parseUserProfile(noAbout, 'AMayacrab', '2026-07-19T00:00:00.000Z').about).toBeNull();
+    expect(parseUserProfile(noAbout, 'AMayacrab', '2026-07-19T00:00:00.000Z').aboutHtml).toBeNull();
+  });
+});
+
+// Issue #20: the About as MAL renders it, for consumers that draw it themselves. The two real Abouts
+// cover what the issue names: AMayacrab's is a centred block of images and links, Archaeon's (the
+// `about-spoiler-real.html` excerpt, captured 2026-12-07) a spoiler button that hides a YouTube iframe.
+describe('user profile aboutHtml', () => {
+  const at = '2026-07-19T00:00:00.000Z';
+  const wordBreak = (page: string) =>
+    page.indexOf('<div class="word-break">', page.indexOf('class="user-profile-about'));
+  const aboutInner = (page: string) => divContent(page, wordBreak(page));
+  const withAbout = (inner: string) => realHtml.replace(aboutInner(realHtml), () => inner);
+
+  it('keeps the markup the text drops: centred block, images, links', () => {
+    const profile = parseUserProfile(realHtml, 'AMayacrab', at);
+    expect(profile.aboutHtml?.startsWith('<div style="text-align: center;">')).toBe(true);
+    expect(profile.aboutHtml?.match(/<img\b/g)).toHaveLength(5);
+    expect(profile.aboutHtml).toContain('href="https://github.com/LucasHenriqueDiniz"');
+    expect(profile.about).not.toContain('github.com');
+  });
+
+  it('is the same markup the text is read from, trimmed and otherwise untouched', () => {
+    const profile = parseUserProfile(realHtml, 'AMayacrab', at);
+    expect(profile.aboutHtml).toBe(aboutInner(realHtml).trim());
+    expect(aboutInner(realHtml)).not.toBe(aboutInner(realHtml).trim());
+    // Entities stay encoded: decoding is the renderer's job, and a decoded `&lt;` would become a tag.
+    expect(profile.aboutHtml).toContain('&#039;');
+    expect(richText(profile.aboutHtml ?? '')).toBe(profile.about);
+  });
+
+  it("passes MAL's spoiler script and iframe through, and keeps them out of the text", () => {
+    const spoilerAbout = readFileSync('tests/fixtures/users/about-spoiler-real.html', 'utf8');
+    const profile = parseUserProfile(withAbout(aboutInner(spoilerAbout)), 'AMayacrab', at);
+    expect(profile.aboutHtml).toContain(
+      '<div class="spoiler"><input type="button" class="button show_button" onClick=',
+    );
+    expect(profile.aboutHtml).toContain('<iframe class="movie youtube"');
+    expect(profile.about).toContain('What a day! What a lovely day!');
+    expect(profile.about).not.toMatch(/onClick|iframe/);
+  });
+
+  it('has HTML and no text when the About is only an image', () => {
+    const profile = parseUserProfile(
+      withAbout('\n  <img  class="userimg" src="https://image.myanimelist.net/ui/abc" /><br />\n'),
+      'AMayacrab',
+      at,
+    );
+    expect(profile.about).toBeNull();
+    expect(profile.aboutHtml).toBe('<img  class="userimg" src="https://image.myanimelist.net/ui/abc" /><br />');
   });
 });
 

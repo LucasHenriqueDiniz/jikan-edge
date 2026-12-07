@@ -257,6 +257,13 @@
                             "null"
                           ]
                         },
+                        "aboutHtml": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The About as MyAnimeList renders it, unchanged. Untrusted HTML: it carries MAL's inline onClick handlers (spoiler buttons), <iframe> embeds and style attributes, so sanitise it before rendering. Can be set where `about` is null, when the About is only images."
+                        },
                         "gender": {
                           "type": [
                             "string",
@@ -298,6 +305,7 @@
                         "profileUrl",
                         "avatarUrl",
                         "about",
+                        "aboutHtml",
                         "gender",
                         "location",
                         "birthday",
@@ -977,6 +985,13 @@
                                 "null"
                               ]
                             },
+                            "aboutHtml": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "The About as MyAnimeList renders it, unchanged. Untrusted HTML: it carries MAL's inline onClick handlers (spoiler buttons), <iframe> embeds and style attributes, so sanitise it before rendering. Can be set where `about` is null, when the About is only images."
+                            },
                             "gender": {
                               "type": [
                                 "string",
@@ -1018,6 +1033,7 @@
                             "profileUrl",
                             "avatarUrl",
                             "about",
+                            "aboutHtml",
                             "gender",
                             "location",
                             "birthday",
@@ -1530,10 +1546,18 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "aboutHtml": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The About as MyAnimeList renders it, unchanged. Untrusted HTML: it carries MAL's inline onClick handlers (spoiler buttons), <iframe> embeds and style attributes, so sanitise it before rendering. Can be set where `about` is null, when the About is only images."
                         }
                       },
                       "required": [
-                        "about"
+                        "about",
+                        "aboutHtml"
                       ]
                     },
                     "meta": {
@@ -15054,6 +15078,13 @@
                             "null"
                           ]
                         },
+                        "aboutHtml": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The About as MyAnimeList renders it, unchanged. Untrusted HTML: it carries MAL's inline onClick handlers (spoiler buttons), <iframe> embeds and style attributes, so sanitise it before rendering. Can be set where `about` is null, when the About is only images."
+                        },
                         "gender": {
                           "type": [
                             "string",
@@ -15095,6 +15126,7 @@
                         "profileUrl",
                         "avatarUrl",
                         "about",
+                        "aboutHtml",
                         "gender",
                         "location",
                         "birthday",

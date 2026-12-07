@@ -457,7 +457,7 @@ npm install</pre>
       { p: '/v1/users?q=&page=', ex: '/v1/users?q=xinil', d: 'Search users (24 per page). Zero matches → MAL’s own 404, passed through.' },
       { p: '/v1/users/:username', ex: '/v1/users/Xinil', d: 'Public profile.' },
       { p: '/v1/users/:username/full', ex: '/v1/users/Xinil/full', d: 'Profile + statistics + favorites + updates combined.' },
-      { p: '/v1/users/:username/about', ex: '/v1/users/Xinil/about', d: 'About text (derived from profile).' },
+      { p: '/v1/users/:username/about', ex: '/v1/users/Xinil/about', d: 'About as text and as MAL\'s HTML (untrusted: sanitise before rendering). Derived from profile.' },
       { p: '/v1/users/:username/statistics', ex: '/v1/users/Xinil/statistics', d: 'Anime/manga statistics.' },
       { p: '/v1/users/:username/favorites', ex: '/v1/users/Xinil/favorites', d: 'Favorite anime, manga, characters, people.' },
       { p: '/v1/users/:username/userupdates', ex: '/v1/users/Xinil/userupdates', d: 'Recent list updates (public "Last Updates" section).' },

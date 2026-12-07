@@ -81,6 +81,7 @@ const profile: UserProfile = {
   profileUrl: 'https://myanimelist.net/profile/tester',
   avatarUrl: null,
   about: null,
+  aboutHtml: null,
   gender: null,
   location: null,
   birthday: null,

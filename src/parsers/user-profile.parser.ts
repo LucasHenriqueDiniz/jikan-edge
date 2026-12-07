@@ -14,6 +14,12 @@ export const profileSchema = z.object({
   profileUrl: z.string().url(),
   avatarUrl: z.string().url().nullable(),
   about: z.string().nullable(),
+  aboutHtml: z
+    .string()
+    .nullable()
+    .describe(
+      "The About as MyAnimeList renders it, unchanged. Untrusted HTML: it carries MAL's inline onClick handlers (spoiler buttons), <iframe> embeds and style attributes, so sanitise it before rendering. Can be set where `about` is null, when the About is only images.",
+    ),
   gender: z.string().nullable(),
   location: z.string().nullable(),
   birthday: z.string().nullable(),
@@ -37,12 +43,17 @@ function section(html: string, marker: string, maxLength = 8_000): string {
 // The content is read by div depth, not to the first `</div>`: an About commonly opens with a
 // nested div (a centred image), and stopping at the inner close returned the wrapper markup with
 // none of the prose.
-function parseAbout(html: string): string | null {
+//
+// `aboutHtml` is that same inner markup, trimmed and otherwise unchanged (issue #20): entities stay
+// encoded and nothing is rewritten, so each consumer sanitises it for its own renderer. It is not
+// derived from `about`: an About made only of images has HTML and no text.
+function parseAbout(html: string): { about: string | null; aboutHtml: string | null } {
   const container = html.indexOf('class="user-profile-about');
-  if (container === -1) return null;
+  if (container === -1) return { about: null, aboutHtml: null };
   const opening = html.indexOf('<div class="word-break">', container);
-  if (opening === -1) return null;
-  return richText(divContent(html, opening)) || null;
+  if (opening === -1) return { about: null, aboutHtml: null };
+  const inner = divContent(html, opening);
+  return { about: richText(inner) || null, aboutHtml: inner.trim() || null };
 }
 
 function labelledValue(html: string, label: string): string | null {
@@ -71,7 +82,7 @@ export function parseUserProfile(
     // AMayacrab at 30,047 did not - 82 bytes apart). The class occurs exactly once per profile, so
     // there is no second avatar for this to drift onto.
     avatarUrl: capture(html, /<div class="user-image[^>]*">\s*<img[^>]+(?:data-src|src)="([^"]+)"/i),
-    about: parseAbout(html),
+    ...parseAbout(html),
     gender: labelledValue(status, 'Gender'),
     location: labelledValue(status, 'Location'),
     birthday: labelledValue(status, 'Birthday'),

@@ -144,7 +144,7 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
     favorites,
     updates: userUpdates,
   }),
-  '/v1/users/:username/about': userProfile.profileSchema.pick({ about: true }),
+  '/v1/users/:username/about': userProfile.profileSchema.pick({ about: true, aboutHtml: true }),
   '/v1/users/:username/friends': list(userFriends.friendSchema),
   '/v1/users/:username/clubs': list(userClubs.clubSchema),
   '/v1/users/:username/reviews': list(reviews.entrySchema),

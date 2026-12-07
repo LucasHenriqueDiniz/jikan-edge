@@ -173,9 +173,12 @@ export class UserService {
     );
   }
 
-  async about(username: string, requestId: string): Promise<ServiceResponse<{ about: string | null }>> {
+  async about(
+    username: string,
+    requestId: string,
+  ): Promise<ServiceResponse<{ about: string | null; aboutHtml: string | null }>> {
     const result = await this.profile(username, requestId);
-    return { ...result, data: { about: result.data.about } };
+    return { ...result, data: { about: result.data.about, aboutHtml: result.data.aboutHtml } };
   }
 
   async fullProfile(username: string, requestId: string): Promise<ServiceResponse<UserFullProfile>> {

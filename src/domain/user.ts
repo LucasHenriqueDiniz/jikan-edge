@@ -4,6 +4,8 @@ export interface UserProfile {
   profileUrl: string;
   avatarUrl: string | null;
   about: string | null;
+  // The same About as MAL renders it. Untrusted markup: see `aboutHtml` in the profile parser.
+  aboutHtml: string | null;
   gender: string | null;
   location: string | null;
   birthday: string | null;
@@ -49,7 +51,10 @@ export interface UserStatistics {
 // anchored on a string ("About Me") that does not exist on the page. The bump is required, not
 // cosmetic: every profile cached under v4 holds `null` for both, and those rows would otherwise
 // serve the missing fields until their 6 h TTL expired.
-export const PARSER_VERSION = 'user-html-v5';
+//
+// v6: `aboutHtml`, the About as MAL renders it (issue #20). Every row cached under v5 has no value
+// for it, and without the bump those profiles would answer `aboutHtml: null` until their TTL ran out.
+export const PARSER_VERSION = 'user-html-v6';
 
 export function usernameKey(username: string): string {
   return username.trim().toLowerCase();

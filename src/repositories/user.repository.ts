@@ -1,7 +1,7 @@
 import { LIST_PARSER_VERSION, type MediaType, type UserMediaListEntry } from '../domain/list-entry';
 import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../domain/user';
 
-// Mirrors the `users` table in migration 0001: the four columns declared NOT NULL (plus the primary
+// Mirrors the `users` table in migration 0001 (plus `about_html`, added by 0014): the four columns declared NOT NULL (plus the primary
 // key) are `string`, the rest are nullable. Reading the row as `Record<string, string | null>` and
 // asserting the difference away with `!` said the same thing, but said it four times and in a place
 // where nothing checks it against the schema.
@@ -11,6 +11,7 @@ type UserRow = {
   profile_url: string;
   avatar_url: string | null;
   about: string | null;
+  about_html: string | null;
   gender: string | null;
   location: string | null;
   birthday: string | null;
@@ -31,6 +32,7 @@ export class UserRepository {
       profileUrl: row.profile_url,
       avatarUrl: row.avatar_url,
       about: row.about,
+      aboutHtml: row.about_html,
       gender: row.gender,
       location: row.location,
       birthday: row.birthday,
@@ -52,14 +54,15 @@ export class UserRepository {
     const key = profile.username.toLowerCase();
     await this.db.batch([
       this.db
-        .prepare(`INSERT INTO users(username_key, canonical_username, profile_url, avatar_url, about, gender, location, birthday, joined_at, last_online_at, fetched_at, parser_version, source_status)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(username_key) DO UPDATE SET canonical_username=excluded.canonical_username, profile_url=excluded.profile_url, avatar_url=excluded.avatar_url, about=excluded.about, gender=excluded.gender, location=excluded.location, birthday=excluded.birthday, joined_at=excluded.joined_at, last_online_at=excluded.last_online_at, fetched_at=excluded.fetched_at, parser_version=excluded.parser_version, source_status=excluded.source_status`)
+        .prepare(`INSERT INTO users(username_key, canonical_username, profile_url, avatar_url, about, about_html, gender, location, birthday, joined_at, last_online_at, fetched_at, parser_version, source_status)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(username_key) DO UPDATE SET canonical_username=excluded.canonical_username, profile_url=excluded.profile_url, avatar_url=excluded.avatar_url, about=excluded.about, about_html=excluded.about_html, gender=excluded.gender, location=excluded.location, birthday=excluded.birthday, joined_at=excluded.joined_at, last_online_at=excluded.last_online_at, fetched_at=excluded.fetched_at, parser_version=excluded.parser_version, source_status=excluded.source_status`)
         .bind(
           key,
           profile.canonicalUsername,
           profile.profileUrl,
           profile.avatarUrl,
           profile.about,
+          profile.aboutHtml,
           profile.gender,
           profile.location,
           profile.birthday,

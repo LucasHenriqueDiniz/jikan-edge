@@ -14,6 +14,7 @@ const profile: UserProfile = {
   profileUrl: 'https://myanimelist.net/profile/CaseUser',
   avatarUrl: null,
   about: null,
+  aboutHtml: null,
   gender: null,
   location: null,
   birthday: null,
@@ -80,6 +81,15 @@ describe('D1 integration: persistence and cache', () => {
     expect((await users.getProfile('caseuser'))?.canonicalUsername).toBe('CaseUser');
     expect((await bindings.DB.prepare('SELECT COUNT(*) count FROM users').first<{ count: number }>())?.count).toBe(1);
     expect((await users.getStatistics('caseuser'))?.anime.completed).toBe(2);
+  });
+  // `users` has one column per field, so a field the INSERT, the UPDATE or the row mapping forgets
+  // comes back null with no error. The second save checks the ON CONFLICT branch, not just the INSERT.
+  it('stores the About HTML in its own column, through insert and upsert', async () => {
+    const users = new UserRepository(bindings.DB);
+    await users.saveProfile({ ...profile, about: 'Hi', aboutHtml: '<b>Hi</b>' }, statistics);
+    expect((await users.getProfile('caseuser'))?.aboutHtml).toBe('<b>Hi</b>');
+    await users.saveProfile({ ...profile, about: 'Bye', aboutHtml: '<i>Bye</i>' }, statistics);
+    expect(await users.getProfile('caseuser')).toMatchObject({ about: 'Bye', aboutHtml: '<i>Bye</i>' });
   });
   it('replaces a complete list atomically and keeps media types separate', async () => {
     const users = new UserRepository(bindings.DB);
