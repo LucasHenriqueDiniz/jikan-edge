@@ -137,6 +137,7 @@ footer a { color: var(--paper-dim); }
     <nav class="toc" aria-label="Releases">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-07">2026-12-07</a></li>
 <li><a href="#2026-11-18">2026-11-18</a></li>
 <li><a href="#2026-11-17">2026-11-17</a></li>
 <li><a href="#2026-11-16">2026-11-16</a></li>
@@ -151,6 +152,15 @@ footer a { color: var(--paper-dim); }
 <li><a href="#before-2026-07-30">Before 2026-07-30</a></li>
 </ul>
     </nav>
+
+<section class="entry">
+<h2 id="2026-12-07"><a href="#2026-12-07">2026-12-07</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>A forum topic with 1,000 or more replies had <code>replies: null</code>.</strong> MyAnimeList writes the count with a thousands separator (<code>1,200</code>), and the parser only read plain digits, so the count was dropped. Affects <code>/v1/anime/:id/forum</code> and <code>/v1/manga/:id/forum</code> (issue #19). <em>Before:</em> <code>GET /v1/anime/52991/forum</code> → topic <code>2151690</code> (&quot;Episode 28 Discussion&quot;) with <code>replies: null</code>. <em>After:</em> <code>replies: 1200</code>. Cached forum lists are refetched on their next request.</li>
+</ul>
+</section>
 
 <section class="entry">
 <h2 id="2026-11-18"><a href="#2026-11-18">2026-11-18</a></h2>

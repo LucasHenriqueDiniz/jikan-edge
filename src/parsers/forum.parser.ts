@@ -26,7 +26,7 @@ export function parseForum(html: string): ForumThread[] {
     const title = decodeHtml(titleMatch[1]);
     const startedBy = block.match(/forum_postusername"><a href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? null;
     const startedDate = block.match(/<span class="lightLink">([^<]+)<\/span>/i)?.[1] ?? null;
-    const replies = numeric(block.match(/class="forum_boardrow2"[^>]*>\s*(\d+)\s*<\/td>/i)?.[1] ?? null);
+    const replies = numeric(block.match(/class="forum_boardrow2"[^>]*>\s*([\d,]+)\s*<\/td>/i)?.[1] ?? null);
     const lastPostBy = block.match(/>by <a href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? null;
     const candidate = {
       topicId,

@@ -19,6 +19,22 @@ describe('forum parser', () => {
     ]);
   });
 
+  // Real row (2026-12-07, issue #19): MAL writes 1,200 with a thousands separator, and the
+  // count came out null.
+  it('reads a reply count with a thousands separator', () => {
+    const real = readFileSync('tests/fixtures/forum/anime-forum-thousands-real.html', 'utf8');
+    expect(parseForum(real)).toEqual([
+      {
+        topicId: 2151690,
+        title: 'Sousou no Frieren Episode 28 Discussion',
+        startedBy: 'anime-prime',
+        startedDate: 'Mar 22, 2024',
+        replies: 1200,
+        lastPostBy: 'nikqiv',
+      },
+    ]);
+  });
+
   // Real pages (2026-11-05): anime 38099 and manga 175006, which have no topics. 502 before.
   describe('a title with no topics', () => {
     const anime = readFileSync('tests/fixtures/forum/anime-no-topics-real.html', 'utf8');

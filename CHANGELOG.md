@@ -6,6 +6,18 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-07
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **A forum topic with 1,000 or more replies had `replies: null`.** MyAnimeList writes the count
+  with a thousands separator (`1,200`), and the parser only read plain digits, so the count was
+  dropped. Affects `/v1/anime/:id/forum` and `/v1/manga/:id/forum` (issue #19). *Before:*
+  `GET /v1/anime/52991/forum` → topic `2151690` ("Episode 28 Discussion") with `replies: null`.
+  *After:* `replies: 1200`. Cached forum lists are refetched on their next request.
+
 ## 2026-11-18
 
 Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); the wait for a refresh in flight: to be confirmed.
