@@ -8,7 +8,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-07
 
-Published version: to be confirmed.
+Published versions: `6058e650` (the forum reply counts); `f7712ca2` (`aboutHtml`).
 
 ### Fixed
 
