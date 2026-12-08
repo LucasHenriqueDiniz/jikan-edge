@@ -12,6 +12,8 @@ The milestone's production code is authorized for user profile, statistics and l
 
 `pnpm test` (vitest) · `pnpm typecheck` · `pnpm lint` (biome) · `pnpm test:integration` · `pnpm benchmark` · `pnpm dev` (`wrangler dev --remote`, binds the preview D1) · `pnpm dev:local` · `pnpm build` · `pnpm run db:migrate:remote` + `pnpm run db:migrate:preview` (every migration goes to both) · `pnpm vitest run tests/changelog -u` after editing `CHANGELOG.md`.
 
+To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge-remote` config in `.claude/launch.json` (`wrangler dev --remote`); `--local` goes out through the machine's network and reproduces none of it.
+
 ## Layout
 
 `src/source/` MAL client, URLs, page markers · `src/parsers/` pure HTML parsers (`html.ts` = shared helpers) · `src/domain/` · `src/repositories/` + `src/adapters/` D1 · `src/services/` (`cacheable.ts` = `withCache`) · `src/http/` routes, query contract, errors · `src/scheduled.ts` retention cron · `migrations/` · `tests/` (`fixtures/` are real MAL bytes) · `site/` landing page (`changelog.html`, `openapi.json` generated) · `docs/routes.md` per-route contract.
