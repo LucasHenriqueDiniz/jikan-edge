@@ -576,6 +576,8 @@ Measured on the preview D1 through the app (`wrangler dev --remote`), a `GET` an
 
 Three `GET` pairs fired the same way answered `200` twice each, with the same `data`. `ServiceError` gained an optional `retryAfterSeconds`, which `errorResponse` sends as `Retry-After`.
 
+**The first version waited out a refresh that had already failed.** The other request releases the lease when its refresh ends, written or not, and one that ends without writing anything failed — MyAnimeList answered 404, or did not answer. Shipped as `5774f35e`, a `GET` and a `HEAD` together for anime `99999991` in production: the `HEAD` fetched and got its `404` in 1.87 s, the `GET` waited the full five seconds and answered `503 REFRESH_IN_PROGRESS` at 6.9 s, where before the wait it got that `503` in ~0.3 s. Each look now also tries the lease when the row has not landed; once it is free, the waiting request refreshes itself and answers what MyAnimeList says. On the preview D1, four such pairs on ids that do not exist answered `404` to both requests, the waiting one in 1.3–2.6 s; two pairs on real uncached pages still answered `200` to both.
+
 ## Rate limiting
 
 Hardened on 2026-07-27, before public announcement. Two limits per **global IP** (the old key was `IP:route`, which multiplied one IP's budget by the number of routes — ~5,700 req/min across 96 routes; fixed):

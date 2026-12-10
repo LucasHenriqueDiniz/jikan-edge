@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CacheEntry } from '../../src/ports/driven/catalog-store.port';
-import { isOversizeRow, withCache, type CacheDeps, type WaitUntil } from '../../src/services/cacheable';
+import { isOversizeRow, ServiceError, withCache, type CacheDeps, type WaitUntil } from '../../src/services/cacheable';
 
 const FRESH = '2999-01-01T00:00:00.000Z';
 
@@ -445,5 +445,54 @@ describe('withCache when another request holds the lease and nothing is stored',
 
     expect(result).toMatchObject({ data: 'stored', stale: true });
     expect(sleep).not.toHaveBeenCalled();
+  });
+});
+
+// The other request can end without writing anything — MyAnimeList answered 404, or failed — and
+// release the lease. Measured in production on 2026-11-18 (5774f35e), a GET and a HEAD together for
+// anime 99999991: the HEAD fetched and got its 404 in 1.87 s, the GET waited out the five seconds
+// and answered 503 at 6.9 s. Before the wait existed it answered that 503 in ~0.3 s.
+describe('withCache when the request it waits for ends without writing anything', () => {
+  /** Nothing ever lands; the lease is taken for the first `heldFor` attempts, then free. */
+  function abandonedRefresh(heldFor: number, refresh: () => Promise<string>) {
+    let attempts = 0;
+    const acquire = vi.fn(async () => {
+      attempts += 1;
+      return attempts > heldFor;
+    });
+    const release = vi.fn(async () => {});
+    const sleeps: number[] = [];
+    const dependencies: CacheDeps = {
+      cache: { get: async () => null, put: vi.fn(async () => {}), isFresh: () => false },
+      locks: { acquire, release },
+      sleep: async (ms: number) => {
+        sleeps.push(ms);
+      },
+    };
+    const refreshSpy = vi.fn(refresh);
+    const call = () =>
+      withCache(dependencies, 'anime:1:episodes:page:1', 60, 'v3', async () => null, refreshSpy, 'req');
+    return { call, acquire, release, sleeps, refresh: refreshSpy };
+  }
+
+  it('takes the lease once it is free and refreshes itself', async () => {
+    const { call, refresh, release, sleeps } = abandonedRefresh(3, async () => 'fetched here');
+
+    const result = await call();
+
+    expect(result).toMatchObject({ data: 'fetched here', cached: false, stale: false });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledOnce();
+    // Attempt 1 is the one before the wait; attempt 4, after the third pause, is free.
+    expect(sleeps).toHaveLength(3);
+  });
+
+  it('answers the error its own refresh gets, not REFRESH_IN_PROGRESS', async () => {
+    const notFound = new ServiceError('NOT_FOUND', 404, 'Unable to refresh this resource.');
+    const { call } = abandonedRefresh(2, async () => {
+      throw notFound;
+    });
+
+    await expect(call()).rejects.toBe(notFound);
   });
 });

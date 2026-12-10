@@ -32,7 +32,7 @@ Published versions: `6058e650` (the forum reply counts); `f7712ca2` (`aboutHtml`
 
 ## 2026-11-18
 
-Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); the wait for a refresh in flight: to be confirmed.
+Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); `5774f35e`, then a follow-up to be confirmed (the wait for a refresh in flight).
 
 ### Fixed
 
@@ -59,7 +59,9 @@ Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Con
   request on 11 of 12 uncached pages in a test. The second request now waits, up to five seconds,
   for what the first one fetches and answers it. *Before:* `503`, no `Retry-After`. *After:* `200`
   for both; a `503 REFRESH_IN_PROGRESS` remains only if the fetch takes longer than five seconds,
-  and it now carries `Retry-After: 5`.
+  and it now carries `Retry-After: 5`. The first version (`5774f35e`) also waited the five seconds
+  when the first request's fetch failed, and answered `503` where the first got its `404`; the
+  follow-up fetches again once the first request gives up, so both get the same answer.
 
 ### Changed
 
