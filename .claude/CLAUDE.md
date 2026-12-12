@@ -22,6 +22,7 @@ To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge
 
 ## Working rules
 
+- The house rules (architecture, naming, git, testing) are skills of the `hexagram` Claude Code plugin (`imgabrieldev/hexagram`), installed per machine. Where they differ, this repo's own instructions win.
 - Treat Jikan as a functional reference, not as a full-compatibility requirement.
 - **Every push to `main` deploys to production in about a minute.** A migration the new code needs goes to both databases before the push, and `wrangler deploy` is not run by hand before one: it publishes the file tree, not the commit.
 - `/v4/*` answers `404 NOT_FOUND` naming the `/v1` path and the migration guide; do not alias it to `/v1`. The paths match Jikan's and the shapes do not, so an alias hands a Jikan client `undefined` with no error. A real `/v4` adapter waits for measured demand (`docs/research/2026-07-19-jikan-compatibility-market-scope.md`).
@@ -38,14 +39,14 @@ To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge
 
 Measured facts and the reasons behind past decisions. Read the matching file before working in its area.
 
-- [docs/agent-guide/deploy-and-changelog.md](../docs/agent-guide/deploy-and-changelog.md) — committing a consumer-visible change, editing `CHANGELOG.md`, pushing to `main`, deploying, `wrangler.jsonc`, preview D1, migrations
-- [docs/agent-guide/routes-and-scope.md](../docs/agent-guide/routes-and-scope.md) — adding, changing or reopening a route (search, clubs, random, episodes, genres…), rate limit, landing page, self-hosting
-- [docs/agent-guide/users-and-lists.md](../docs/agent-guide/users-and-lists.md) — `/v1/users/*`: profile statistics, `animelist`/`mangalist`, `PARSER_VERSION`/`LIST_PARSER_VERSION`
-- [docs/agent-guide/parsers-and-fixtures.md](../docs/agent-guide/parsers-and-fixtures.md) — writing or fixing a parser, `src/parsers/html.ts`, images, fixtures, search params, `site/openapi.json`
-- [docs/agent-guide/editing-encoding-line-endings.md](../docs/agent-guide/editing-encoding-line-endings.md) — any batch or shell edit, or a diffstat that looks too big
-- [docs/agent-guide/query-params.md](../docs/agent-guide/query-params.md) — a query param, a filter, pagination or a page size; `src/http/query-contract.ts`
-- [docs/agent-guide/cache.md](../docs/agent-guide/cache.md) — `withCache`, stale fallback, leases, cache keys, parser versions, `sourceVersion`, the retention cron
-- [docs/agent-guide/production-errors-and-d1.md](../docs/agent-guide/production-errors-and-d1.md) — production errors (500/502/503/504), analytics or logs, querying the production D1, `d1-retry.ts`, page markers
-- [docs/agent-guide/review-2026-08-10.md](../docs/agent-guide/review-2026-08-10.md) — theme songs, staff, `/health`, `ServiceError`, `MalClient` retry, detail/full cache priming
-- [docs/agent-guide/unimplemented-routes-and-validation.md](../docs/agent-guide/unimplemented-routes-and-validation.md) — implementing a missing Jikan route or widening the product
-- [docs/agent-guide/repo-tooling.md](../docs/agent-guide/repo-tooling.md) — the git hooks, setting up a clone, where the house-style rules live
+- [docs/agent-guide/deploy-and-changelog.md](/docs/agent-guide/deploy-and-changelog.md) — committing a consumer-visible change, editing `CHANGELOG.md`, pushing to `main`, deploying, `wrangler.jsonc`, preview D1, migrations
+- [docs/agent-guide/routes-and-scope.md](/docs/agent-guide/routes-and-scope.md) — adding, changing or reopening a route (search, clubs, random, episodes, genres…), rate limit, landing page, self-hosting
+- [docs/agent-guide/users-and-lists.md](/docs/agent-guide/users-and-lists.md) — `/v1/users/*`: profile statistics, `animelist`/`mangalist`, `PARSER_VERSION`/`LIST_PARSER_VERSION`
+- [docs/agent-guide/parsers-and-fixtures.md](/docs/agent-guide/parsers-and-fixtures.md) — writing or fixing a parser, `src/parsers/html.ts`, images, fixtures, search params, `site/openapi.json`
+- [docs/agent-guide/editing-encoding-line-endings.md](/docs/agent-guide/editing-encoding-line-endings.md) — any batch or shell edit, or a diffstat that looks too big
+- [docs/agent-guide/query-params.md](/docs/agent-guide/query-params.md) — a query param, a filter, pagination or a page size; `src/http/query-contract.ts`
+- [docs/agent-guide/cache.md](/docs/agent-guide/cache.md) — `withCache`, stale fallback, leases, cache keys, parser versions, `sourceVersion`, the retention cron
+- [docs/agent-guide/production-errors-and-d1.md](/docs/agent-guide/production-errors-and-d1.md) — production errors (500/502/503/504), analytics or logs, querying the production D1, `d1-retry.ts`, page markers
+- [docs/agent-guide/review-2026-08-10.md](/docs/agent-guide/review-2026-08-10.md) — theme songs, staff, `/health`, `ServiceError`, `MalClient` retry, detail/full cache priming
+- [docs/agent-guide/unimplemented-routes-and-validation.md](/docs/agent-guide/unimplemented-routes-and-validation.md) — implementing a missing Jikan route or widening the product
+- [docs/agent-guide/repo-tooling.md](/docs/agent-guide/repo-tooling.md) — the git hooks, setting up a clone, where the house-style rules live
