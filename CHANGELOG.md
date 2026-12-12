@@ -6,6 +6,20 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-12
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **Two requests sent together for something MyAnimeList does not have no longer get different
+  answers.** Since `5774f35e` (2026-11-18) the second request waits for what the first one fetches.
+  When that fetch failed there was nothing to wait for, and it still waited the full five seconds and
+  answered `503 REFRESH_IN_PROGRESS`. It now fetches for itself as soon as the first one gives up.
+  *Before:* a `GET` and a `HEAD` together for `/v1/anime/99999991` → `404` in 1.9 s for one, `503`
+  in 6.9 s for the other. *After:* `404` for both. Waiting requests fetch one at a time, so with many
+  of them on the same failing page the last ones can still get the `503`, with its `Retry-After: 5`.
+
 ## 2026-12-07
 
 Published versions: `6058e650` (the forum reply counts); `f7712ca2` (`aboutHtml`).
@@ -32,7 +46,7 @@ Published versions: `6058e650` (the forum reply counts); `f7712ca2` (`aboutHtml`
 
 ## 2026-11-18
 
-Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); the wait for a refresh in flight: to be confirmed.
+Published versions: `b00d5e16` (the news fixes); `0c287825` (the user `Cache-Control`); `19ba28ff`, then `87cd9ef8` (the `/random` picks); `5774f35e` (the wait for a refresh in flight).
 
 ### Fixed
 
