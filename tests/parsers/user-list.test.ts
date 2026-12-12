@@ -1,13 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseUserAnimeList } from '../../src/parsers/user-anime-list.parser';
-import { parseUserMangaList } from '../../src/parsers/user-manga-list.parser';
+import type { MediaType } from '../../src/domain/list-entry';
 import { listLayout, parseUserMediaListSnapshot } from '../../src/parsers/user-list.parser';
 
 const modernAnime = readFileSync('tests/fixtures/users/anime-list-modern.html', 'utf8');
 const modernManga = readFileSync('tests/fixtures/users/manga-list-modern.html', 'utf8');
 const classicAnime = readFileSync('tests/fixtures/users/anime-list.html', 'utf8');
 const classicManga = readFileSync('tests/fixtures/users/manga-list.html', 'utf8');
+
+/** The entries of a page the parser accepts whole; anything else is a failure of the test that asked. */
+function completeEntries(html: string, username: string, mediaType: MediaType, fetchedAt: string) {
+  const result = parseUserMediaListSnapshot(html, username, mediaType, fetchedAt);
+  if (result.kind !== 'complete') throw new Error(`expected a complete list, got ${result.kind}`);
+  return result.items;
+}
 
 // MAL renders the list in whichever layout the user picked. Only the classic table used to be read, so every
 // modern-layout account matched zero rows and the completeness guard turned that into a 502.
@@ -24,7 +30,7 @@ describe('modern list layout', () => {
   });
 
   it('maps every field the classic table never carried', () => {
-    const entries = parseUserAnimeList(modernAnime, 'Xinil', '2026-07-30T00:00:00.000Z');
+    const entries = completeEntries(modernAnime, 'Xinil', 'anime', '2026-07-30T00:00:00.000Z');
     expect(entries[0]).toMatchObject({
       malId: 21,
       title: 'One Piece',
@@ -46,7 +52,7 @@ describe('modern list layout', () => {
   });
 
   it('uses the reading vocabulary for manga and drops MAL zero-as-unset', () => {
-    const entries = parseUserMangaList(modernManga, 'Xinil', '2026-07-30T00:00:00.000Z');
+    const entries = completeEntries(modernManga, 'Xinil', 'manga', '2026-07-30T00:00:00.000Z');
     expect(entries[0]).toMatchObject({
       malId: 14090,
       title: 'All Rounder Meguru',
@@ -79,7 +85,7 @@ describe('modern list layout', () => {
     ];
     const attribute = JSON.stringify(items).replace(/"/g, '&quot;');
     const html = `<!doctype html><html><body><table data-items="${attribute}"></table></body></html>`;
-    const entries = parseUserAnimeList(html, 'tester', '2026-07-30T00:00:00.000Z');
+    const entries = completeEntries(html, 'tester', 'anime', '2026-07-30T00:00:00.000Z');
     expect(entries[0]?.title).toBe('Fate&Stay <Night>  Extra');
   });
 
@@ -121,7 +127,7 @@ describe('modern list layout', () => {
 
   // `anime_num_episodes: 0` on One Piece means "still airing, count unknown", not zero episodes.
   it('never reports a zero count as a real value', () => {
-    const entries = parseUserAnimeList(modernAnime, 'Xinil', '2026-07-30T00:00:00.000Z');
+    const entries = completeEntries(modernAnime, 'Xinil', 'anime', '2026-07-30T00:00:00.000Z');
     expect(entries.every((entry) => entry.total === null || entry.total > 0)).toBe(true);
     expect(entries.every((entry) => entry.score === null || entry.score > 0)).toBe(true);
   });
@@ -131,8 +137,8 @@ describe('modern list layout', () => {
 // MAL's markup byte for byte. The hand-written stubs they replaced carried no progress cell at all, which
 // is why a parser that read the row-number cell as the progress passed the suite for as long as it did.
 describe('classic list layout', () => {
-  const classicAnimeEntries = parseUserAnimeList(classicAnime, 'amayacrab', '2026-07-19T00:00:00.000Z');
-  const classicMangaEntries = parseUserMangaList(classicManga, 'amayacrab', '2026-07-19T00:00:00.000Z');
+  const classicAnimeEntries = completeEntries(classicAnime, 'amayacrab', 'anime', '2026-07-19T00:00:00.000Z');
+  const classicMangaEntries = completeEntries(classicManga, 'amayacrab', 'manga', '2026-07-19T00:00:00.000Z');
 
   it('parses anime list rows without fetching', () => {
     expect(classicAnimeEntries).toHaveLength(7);

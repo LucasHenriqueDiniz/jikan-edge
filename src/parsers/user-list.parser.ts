@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { MediaType, UserMediaListEntry } from '../domain/list-entry';
-import { capture, numeric, ParserError } from './html';
+import { capture, numeric } from './html';
 
 export const entrySchema = z.object({
   username: z.string().min(1),
@@ -277,16 +277,4 @@ function evidence(
     terminalMarkerFound: /<\/html>\s*$/i.test(html),
     duplicateIds,
   };
-}
-
-export function parseUserMediaList(
-  html: string,
-  username: string,
-  mediaType: MediaType,
-  fetchedAt = new Date().toISOString(),
-): UserMediaListEntry[] {
-  const result = parseUserMediaListSnapshot(html, username, mediaType, fetchedAt);
-  if (result.kind !== 'complete')
-    throw new ParserError(result.kind === 'empty' ? 'empty_list_without_explicit_empty_marker' : result.reason);
-  return result.items;
 }
