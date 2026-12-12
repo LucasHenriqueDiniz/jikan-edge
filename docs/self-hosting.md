@@ -8,7 +8,7 @@ documentation it is linked; where it comes from this project's own measurements 
 
 ## Prerequisites
 
-- **Node.js 20+** and npm.
+- **Node.js 22.13+** and pnpm.
 - **A Cloudflare account.** The Free plan is enough to get it running — read
   [Free plan or Paid](#free-plan-or-paid) before putting it in front of anything real, because the
   10 ms CPU limit is a genuine constraint for this workload.

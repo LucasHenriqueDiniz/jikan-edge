@@ -35,6 +35,9 @@ import { RecommendationService } from './services/recommendation.service';
 import { ReviewService } from './services/review.service';
 import { SearchService } from './services/search.service';
 
+/** The response headers the README documents for callers, readable from a page on another origin. */
+const EXPOSED_HEADERS = 'ETag, Retry-After, X-Cache-Status, X-Request-Id, X-Worker-Version';
+
 const app: App = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 app.use('*', async (c, next) => {
@@ -43,7 +46,12 @@ app.use('*', async (c, next) => {
   // Public read-only API: CORS is fully open. Abuse control lives in the rate limiter, not here.
   c.header('Access-Control-Allow-Origin', '*');
   c.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  c.header('Access-Control-Allow-Headers', 'Content-Type');
+  // `If-None-Match` so a page can revalidate with the ETag it was given: it is not a safelisted request
+  // header, so a preflight that leaves it out blocks the request in the browser.
+  c.header('Access-Control-Allow-Headers', 'Content-Type, If-None-Match');
+  // A cross-origin script can read only the safelisted response headers (`Cache-Control` is one of them)
+  // unless the others are named here.
+  c.header('Access-Control-Expose-Headers', EXPOSED_HEADERS);
   if (c.req.method === 'OPTIONS') return c.body(null, 204);
   // Rate limits are keyed by client IP GLOBALLY (not per route) — a per-route key would let a
   // single IP multiply its budget by the number of routes. Two windows, mirroring Jikan's own

@@ -114,7 +114,7 @@ Errors are `{ "error": { code, message, requestId } }`. Quote the `requestId` wh
 ```
 
 - `page` accepts **1–1000**. Anything else is `400 INVALID_PAGE` rather than being silently clamped to 1.
-- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 50 (search, top, clubs, global reviews), 100 (recommendations), 36 (club members), 24 (user search), 20 (per-title reviews).
+- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 50 (search, top, clubs, global reviews), 100 (recommendations, episodes), 36 (club members), 24 (user search), 20 (per-title reviews).
 - `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` is derived from page fullness instead.
 - `limit` is accepted **as input** only on `/v1/users/{user}/animelist` and `/mangalist` (default 100, max 300), which paginate over D1 rather than over an upstream page.
 
@@ -128,8 +128,8 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 | --- | --- | --- |
 | `q` | 1–64 characters | Optional — a filters-only search with no `q` is valid |
 | `page` | 1–1000 | 50 results per page |
-| `type` | anime: `tv` `ova` `movie` `special` `ona` `music` · manga: `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` | |
-| `status` | `airing`/`publishing`, `complete`/`finished`, `upcoming` | |
+| `type` | anime: `tv` `ova` `movie` `special` `ona` `music` `cm` `pv` `tv_special` · manga: `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` | |
+| `status` | `airing`/`publishing`, `complete`/`finished`, `upcoming` · manga also `hiatus`, `discontinued` | |
 | `rating` | `g` `pg` `pg13` `r17` `r` `rx` | Anime only |
 | `score` / `min_score` | integer 1–10 | The same knob under two names — MyAnimeList's dropdown is a minimum. Passing both with different values is refused, not silently resolved |
 | `genres` | comma-separated genre ids | **ANDed**, not ORed: an entry must carry every id given. Ids come from `/v1/genres/anime` and `/v1/genres/manga` |
@@ -160,7 +160,8 @@ Two codes, and the distinction is the point for anyone porting from Jikan:
 `UNKNOWN_PARAMETER` means the name exists nowhere — likely a typo. `UNSUPPORTED_PARAMETER` means it
 exists in Jikan v4 and this API does not honour it; the message says why. Jikan parameters in that
 second group: `limit` (outside the user lists), `sfw`, `max_score`, `producers`, `genres_exclude`,
-`unapproved`, `preliminary`, `spoilers`, `kids`, `continuing`.
+`unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`, `continuing` (outside
+the season routes).
 
 ### Response headers
 
@@ -169,7 +170,8 @@ second group: `limit` (outside the user lists), `sfw`, `max_score`, `producers`,
 | `X-Cache-Status` | `hit`, `miss`, `stale`, `local` (random routes, drawn from D1), `rate_limited`, `error` (any error response), `unknown` |
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
-| `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` — seconds to wait before retrying |
+| `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |
+| `ETag` | On a `200` from `/v1` — send it back as `If-None-Match` and an unchanged resource answers `304` with no body. Absent on `/v1/random/*`, which is never cacheable |
 | `Access-Control-Allow-Origin` | `*` — see [CORS](#cors) |
 
 ### Error codes
@@ -190,7 +192,7 @@ A `4xx`/`5xx` only reaches you when there is **no** usable cached copy. If one e
 
 ### CORS
 
-Fully open (`Access-Control-Allow-Origin: *`) — call the API directly from any browser frontend. Abuse control is handled by the rate limiter, not by origin restrictions.
+Fully open (`Access-Control-Allow-Origin: *`) — call the API directly from any browser frontend. Abuse control is handled by the rate limiter, not by origin restrictions. The headers in the table above are readable from a page on another origin, and `If-None-Match` is accepted from one.
 
 ## Rate limits
 
@@ -245,7 +247,7 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 
 | Jikan route | Status here | Why |
 | --- | --- | --- |
-| `GET /clubs?q=` (club search) | `q` is ignored (index only) | `clubs.php?q=` performs **no** server-side filtering — any query returns the same list. MAL's real club search is an internal JS/AJAX endpoint, which this project's source policy forbids. |
+| `GET /clubs?q=` (club search) | `400` on `q` (index only) | `clubs.php?q=` performs **no** server-side filtering — any query returns the same list. MAL's real club search is an internal JS/AJAX endpoint, which this project's source policy forbids. |
 | `GET /top/reviews` | Not served | MAL has no review ranking mechanism (no sort-by-helpful, day-only date granularity). Serving it would be `reviews/anime` wearing a costume. |
 | `GET /users/{user}/history` | Not served | The MAL history page renders empty without login. `GET /v1/users/{user}/userupdates` covers the public equivalent from the profile page. |
 | `GET /users/{user}/external` | Not served | The MAL profile exposes no structured external links to source it from. |
@@ -254,10 +256,8 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 
 ### Known limitations on served routes
 
-- `GET /anime/{id}/episodes` fetches only MAL's first page — very long series return a truncated list (upstream pagination format unconfirmed).
 - `GET /anime/{id}/streaming` may return `[]` in production even when data exists: streaming availability is geo-dependent and MAL resolves Cloudflare's network to a different region.
 - `GET /random/*` draws only from locally cached entries rather than the full MAL database (no mass ID scanning, by policy). Empty local catalog → `404 NO_LOCAL_ENTRIES`.
-- Text-query searches with zero real matches mirror MAL's own fallback behavior (popular unrelated titles) instead of returning an empty list.
 
 ## Self-hosting
 

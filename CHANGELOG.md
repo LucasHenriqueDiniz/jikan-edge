@@ -8,7 +8,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-12
 
-Published version: to be confirmed.
+Published versions: to be confirmed.
 
 ### Fixed
 
@@ -19,6 +19,12 @@ Published version: to be confirmed.
   *Before:* a `GET` and a `HEAD` together for `/v1/anime/99999991` → `404` in 1.9 s for one, `503`
   in 6.9 s for the other. *After:* `404` for both. Waiting requests fetch one at a time, so with many
   of them on the same failing page the last ones can still get the `503`, with its `Retry-After: 5`.
+- **A web page on another origin can read the response headers, and revalidate with `If-None-Match`.**
+  Apart from a few standard ones such as `Cache-Control`, a browser hides every header the API does not
+  name, and it named none: a frontend that got a `429` could not see how long to wait. A request carrying
+  `If-None-Match` was blocked before it was sent. *Before:* `response.headers.get('Retry-After')` on a
+  `429` → `null`. *After:* `10` or `60`. Readable now: `ETag`, `Retry-After`, `X-Cache-Status`, `X-Request-Id` and
+  `X-Worker-Version`. Callers outside a browser see no difference in how they read them.
 
 ## 2026-12-07
 

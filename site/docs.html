@@ -244,7 +244,7 @@ footer a { color: var(--paper-dim); }
               <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code></li>
               <li><code>X-Request-Id</code> — per-request UUID</li>
               <li><code>X-Worker-Version</code> — deployed version</li>
-              <li><code>Retry-After</code> — on <code>429</code> only</li>
+              <li><code>Retry-After</code> — on <code>429</code>, and on a <code>503</code> worth retrying</li>
             </ul>
           </div>
           <div class="card">
@@ -286,16 +286,16 @@ footer a { color: var(--paper-dim); }
         <ol class="steps">
           <li>
             <b>Get the code</b>
-            <span>Node 18 or newer, and a Cloudflare account you can deploy Workers from.</span>
+            <span>Node 22.13 or newer, pnpm, and a Cloudflare account you can deploy Workers from.</span>
             <pre class="block">git clone https://github.com/LucasHenriqueDiniz/jikan-edge
 cd jikan-edge
-npm install</pre>
+pnpm install</pre>
           </li>
           <li>
             <b>Create the database</b>
             <span>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
             Idempotent, so it reuses one you already made.</span>
-            <pre class="block">npm run setup</pre>
+            <pre class="block">pnpm run setup</pre>
           </li>
           <li>
             <b>Deploy</b>
@@ -344,7 +344,7 @@ npm install</pre>
           <table>
             <thead><tr><th>Jikan route</th><th>Status</th><th>Why</th></tr></thead>
             <tbody>
-              <tr><td><code>/clubs?q=</code></td><td><span class="tag">q ignored</span></td><td>MAL's club search does no server-side filtering — the real search is an internal JS endpoint our source policy forbids.</td></tr>
+              <tr><td><code>/clubs?q=</code></td><td><span class="tag">400 on q</span></td><td>MAL's club search does no server-side filtering — the real search is an internal JS endpoint our source policy forbids.</td></tr>
               <tr><td><code>/top/reviews</code></td><td><span class="tag">not served</span></td><td>MAL has no review ranking mechanism (no sort-by-helpful, day-only dates). It would just be <code>/reviews/anime</code> in a costume.</td></tr>
               <tr><td><code>/users/:u/history</code></td><td><span class="tag">not served</span></td><td>The history page is empty without login. <code>/users/:u/userupdates</code> covers the public equivalent.</td></tr>
               <tr><td><code>/users/:u/external</code></td><td><span class="tag">not served</span></td><td>The MAL profile exposes no structured external links.</td></tr>
@@ -395,7 +395,7 @@ npm install</pre>
 
   // p: path template · ex: runnable example · d: description · n: extra note (optional)
   var GROUPS = [
-    { id: 'g-anime', title: 'Anime', note: 'Search accepts <code>q</code> (1–64 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> (comma-separated ids), <code>order_by</code> (score/episodes/type). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.', routes: [
+    { id: 'g-anime', title: 'Anime', note: 'Search accepts <code>q</code> (1–64 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> (comma-separated ids), <code>order_by</code> (start_date/score/episodes/end_date/type/members/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.', routes: [
       { p: '/v1/anime?q=&page=', ex: '/v1/anime?q=cowboy+bebop', d: 'Search anime — text query, filters, or both. 50 per page.' },
       { p: '/v1/anime/:id', ex: '/v1/anime/1', d: 'Anime detail.' },
       { p: '/v1/anime/:id/full', ex: '/v1/anime/1/full', d: 'Detail plus theme songs (openings/endings).' },

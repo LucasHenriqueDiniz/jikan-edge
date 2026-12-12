@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // `AGENTS.md` and `.claude/CLAUDE.md` are the same document under two names, because the tools that
@@ -42,6 +42,20 @@ describe('the agent guide under both of its names', () => {
     ] as const) {
       expect(text, name).toContain('.claude/launch.json');
       expect(text, name).not.toContain('.Codex/launch.json');
+    }
+  });
+
+  // The two copies sit at different depths, so a link relative to one is broken in the other: every
+  // `../docs/…` worked from `.claude/` and pointed outside the repository from the root. A leading
+  // slash is the repository root to GitHub, whichever file it is read from.
+  it('links to files that exist, from the repository root', () => {
+    const links = [...canonical.matchAll(/\]\(([^)\s]+)\)/g)]
+      .map((match) => match[1])
+      .filter((link) => !/^https?:/.test(link));
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link, 'a link both copies can follow starts with /').toMatch(/^\//);
+      expect(existsSync(new URL(`../..${link}`, import.meta.url)), link).toBe(true);
     }
   });
 });
