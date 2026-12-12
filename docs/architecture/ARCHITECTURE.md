@@ -316,4 +316,4 @@ own `/v1`.
 - [ ] **`docs/DEVLOG.md`, `docs/PROGRESS.md` and `docs/IDEAS.md` do not exist.** The `workflow`
       skill's implement step ends in one line in the first and a mark in the second; ideas that do
       not fit the current slice go to the third. Today that traffic has nowhere to land, so it ends
-      up in `.claude/CLAUDE.md`, which is why that file is 48 KB.
+      up in `docs/agent-guide/`, where the detail `.claude/CLAUDE.md` used to carry moved on 2026-12-08.
