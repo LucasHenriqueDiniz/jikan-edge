@@ -130,14 +130,38 @@ export const REFRESH_RETRY_AFTER_SECONDS = 5;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
+ * The value another request's refresh wrote, or `null` while there is none. The cache row is read
+ * first and the payload only once the row shows the refresh finished. The row has to be fresh and
+ * written by this parser version; anything else is not the refresh being waited for.
+ */
+async function landedRefresh<T>(
+  deps: CacheDeps,
+  key: string,
+  ttl: number,
+  parserVersion: string,
+  read: () => Promise<T | null>,
+): Promise<ServiceResponse<T> | null> {
+  const cache = await deps.cache.get(key);
+  if (!cache || cache.parserVersion !== parserVersion || !deps.cache.isFresh(cache)) return null;
+  const stored = await read();
+  if (!stored) return null;
+  return {
+    data: stored,
+    cached: true,
+    stale: false,
+    refreshFailed: false,
+    fetchedAt: cache.fetchedAt,
+    ttlSeconds: ttl,
+  };
+}
+
+/**
  * What came of another request's refresh: the value it wrote (`landed`), the lease it let go of
- * without writing anything (`lease` — it is now this request's), or `null` if neither happened by
- * the end of the wait.
+ * (`lease` — it is now this request's), or `null` if neither happened by the end of the wait.
  *
  * Only the cache row is read between pauses — one primary-key lookup — and the payload once, after the
  * row shows the refresh finished: a user list can be thousands of rows, and reading it on every look
- * would make the wait the expensive part. The row has to be fresh and written by this parser version;
- * anything else is not the refresh being waited for.
+ * would make the wait the expensive part.
  *
  * When the row has not landed, the look also tries the lease. The other request releases it when its
  * refresh ends, written or not, and a refresh that ended without writing anything failed — MyAnimeList
@@ -157,22 +181,8 @@ async function awaitRunningRefresh<T>(
   const sleep = deps.sleep ?? pause;
   for (const ms of LOOKS_WHILE_REFRESHING_MS) {
     await sleep(ms);
-    const cache = await deps.cache.get(key);
-    if (cache && cache.parserVersion === parserVersion && deps.cache.isFresh(cache)) {
-      const stored = await read();
-      if (stored)
-        return {
-          kind: 'landed',
-          response: {
-            data: stored,
-            cached: true,
-            stale: false,
-            refreshFailed: false,
-            fetchedAt: cache.fetchedAt,
-            ttlSeconds: ttl,
-          },
-        };
-    }
+    const response = await landedRefresh(deps, key, ttl, parserVersion, read);
+    if (response) return { kind: 'landed', response };
     if (await deps.locks.acquire(key, owner, leaseSeconds)) return { kind: 'lease' };
   }
   return null;
@@ -238,8 +248,8 @@ export async function withCache<T>(
       throw new ServiceError('REFRESH_IN_PROGRESS', 503, 'Resource refresh is already in progress.', {
         retryAfterSeconds: REFRESH_RETRY_AFTER_SECONDS,
       });
-    // The other request let the lease go without writing anything; this one holds it now and goes
-    // on to refresh like any request that took the lease first.
+    // The other request let the lease go; this one holds it now and goes on to refresh like any
+    // request that took the lease first.
   }
   const runRefresh = async (): Promise<{ value: T; fetchedAt: string }> => {
     const value = await refresh();
@@ -309,6 +319,12 @@ export async function withCache<T>(
   }
 
   try {
+    // A lease taken after waiting does not prove the other refresh failed: it may have written its
+    // row and released between this request's last look and its try for the lease. One more look,
+    // now that nobody else can be writing, keeps that from fetching the same page twice — and from
+    // answering MyAnimeList's error over a value that is already stored.
+    const landed = locked ? null : await landedRefresh(deps, key, ttl, parserVersion, read);
+    if (landed) return landed;
     const { value, fetchedAt } = await runRefresh();
     return { data: value, cached: false, stale: false, refreshFailed: false, fetchedAt, ttlSeconds: ttl };
   } catch (error) {

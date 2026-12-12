@@ -489,10 +489,117 @@ describe('withCache when the request it waits for ends without writing anything'
 
   it('answers the error its own refresh gets, not REFRESH_IN_PROGRESS', async () => {
     const notFound = new ServiceError('NOT_FOUND', 404, 'Unable to refresh this resource.');
-    const { call } = abandonedRefresh(2, async () => {
+    const { call, release } = abandonedRefresh(2, async () => {
       throw notFound;
     });
 
     await expect(call()).rejects.toBe(notFound);
+    // Held past the failure, the lease would keep the next request waiting out its 30 seconds.
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  // A look and the try for the lease are two trips to D1, and so are the other request's write and
+  // its release: both can land in between. The free lease then means "done", not "failed".
+  it('answers what the other request wrote when it lands between the look and the lease', async () => {
+    const dependencies = deps(null);
+    let written: CacheEntry | null = null;
+    dependencies.cache.get = async () => written;
+    dependencies.acquire.mockResolvedValueOnce(false).mockImplementationOnce(async () => {
+      written = entry('v3');
+      return true;
+    });
+    const refresh = vi.fn(async () => 'fetched twice');
+
+    const result = await withCache(
+      { ...dependencies, sleep: async () => {} },
+      'user:x:profile',
+      60,
+      'v3',
+      async () => (written ? 'written by the other request' : null),
+      refresh,
+      'req',
+    );
+
+    expect(result).toMatchObject({ data: 'written by the other request', cached: true, stale: false });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(dependencies.release).toHaveBeenCalledWith('user:x:profile', 'req');
+  });
+});
+
+describe('withCache when several requests wait for the same refresh', () => {
+  const notFound = new ServiceError('NOT_FOUND', 404, 'Unable to refresh this resource.');
+
+  /** Requests sent together over one store with one lease, each fetch taking 1.1 s of a fake clock. */
+  async function sendTogether(requests: number, fetch: (attempt: number) => string) {
+    vi.useFakeTimers();
+    try {
+      let row: CacheEntry | null = null;
+      let payload: string | null = null;
+      let holder: string | null = null;
+      let running = 0;
+      let mostRunning = 0;
+      const dependencies: CacheDeps = {
+        cache: {
+          get: async () => row,
+          put: async (value) => {
+            row = value;
+          },
+          isFresh: () => true,
+        },
+        locks: {
+          acquire: async (_key, owner) => {
+            if (holder) return false;
+            holder = owner;
+            return true;
+          },
+          release: async (_key, owner) => {
+            if (holder === owner) holder = null;
+          },
+        },
+      };
+      const refresh = vi.fn(async () => {
+        const attempt = refresh.mock.calls.length;
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1_100));
+        running -= 1;
+        payload = fetch(attempt);
+        return payload;
+      });
+      const answers = Promise.allSettled(
+        Array.from({ length: requests }, (_, index) =>
+          withCache(dependencies, 'anime:1', 60, 'v3', async () => payload, refresh, `req-${index}`),
+        ),
+      );
+      await vi.advanceTimersByTimeAsync(10_000);
+      return { answers: await answers, fetches: refresh.mock.calls.length, mostRunning, holder };
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('lets them refresh one at a time while every fetch fails, and leaves the lease free', async () => {
+    const { answers, fetches, mostRunning, holder } = await sendTogether(3, () => {
+      throw notFound;
+    });
+
+    expect(answers).toEqual(Array(3).fill({ status: 'rejected', reason: notFound }));
+    expect(fetches).toBe(3);
+    expect(mostRunning).toBe(1);
+    expect(holder).toBeNull();
+  });
+
+  it('answers the rest with what the first successful retry wrote', async () => {
+    const { answers, fetches } = await sendTogether(3, (attempt) => {
+      if (attempt === 1) throw notFound;
+      return 'fetched by the second';
+    });
+
+    expect(answers).toMatchObject([
+      { status: 'rejected', reason: notFound },
+      { status: 'fulfilled', value: { data: 'fetched by the second', cached: false } },
+      { status: 'fulfilled', value: { data: 'fetched by the second', cached: true } },
+    ]);
+    expect(fetches).toBe(2);
   });
 });
