@@ -1,7 +1,5 @@
 # Query param validation and pagination
 
-Moved verbatim from `.claude/CLAUDE.md` (2026-12-08) to keep the always-loaded guide small. Nothing here was reworded.
-
 ### Query param validation and pagination (2026-07-30)
 
 - **`src/http/query-contract.ts` is the source of truth for what each route accepts**, and `tests/routes/query-contract.test.ts` enumerates `app.routes` and fails if any GET route has no entry. A new route with no entry = a red test, not a silently absent guard.
@@ -13,4 +11,4 @@ Moved verbatim from `.claude/CLAUDE.md` (2026-12-08) to keep the always-loaded g
 - **`MAX_PAGE = 1000`** because each distinct page number fires a real request to MAL and writes a cache row — measured at 1.5 s to 8.6 s for `?page=200`.
 - **Page sizes are constants in `mal-urls.ts`.** The routes with `show=(page-1)*N` already carried them in the arithmetic; the two with `?p=` carried no number at all and were **measured**: `clubs.php` serves 50, a **per-title** review page serves 20. `docs/routes.md` said 50 for reviews, but that is the global list — using 50 would make `hasNextPage` wrong on every title review page.
 - **`total` is `null` outside the user lists**, and should stay that way: MAL does not print a total, and deriving one from `lastVisiblePage × perPage` would be an invented number in the `meta` of an API that removed a field for being misleading.
-- **`genres_exclude` does not coexist with `genres`**: MAL's `gx=1` **inverts** the sense of every `genre[]` in the request rather than adding an exclusion (`genre[]=12` → 17 results; `genre[]=12&gx=1` → 20 disjoint ones). Passing both is a contradiction and is refused.
+- **`genres_exclude` is refused on every route, because MAL's `gx=1` does nothing.** The first probe compared counts (`genre[]=12` → 17 results, with `gx=1` → 20) and read that as an inversion; comparing ids, 16 of 18 were the same entries. It was published and withdrawn on 2026-07-30 (`365d831`).

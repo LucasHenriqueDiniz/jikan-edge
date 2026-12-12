@@ -1,7 +1,5 @@
 # Editing files: encoding and line endings
 
-Moved verbatim from `.claude/CLAUDE.md` (2026-12-08) to keep the always-loaded guide small. Nothing here was reworded.
-
 ## Working rules — editing
 
 - **No batch shell editing of a file containing a non-ASCII character.** The rule holds for *any* tool that rewrites the whole file, not just PowerShell: `Get-Content`/`Set-Content` without `-Encoding` read UTF-8 as ANSI and `宏一` becomes `å®ä¸€`; `perl -pi` without `use open qw(:std :utf8)` does the same damage in the other direction, and in-place `sed`/`awk` depend on the locale. Use the editing tool, or Node with `readFileSync(f, 'utf8')` + `writeFileSync(f, s, 'utf8')`.
@@ -12,4 +10,4 @@ Moved verbatim from `.claude/CLAUDE.md` (2026-12-08) to keep the always-loaded g
   - Real cost (2026-08-27): commit `f7426e7` reported 697 insertions and 530 deletions for a 65-line change — `anime.service.ts`, `mal-client.ts` and `mal-client.test.ts` went in with CRLF in a repo whose `src/`/`tests/` is all LF. Fixed in `c7045c5`, but the dirty commit was already published; reviewing what actually changed became archaeology.
   - **Neither tests nor typecheck report it** — the 295 tests passed and `tsc` was clean with the line endings swapped. The only signal was the diffstat. So: **after editing, look at `git diff --stat` and compare it against the size of the change you made**; if it does not match, confirm with `git diff --stat --ignore-cr-at-eol` (the difference between the two numbers *is* the line-ending churn).
   - To fix it without touching the content, use Node (`s.replace(/\r\n/g, '\n')` with `readFileSync`/`writeFileSync` in `'utf8'`), never `dos2unix`/`sed` — that falls under the encoding rule above.
-  - **Normalize only what you flipped yourself.** `docs/routes.md`, `site/*` and **this file** are CRLF by origin; converting those would be the same unrequested churn in the opposite direction. Before "fixing" anything, check what the file was: `git show <previous-commit>:<file> | node -e "...count \r\n..."`.
+  - **Normalize only what you flipped yourself.** `docs/routes.md`, `site/index.html`, `site/docs.html`, `site/privacy.html`, `site/llms.txt`, `.claude/CLAUDE.md`, `AGENTS.md` and `docs/agent-guide/` are CRLF by origin; converting those would be the same unrequested churn in the opposite direction. Before "fixing" anything, check what the file was: `git show <previous-commit>:<file> | node -e "...count \r\n..."`.
