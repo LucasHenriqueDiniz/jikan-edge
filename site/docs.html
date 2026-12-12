@@ -244,7 +244,7 @@ footer a { color: var(--paper-dim); }
               <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code></li>
               <li><code>X-Request-Id</code> — per-request UUID</li>
               <li><code>X-Worker-Version</code> — deployed version</li>
-              <li><code>Retry-After</code> — on <code>429</code> only</li>
+              <li><code>Retry-After</code> — on <code>429</code>, and on a <code>503</code> worth retrying</li>
             </ul>
           </div>
           <div class="card">

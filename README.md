@@ -169,7 +169,8 @@ second group: `limit` (outside the user lists), `sfw`, `max_score`, `producers`,
 | `X-Cache-Status` | `hit`, `miss`, `stale`, `local` (random routes, drawn from D1), `rate_limited`, `error` (any error response), `unknown` |
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
-| `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` — seconds to wait before retrying |
+| `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |
+| `ETag` | On a `200` from `/v1` — send it back as `If-None-Match` and an unchanged resource answers `304` with no body. Absent on `/v1/random/*`, which is never cacheable |
 | `Access-Control-Allow-Origin` | `*` — see [CORS](#cors) |
 
 ### Error codes
@@ -190,7 +191,7 @@ A `4xx`/`5xx` only reaches you when there is **no** usable cached copy. If one e
 
 ### CORS
 
-Fully open (`Access-Control-Allow-Origin: *`) — call the API directly from any browser frontend. Abuse control is handled by the rate limiter, not by origin restrictions.
+Fully open (`Access-Control-Allow-Origin: *`) — call the API directly from any browser frontend. Abuse control is handled by the rate limiter, not by origin restrictions. The headers in the table above are readable from a page on another origin, and `If-None-Match` is accepted from one.
 
 ## Rate limits
 
