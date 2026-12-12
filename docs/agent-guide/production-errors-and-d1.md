@@ -1,7 +1,5 @@
 # Production errors and the D1 database
 
-Moved verbatim from `.claude/CLAUDE.md` (2026-12-08) to keep the always-loaded guide small. Nothing here was reworded.
-
 ### Empty title pages, and the 504 that was not (2026-11-05)
 
 Origin: an investigation of production errors on `jikan.lucashdo.com`. Detail in `docs/routes.md`, consumer-facing entry in `CHANGELOG.md`.
