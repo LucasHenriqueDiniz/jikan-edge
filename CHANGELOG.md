@@ -6,10 +6,10 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
-## Unreleased
+## 2026-12-13 (second release of the day)
 
-Published versions: to be confirmed. Takes effect once the deployment has the `MAL_CLIENT_ID`
-secret; until then nothing changes.
+Published versions: `eb9ccdab` (the code, inactive without the secret); `d9696923` (the
+`MAL_CLIENT_ID` secret, which turned it on at 20:31 UTC).
 
 ### Changed
 
