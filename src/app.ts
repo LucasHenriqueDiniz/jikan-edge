@@ -13,7 +13,7 @@ import { registerRandomRoutes } from './http/routes/random.routes';
 import { Hono } from 'hono';
 import { RandomService } from './services/random.service';
 import { type App, type AppContext, background, type Variables } from './http/app-context';
-import { configFrom, type Env, workerVersion } from './config/env';
+import { configFrom, type Env, malClientIdFrom, workerVersion } from './config/env';
 import { registerQueryGuards } from './http/query-guard';
 import { probeDatabase, SETUP_HINT } from './http/diagnostics';
 import { etagFor, matchesEtag, NO_STORE } from './http/caching';
@@ -23,6 +23,7 @@ import { ServiceError } from './domain/errors';
 import { type CacheStatus, logMetric } from './observability/metrics';
 import { D1CatalogStore } from './adapters/d1-catalog-store';
 import { MalClient } from './source/mal-client';
+import { MalApiClient } from './source/mal-api-client';
 import { UserService } from './services/user.service';
 import { AnimeService } from './services/anime.service';
 import { MangaService } from './services/manga.service';
@@ -167,9 +168,19 @@ app.get('/health', async (c) =>
 // `RandomService` is the odd one and gets no source — it never reaches MyAnimeList, only the local
 // catalog. It gained a factory in this slice; before, the two random route handlers built it inline,
 // which is why `src/services/` could not stop naming D1Database until they did.
+//
+// `UserService` is given the official API's list source only when the Worker has the `MAL_CLIENT_ID`
+// secret; without it the lists come from the list pages, as they did before the API was wired in.
 function service(c: AppContext): UserService {
   const config = configFrom(c.env);
-  return new UserService(new D1CatalogStore(c.env.DB), new MalClient(config), config, background(c));
+  const clientId = malClientIdFrom(c.env);
+  return new UserService(
+    new D1CatalogStore(c.env.DB),
+    new MalClient(config),
+    config,
+    background(c),
+    clientId ? new MalApiClient(config, clientId) : undefined,
+  );
 }
 function animeService(c: AppContext): AnimeService {
   const config = configFrom(c.env);

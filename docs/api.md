@@ -10,6 +10,8 @@
 
 Every resource response returns `{ data, meta }`. Errors return `{ error: { code, message, requestId } }` with 404, 403, 429, 501, 502, 503 or 504 depending on how the source was classified — the 501 is `LIST_TOO_LARGE`, the only code that does not come from the source: it signals that the list exceeds the 6,000 entries the API reads in one refresh.
 
+The two lists are read from MyAnimeList's official API (`api.myanimelist.net`) when the deployment has a MyAnimeList client id (the `MAL_CLIENT_ID` secret), and from the list pages without one or when the API fails; the response is the same either way. The profile and statistics stay on the profile page, because the API serves only the signed-in user's own profile. Since 2026-12-07 MyAnimeList answers its profile and list pages, fetched from Cloudflare, with a bot challenge, so what comes from those pages is served from cache (`meta.stale: true`) or answers `502`. Detail in [`routes.md`](routes.md).
+
 `limit` (default 100, maximum 300) **exists only on these two routes**, which paginate over D1. Elsewhere it is a 400 `UNSUPPORTED_PARAMETER`: the response there is a MAL page, and slicing it would give a different result from what the same `limit` means in Jikan.
 
 `page` runs from 1 to 1000, and an invalid value is a 400 `INVALID_PAGE` — it is no longer silently corrected. Every paginated route carries `meta.pagination` with `{ page, limit, count, total, hasNextPage }`; `total` is a number only here, where the count comes from the local database.

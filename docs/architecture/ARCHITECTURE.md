@@ -70,11 +70,13 @@ src/
                    PARSER_VERSION constant. Types and small pure helpers only.
   parsers/         pure HTML -> domain. Given a string, returns a domain value or throws
                    ParserError. Never fetches, never touches the database.
-  ports/driven/    the two conversations a service is allowed to have: CatalogSource and
-                   CatalogStore. Interfaces and their contract types, no implementations.
+  ports/driven/    the conversations a service is allowed to have: CatalogSource,
+                   CatalogStore and UserListSource. Interfaces and their contract types,
+                   no implementations.
   adapters/        d1-catalog-store.ts, which composes the repositories into the store
                    port. The only place a D1 binding becomes a port.
-  source/          the driven side of MyAnimeList: MalClient, URL builders, response
+  source/          the driven side of MyAnimeList: MalClient, MalApiClient (the official
+                   API, user lists only), URL builders, response
                    validation, fetch policy, the SourceResult union.
   repositories/    the driven side of D1. One file per resource, plus cache.repository
                    and refresh-lock.repository for the shared cache tables.
@@ -103,16 +105,18 @@ Hono → client.
 
 *One line per port: the conversation it names, its adapters, and why it exists.*
 
-Two, one per driven conversation, decided in
+Three, one per driven conversation, decided in
 [the ports ADR](adr-ports-for-driven-dependencies.md) and named for the conversation rather than the
-technology behind it:
+technology behind it. The third came on 2026-12-13, when MyAnimeList's official API became a second
+way to read a user's list:
 
 | conversation | port | adapters |
 |---|---|---|
 | the catalog source | `CatalogSource` (`src/ports/driven/catalog-source.port.ts`) — one method, returning `SourceResult<string>` | `MalClient` (`src/source/mal-client.ts`), the real MAL fetch. Tests declare their own stand-ins against the interface. |
 | the store | `CatalogStore` (`src/ports/driven/catalog-store.port.ts`) — cache bookkeeping, refresh leases, and the payload tables, grouped as members of one interface | `D1CatalogStore` (`src/adapters/d1-catalog-store.ts`), composing the repositories. Tests use it over a real D1 via `@cloudflare/vitest-pool-workers`, or an in-memory fake. |
+| the user lists | `UserListSource` (`src/ports/driven/user-list-source.port.ts`) — one method, returning `SourceResult<UserListPages>`, a whole list's raw items | `MalApiClient` (`src/source/mal-api-client.ts`), MyAnimeList's official API v2. Optional: `src/app.ts` builds it only when the Worker has the `MAL_CLIENT_ID` secret, and `UserService` reads the list pages through `CatalogSource` without it or when it fails. |
 
-**No D1 type appears in either port** — not `D1Database`, not `D1Result`. That is the property that
+**No D1 type appears in any port** — not `D1Database`, not `D1Result`. That is the property that
 makes them ports rather than the driver with an interface in front of it, and it is checked by
 `tests/services/anime-service-ports.test.ts`, which builds `AnimeService` from fakes alone and
 cannot compile if a signature starts carrying one.

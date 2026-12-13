@@ -27,7 +27,7 @@ To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge
 - **Every push to `main` deploys to production in about a minute.** A migration the new code needs goes to both databases before the push, and `wrangler deploy` is not run by hand before one: it publishes the file tree, not the commit.
 - `/v4/*` answers `404 NOT_FOUND` naming the `/v1` path and the migration guide; do not alias it to `/v1`. The paths match Jikan's and the shapes do not, so an alias hands a Jikan client `undefined` with no error. A real `/v4` adapter waits for measured demand (`docs/research/2026-07-19-jikan-compatibility-market-scope.md`).
 - Use controlled refresh, D1 and stale fallback; never replace valid data with a suspicious document.
-- Only use `https://myanimelist.net`; URLs are centralized in `src/source/mal-urls.ts`.
+- Only use `https://myanimelist.net`, and MyAnimeList's official API (`https://api.myanimelist.net/v2`) for the user lists when the Worker has the `MAL_CLIENT_ID` secret; URLs are centralized in `src/source/mal-urls.ts`.
 - Do not use a headless browser, internal endpoints, mass scraping or client-supplied URLs.
 - Do not widen the scope to every Jikan route without a recorded decision. The full-parity decision already covers the implemented groups: anime, manga, characters, producers, clubs, people, seasons, watch, recommendations, reviews, magazines, schedules and anime/manga search.
 - A commit that changes anything an API consumer can see (response contract, error code, visible bug fix, cache behavior) carries its `CHANGELOG.md` entry in the same commit. Only the published version id comes later, because it exists only after the deploy: write "to be confirmed", never a guessed id.
@@ -41,7 +41,7 @@ Measured facts and the reasons behind past decisions. Read the matching file bef
 
 - [docs/agent-guide/deploy-and-changelog.md](/docs/agent-guide/deploy-and-changelog.md) — committing a consumer-visible change, editing `CHANGELOG.md`, pushing to `main`, deploying, `wrangler.jsonc`, preview D1, migrations
 - [docs/agent-guide/routes-and-scope.md](/docs/agent-guide/routes-and-scope.md) — adding, changing or reopening a route (search, clubs, random, episodes, genres…), rate limit, landing page, self-hosting
-- [docs/agent-guide/users-and-lists.md](/docs/agent-guide/users-and-lists.md) — `/v1/users/*`: profile statistics, `animelist`/`mangalist`, `PARSER_VERSION`/`LIST_PARSER_VERSION`
+- [docs/agent-guide/users-and-lists.md](/docs/agent-guide/users-and-lists.md) — `/v1/users/*`: profile statistics, `animelist`/`mangalist` (and the official API behind them), `PARSER_VERSION`/`LIST_PARSER_VERSION`
 - [docs/agent-guide/parsers-and-fixtures.md](/docs/agent-guide/parsers-and-fixtures.md) — writing or fixing a parser, `src/parsers/html.ts`, images, fixtures, search params, `site/openapi.json`
 - [docs/agent-guide/editing-encoding-line-endings.md](/docs/agent-guide/editing-encoding-line-endings.md) — any batch or shell edit, or a diffstat that looks too big
 - [docs/agent-guide/query-params.md](/docs/agent-guide/query-params.md) — a query param, a filter, pagination or a page size; `src/http/query-contract.ts`

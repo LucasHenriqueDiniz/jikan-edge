@@ -1,0 +1,65 @@
+{
+  "data": [
+    {
+      "node": {
+        "id": 2,
+        "title": "Berserk",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/manga/1/157897.jpg",
+          "large": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg"
+        },
+        "num_chapters": 0
+      },
+      "list_status": {
+        "status": "reading",
+        "is_rereading": false,
+        "num_volumes_read": 41,
+        "num_chapters_read": 364,
+        "score": 10,
+        "updated_at": "2023-09-01T10:00:00+00:00",
+        "start_date": "2010-06-01"
+      }
+    },
+    {
+      "node": {
+        "id": 1,
+        "title": "Monster",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/manga/3/258224.jpg",
+          "large": "https://cdn.myanimelist.net/images/manga/3/258224l.jpg"
+        },
+        "num_chapters": 162
+      },
+      "list_status": {
+        "status": "completed",
+        "is_rereading": false,
+        "num_volumes_read": 18,
+        "num_chapters_read": 162,
+        "score": 9,
+        "updated_at": "2009-01-30T08:00:00+00:00",
+        "start_date": "2008-11-25",
+        "finish_date": "2009-01-30"
+      }
+    },
+    {
+      "node": {
+        "id": 13,
+        "title": "One Piece",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/manga/2/253146.jpg",
+          "large": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
+        },
+        "num_chapters": 0
+      },
+      "list_status": {
+        "status": "plan_to_read",
+        "is_rereading": false,
+        "num_volumes_read": 0,
+        "num_chapters_read": 0,
+        "score": 0,
+        "updated_at": "2020-03-03T03:03:03+00:00"
+      }
+    }
+  ],
+  "paging": {}
+}

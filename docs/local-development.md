@@ -8,6 +8,7 @@
 3. Run `npm run db:migrate:local`. `npm run dev` starts a local preview with remote bindings, which is the recommended way to validate the MAL fetch; `npm run dev:local` uses the simulator for health and local D1 only.
    - `npm run dev` binds the **preview** D1 (`jikan-edge-preview`, through `preview_database_id`), not production's. Until 2026-10-13 it bound production's, so every request in a remote dev session read and wrote the database the API serves. When your branch adds a migration, apply it there first: `pnpm run db:migrate:preview`.
    - The local simulator keys its database by that same id, so the first `db:migrate:local` after that change starts a fresh local database; the old one stays in `.wrangler/` unused.
+   - The user lists read MyAnimeList's official API only when the Worker has the `MAL_CLIENT_ID` secret. To try that path in `wrangler dev`, put `MAL_CLIENT_ID=<your client id>` in `.dev.vars` (git-ignored; get an id at `https://myanimelist.net/apiconfig`). Without it the lists come from the list pages, which answer Cloudflare's network with a bot challenge since 2026-12-07 — see `docs/routes.md`.
 4. The commit hook needs no step: `pnpm install` runs the root `prepare` script, which sets
    `core.hooksPath` to `.githooks` **only if nothing else claims it**. Git versions the hook but not
    the setting that points at it, so without that a fresh clone would have `.githooks/commit-msg` on
@@ -29,4 +30,4 @@
    config enables `test.typecheck`, so a type-only mistake is invisible to the suite and `typecheck`
    is the gate that catches it.
 
-Local development creates D1 state in the `.wrangler` directory. Do not use `load.json`: this milestone uses public HTML pages only. For a manual check, use `/v1/users/AMayacrab` without turning that name into configuration or hard-coded data.
+Local development creates D1 state in the `.wrangler` directory. Do not use `load.json`: this milestone uses public HTML pages, plus MyAnimeList's official API for the user lists when a client id is configured. For a manual check, use `/v1/users/AMayacrab` without turning that name into configuration or hard-coded data.

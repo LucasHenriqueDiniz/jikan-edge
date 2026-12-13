@@ -11,8 +11,8 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/users/:username/statistics` | the same profile route | `users`, `user_statistics`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/favorites` | the same profile route | `user_favorites`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/userupdates` | the same profile route | `user_updates`, `cache_entries` | 6 h |
-| GET | `/v1/users/:username/animelist?page=&limit=` | `https://myanimelist.net/animelist/:username` | `user_media_list_entries`, `cache_entries` | 2 h |
-| GET | `/v1/users/:username/mangalist?page=&limit=` | `https://myanimelist.net/mangalist/:username` | `user_media_list_entries`, `cache_entries` | 2 h |
+| GET | `/v1/users/:username/animelist?page=&limit=` | `https://api.myanimelist.net/v2/users/:username/animelist` when the Worker has `MAL_CLIENT_ID`; `https://myanimelist.net/animelist/:username` without it or when the API fails (see "User lists from MyAnimeList's official API") | `user_media_list_entries`, `cache_entries` | 2 h |
+| GET | `/v1/users/:username/mangalist?page=&limit=` | `https://api.myanimelist.net/v2/users/:username/mangalist` when the Worker has `MAL_CLIENT_ID`; `https://myanimelist.net/mangalist/:username` otherwise, as above | `user_media_list_entries`, `cache_entries` | 2 h |
 | GET | `/v1/users/:username/full` | combines profile + statistics + favorites + updates (same profile page) | the same as its components | 6 h |
 | GET | `/v1/users/:username/about` | field derived from the profile (no new fetch) | `users`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/friends` | `https://myanimelist.net/profile/:username/friends` | `catalog_lists`, `cache_entries` | 6 h |
@@ -530,6 +530,52 @@ The `202` page loads AWS WAF's `challenge.js` and reloads itself once a browser 
 **Why there is no fix in code.** The challenge is passed only by running its JavaScript in a browser. The source policy rules out a headless browser, and anything else would be getting around a bot check the site added on purpose. Since this change the page is classified as `challenge_or_login`, by `window.gokuProps =`, the challenge page's own configuration (`AwsWafIntegration` alone would not do: the same SDK can sit on an ordinary page; none of the profile, list or anime pages fetched on 2026-12-13 carries either). It used to fail the marker check and be logged as `required_structure_missing`, which reads like parser drift. Callers see the same `502` as before.
 
 **Reading production.** `wrangler tail --format json`, filtered on `profile_source_rejected` (the list routes do not log why MyAnimeList was refused): `reason: challenge_or_login` with `status: 202` is this block; `required_structure_missing` is a page MyAnimeList changed.
+
+**What changed on 2026-12-13.** `animelist` and `mangalist` can refresh again, from MyAnimeList's official API, once the Worker has a client id: next section. The other routes above read the profile page and stay blocked; the API cannot replace it.
+
+## User lists from MyAnimeList's official API (2026-12-13)
+
+The owner's decision on the block above: do not get around the challenge, read the lists from MyAnimeList's official API v2 instead. With the `MAL_CLIENT_ID` secret set (a client id from `https://myanimelist.net/apiconfig`, `npx wrangler secret put MAL_CLIENT_ID`), `GET /v1/users/:username/animelist` and `/mangalist` refresh from `https://api.myanimelist.net/v2/users/:username/animelist` (or `/mangalist`) with the `X-MAL-CLIENT-ID` header. Without the secret, or with a blank one, nothing runs differently from before: no request reaches the API. Code: `MalApiClient` (`src/source/mal-api-client.ts`) behind the `UserListSource` port, the mapping in `src/parsers/user-list-api.parser.ts`, the order and the fallback in `UserService.mediaList`.
+
+**What the API answers a Worker.** Measured on 2026-12-13 from a throwaway Worker on Cloudflare's network (`wrangler dev --remote`, colo POA, this API's user agent) and from a home connection, without a client id since none existed yet:
+
+| Request | from the Worker | from a home connection |
+| --- | --- | --- |
+| `api.myanimelist.net/v2/users/Xinil/animelist?limit=1`, no client id | `403`, JSON `{"message":"","error":"forbidden"}` | the same |
+| the same, a user that does not exist | `403`, the same JSON | the same |
+| the same, a wrong client id (`animelist` and `mangalist`) | `400`, JSON `{"message":"Invalid client id","error":"bad_request"}` | the same |
+| `myanimelist.net/animelist/Xinil?status=7` (control) | `202`, `x-amzn-waf-action: challenge` | — |
+
+Measured twice, the second time at 16:27 UTC (colo POA again, the same answers from both places; the challenge came with an empty body that time). So the API is not behind the challenge the list pages get. What it answers a valid client id from a Worker was not measured: that needs the client id this change waits for.
+
+**The request.** `fields=list_status,num_episodes` (anime) or `list_status,num_chapters` (manga): `list_status` carries the status, score, progress, start and finish dates and last update; the episode or chapter count is the one node field beyond the id, title and picture that the response shape needs (`total`). `limit=1000`, the endpoint's largest page. `nsfw=true`, because the list page shows every entry and the API leaves NSFW titles out unless asked. `sort=anime_title` (`manga_title`), so offsets stay put while the pages are read. The next pages come from `paging.next`, followed only while it points at the same list on `https://api.myanimelist.net/v2` (the client id goes with every request; the username's case may differ) and never twice to the same URL. A parameter above that `next` leaves out is put back, so a dropped `nsfw` or `fields` cannot read the rest of the list without its NSFW titles or its statuses. At most 6 pages: 6,000 entries, the ceiling the list pages already have; a list still going after that answers `501 LIST_TOO_LARGE`, as the list pages would. Six pages that hold fewer than 6,000 entries and still point to a seventh are the API not paging as asked, not a large list: that falls back.
+
+**The mapping, field by field.** The response shape does not change: same fields, same types, same order (`ORDER BY title` over D1), same `LIST_PARSER_VERSION` and cache key, so a list stored from the list pages is simply replaced at its next refresh.
+
+| Response field | API field |
+| --- | --- |
+| `malId`, `title` | `node.id`, `node.title` |
+| `imageUrl` | `node.main_picture.medium`, else `.large`, else `null` |
+| `status` | `list_status.status`, in the list page's words: `on_hold` → `on hold`, `plan_to_watch` → `plan to watch`, `plan_to_read` → `plan to read` |
+| `score` | `list_status.score`; `0` → `null` |
+| `progress` | `list_status.num_episodes_watched` / `num_chapters_read`; `0` → `null` |
+| `total` | `node.num_episodes` / `num_chapters`; `0` (not known yet) → `null` |
+| `startedAt`, `finishedAt` | `list_status.start_date`, `finish_date` (`YYYY-MM-DD`); a date set without a day → `null` |
+| `updatedAt` | `list_status.updated_at`, as an ISO timestamp in UTC |
+
+Two values can differ from a list read from the list pages. `imageUrl` is the API's picture (`https://cdn.myanimelist.net/images/anime/1244/138851.jpg`) where the modern list page gives a resized one (`.../r/192x272/images/anime/1244/138851.jpg?s=…`). And a user on the classic list layout now gets `status`, `startedAt`, `finishedAt` and `updatedAt`, which that table never carried.
+
+**Answers and fallback.** The API's own JSON `403` is a private list → `403 PRIVATE_PROFILE`; its `404` is a user that does not exist → `404 NOT_FOUND`. Both are final: the list pages are not tried, and a stored copy is served stale without restarting its retention clock, the rule a private or deleted profile already follows. Everything else falls back to the list pages, which is how the route behaved before: `400` (a wrong client id), `401`, `429`, `5xx` and timeouts (retried once first), a non-JSON answer (a WAF page with any status, so a block can never turn every user private), a `200` without `data[]`, a bad `paging.next`, an entry without a `list_status` (the `fields` not honoured would otherwise blank every status and score), an entry the schema refuses, and the two cross-checks below. While the list pages stay challenged, a fallback ends as before: a stored copy served stale, or `502 UPSTREAM_SUSPICIOUS`.
+
+**Cross-checks kept.** The list is still compared with the profile's `totalEntries`; a shortfall falls back instead of being stored. That counter cannot refresh while the profile page is challenged, so a user who removed entries since keeps the stored list, as today, rather than risking entries the API left out. An empty list is stored only when nothing is stored for that user, where the list pages answered `502` for an empty list (they cannot tell it from a broken page); over a stored list it falls back, because a list that went private and came back as empty data would look the same.
+
+**Not verified yet.** That a `403` with a valid client id means a private list, and a `404` a user that does not exist, is inferred (without a client id the API answers `403` for everyone, existing or not); the first `official_list_refused` lines with `status: 403` and `404` in production settle it. The fixtures `tests/fixtures/users/official-*list.json` follow the documented response shape and are not captured bytes; replace them with a real page once the secret exists.
+
+**Profiles cannot follow.** API v2's user endpoint serves only `@me`, the account an OAuth token belongs to, with no way to ask for another user. The profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` stay on the profile pages and stay stale while those are challenged.
+
+**Refresh lease.** One refresh can read the API's 6 pages and then the list pages' 20, so `listRefreshLeaseSeconds` adds the API's pages when the source is configured.
+
+**Reading production.** `wrangler tail --format json`: `official_list_refreshed` (entries, pages) is a list the API refreshed; `official_list_fallback` names why the list pages were used instead (`reason`: the source kind, `list_status_missing`, `below_declared_total`, `empty_over_stored_list`…); `official_list_refused` carries the status and MyAnimeList's own `error` and `message` for every JSON refusal; `official_list_retry` and `official_list_fetch_failed` are the network.
 
 ## Health and configuration errors
 

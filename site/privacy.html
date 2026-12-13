@@ -105,7 +105,7 @@ footer a { color: var(--paper-dim); }
     <h1>Privacy</h1>
     <p class="lede">jikan-edge is a stateless-by-design API: no accounts, no cookies, no client-side storage.
     This page explains, plainly, what actually happens to a request.</p>
-    <p class="stamp">Last updated 2026-08-10 · applies to the maintainer's public instance at
+    <p class="stamp">Last updated 2026-12-13 · applies to the maintainer's public instance at
     jikan.lucashdo.com (and its legacy hostname jikan-edge.lucas-hdo.workers.dev, the same Worker)
     — see the note on self-hosted copies below.</p>
 
@@ -146,6 +146,11 @@ footer a { color: var(--paper-dim); }
       own MAL profile — the same data anyone can already see by visiting that profile directly. Nothing private or
       login-gated is fetched; a profile MyAnimeList itself hides (private profile, login required) is not
       accessible here either.</p>
+      <p>On a deployment configured with a MyAnimeList API client id, as the maintainer's may be, a user's anime and
+      manga lists are read from MyAnimeList's official API (<code>api.myanimelist.net</code>) instead of the list
+      pages. That is MyAnimeList too, and the request carries only the deployment's client id, never a user's
+      login: it returns the same public lists anyone can open on the site, and a list its owner keeps private is
+      not returned.</p>
       <p>If you'd like data about your MyAnimeList account removed from a specific instance's cache, contact that
       instance's operator — for the maintainer's public instance, open a
       <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/issues" target="_blank" rel="noopener">GitHub issue</a>.</p>
@@ -155,9 +160,10 @@ footer a { color: var(--paper-dim); }
       <h2>Third parties</h2>
       <p><b>Cloudflare</b> is the infrastructure this runs on (Workers, D1, Rate Limiting) — see their own
       <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">privacy policy</a> for what
-      they collect operating that infrastructure. <b>MyAnimeList</b> is the public source this API reads from; this
-      project only fetches pages MyAnimeList already serves to anyone, at a rate designed to stay light on their
-      servers.</p>
+      they collect operating that infrastructure. <b>MyAnimeList</b> is the public source this API reads from, through
+      its website and, for user lists where a client id is configured, its official API at
+      <code>api.myanimelist.net</code>; this project only fetches what MyAnimeList already serves to anyone, at a
+      rate designed to stay light on their servers.</p>
     </section>
 
     <div class="callout">

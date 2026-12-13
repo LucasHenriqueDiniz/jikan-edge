@@ -9,6 +9,12 @@ export interface Env {
   CATALOG_TTL_SECONDS?: string;
   SOURCE_TIMEOUT_MS?: string;
   MAX_UPSTREAM_BYTES?: string;
+  /**
+   * A MyAnimeList API client id (https://myanimelist.net/apiconfig), set as a Worker secret with
+   * `wrangler secret put MAL_CLIENT_ID` and never committed. When present, the user anime and manga
+   * lists are read from the official API v2 first; absent, they come from the list pages as before.
+   */
+  MAL_CLIENT_ID?: string;
   /** The `version_metadata` binding: which deployed version is answering. Absent in unit tests. */
   CF_VERSION_METADATA?: WorkerVersionMetadata;
 }
@@ -22,6 +28,16 @@ export interface Env {
  */
 export function workerVersion(env: Pick<Env, 'CF_VERSION_METADATA'> | undefined): string {
   return env?.CF_VERSION_METADATA?.id || 'local';
+}
+
+/**
+ * The MyAnimeList API client id, or `null` when the secret is unset or blank — which keeps every list
+ * on the list pages. Kept out of `RuntimeConfig` on purpose: that object reaches every service, and
+ * only the composition root needs the credential.
+ */
+export function malClientIdFrom(env: Pick<Env, 'MAL_CLIENT_ID'> | undefined): string | null {
+  const value = env?.MAL_CLIENT_ID?.trim();
+  return value ? value : null;
 }
 
 export interface RuntimeConfig {
