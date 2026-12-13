@@ -6,9 +6,30 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
-## 2026-12-12
+## 2026-12-13
 
 Published versions: to be confirmed.
+
+### Fixed
+
+- **A cached copy that is still being requested is no longer deleted while MyAnimeList refuses to
+  refresh it.** Since 2026-11-17 a resource nobody requested for 14 days after it expired is deleted.
+  The 14 days were counted from the last successful fetch, so a refresh that kept failing looked the
+  same as nobody asking. Since 2026-12-07 MyAnimeList has answered the profile and list pages this API
+  fetches with a bot challenge, so a user requested every day would have lost its last copy two
+  weeks later, and its `200` with `meta.stale: true` would have become a `502`. The 14 days now
+  count from the last request whose refresh failed. The copy is still flagged `stale: true` and
+  `refreshFailed: true`, and every request still tries MyAnimeList first. This does not apply when
+  MyAnimeList answers that the page is gone or hidden (`NOT_FOUND`, `PRIVATE_PROFILE`): a profile
+  deleted, renamed or made private still goes on the schedule its last good fetch set. *Before:*
+  `GET /v1/users/AMayacrab/animelist` → `200` with the list fetched on 2026-12-02, then
+  `502 UPSTREAM_SUSPICIOUS` from 2026-12-16. *After:* the same `200` for as long as someone requests
+  it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a
+  profile).
+
+## 2026-12-12
+
+Published versions: `f6f069d4` (the wait for a failed refresh); `acbb09c1` (the CORS headers).
 
 ### Fixed
 

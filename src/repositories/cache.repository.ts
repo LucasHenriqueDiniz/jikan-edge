@@ -29,6 +29,18 @@ export class CacheRepository {
       .run();
   }
 
+  async recordFailedRefresh(resourceKey: string, fetchedAt: string, expiresAt: string): Promise<void> {
+    // The `fetched_at` match keeps a refresh that landed since the read from being marked; the
+    // `expires_at` one keeps the expiry from ever moving back. Both make a lost race a no-op.
+    await this.db
+      .prepare(
+        `UPDATE cache_entries SET expires_at = ?3, source_status = 'refresh_failed'
+      WHERE resource_key = ?1 AND fetched_at = ?2 AND expires_at < ?3`,
+      )
+      .bind(resourceKey, fetchedAt, expiresAt)
+      .run();
+  }
+
   isFresh(entry: CacheEntry, now = new Date()): boolean {
     return Date.parse(entry.expiresAt) > now.getTime();
   }
