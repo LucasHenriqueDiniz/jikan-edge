@@ -162,6 +162,10 @@ footer a { color: var(--paper-dim); }
 <ul>
 <li><strong>A cached copy that is still being requested is no longer deleted while MyAnimeList refuses to refresh it.</strong> Since 2026-11-17 a resource nobody requested for 14 days after it expired is deleted. The 14 days were counted from the last successful fetch, so a refresh that kept failing looked the same as nobody asking. Since 2026-12-07 MyAnimeList has answered the profile and list pages this API fetches with a bot challenge, so a user requested every day would have lost its last copy two weeks later, and its <code>200</code> with <code>meta.stale: true</code> would have become a <code>502</code>. The 14 days now count from the last request whose refresh failed. The copy is still flagged <code>stale: true</code> and <code>refreshFailed: true</code>, and every request still tries MyAnimeList first. This does not apply when MyAnimeList answers that the page is gone or hidden (<code>NOT_FOUND</code>, <code>PRIVATE_PROFILE</code>): a profile deleted, renamed or made private still goes on the schedule its last good fetch set. <em>Before:</em> <code>GET /v1/users/AMayacrab/animelist</code> → <code>200</code> with the list fetched on 2026-12-02, then <code>502 UPSTREAM_SUSPICIOUS</code> from 2026-12-16. <em>After:</em> the same <code>200</code> for as long as someone requests it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a profile).</li>
 </ul>
+<h3 class="group-label added">Added</h3>
+<ul>
+<li><strong>Two security headers on every API response.</strong> <code>X-Content-Type-Options: nosniff</code> and <code>Strict-Transport-Security: max-age=31536000</code> (this host only), on successes, errors, <code>304</code>s, <code>429</code>s and preflights alike. CORS is unchanged: <code>Access-Control-Allow-Origin: *</code> as before, and neither header limits what a page on another origin can read. The site's pages got the same pair, plus three page-only headers, from <code>site/_headers</code> earlier the same day. <em>Before:</em> neither header on <code>GET /health</code>. <em>After:</em> both.</li>
+</ul>
 </section>
 
 <section class="entry">

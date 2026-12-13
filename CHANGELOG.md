@@ -27,6 +27,15 @@ Published versions: to be confirmed.
   it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a
   profile).
 
+### Added
+
+- **Two security headers on every API response.** `X-Content-Type-Options: nosniff` and
+  `Strict-Transport-Security: max-age=31536000` (this host only), on successes, errors, `304`s,
+  `429`s and preflights alike. CORS is unchanged: `Access-Control-Allow-Origin: *` as before, and
+  neither header limits what a page on another origin can read. The site's pages got the same pair,
+  plus three page-only headers, from `site/_headers` earlier the same day. *Before:* neither header
+  on `GET /health`. *After:* both.
+
 ## 2026-12-12
 
 Published versions: `f6f069d4` (the wait for a failed refresh); `acbb09c1` (the CORS headers).
