@@ -52,6 +52,11 @@ app.use('*', async (c, next) => {
   // A cross-origin script can read only the safelisted response headers (`Cache-Control` is one of them)
   // unless the others are named here.
   c.header('Access-Control-Expose-Headers', EXPOSED_HEADERS);
+  // The landing pages get their security headers from site/_headers, which no Worker response reads.
+  // `nosniff` keeps a browser from reading a JSON body as anything but JSON (a user's `aboutHtml`
+  // travels inside one); HSTS keeps this host on HTTPS. Neither narrows what CORS lets a page read.
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Strict-Transport-Security', 'max-age=31536000');
   if (c.req.method === 'OPTIONS') return c.body(null, 204);
   // Rate limits are keyed by client IP GLOBALLY (not per route) — a per-route key would let a
   // single IP multiply its budget by the number of routes. Two windows, mirroring Jikan's own
