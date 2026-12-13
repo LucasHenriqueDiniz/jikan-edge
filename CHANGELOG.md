@@ -26,7 +26,7 @@ Published versions: to be confirmed.
 
 ## 2026-12-12
 
-Published versions: to be confirmed.
+Published versions: `f6f069d4` (the wait for a failed refresh); `acbb09c1` (the CORS headers).
 
 ### Fixed
 

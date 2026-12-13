@@ -166,7 +166,7 @@ footer a { color: var(--paper-dim); }
 
 <section class="entry">
 <h2 id="2026-12-12"><a href="#2026-12-12">2026-12-12</a></h2>
-<p>Published versions: to be confirmed.</p>
+<p>Published versions: <code>f6f069d4</code> (the wait for a failed refresh); <code>acbb09c1</code> (the CORS headers).</p>
 <h3 class="group-label fixed">Fixed</h3>
 <ul>
 <li><strong>Two requests sent together for something MyAnimeList does not have no longer get different answers.</strong> Since <code>5774f35e</code> (2026-11-18) the second request waits for what the first one fetches. When that fetch failed there was nothing to wait for, and it still waited the full five seconds and answered <code>503 REFRESH_IN_PROGRESS</code>. It now fetches for itself as soon as the first one gives up. <em>Before:</em> a <code>GET</code> and a <code>HEAD</code> together for <code>/v1/anime/99999991</code> → <code>404</code> in 1.9 s for one, <code>503</code> in 6.9 s for the other. <em>After:</em> <code>404</code> for both. Waiting requests fetch one at a time, so with many of them on the same failing page the last ones can still get the <code>503</code>, with its <code>Retry-After: 5</code>.</li>
