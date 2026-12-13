@@ -137,6 +137,7 @@ footer a { color: var(--paper-dim); }
     <nav class="toc" aria-label="Releases">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-13">2026-12-13</a></li>
 <li><a href="#2026-12-12">2026-12-12</a></li>
 <li><a href="#2026-12-07">2026-12-07</a></li>
 <li><a href="#2026-11-18">2026-11-18</a></li>
@@ -153,6 +154,15 @@ footer a { color: var(--paper-dim); }
 <li><a href="#before-2026-07-30">Before 2026-07-30</a></li>
 </ul>
     </nav>
+
+<section class="entry">
+<h2 id="2026-12-13"><a href="#2026-12-13">2026-12-13</a></h2>
+<p>Published versions: to be confirmed.</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>A cached copy that is still being requested is no longer deleted while MyAnimeList refuses to refresh it.</strong> Since 2026-11-17 a resource nobody requested for 14 days after it expired is deleted. The 14 days were counted from the last successful fetch, so a refresh that kept failing looked the same as nobody asking. Since 2026-12-07 MyAnimeList has answered the profile and list pages this API fetches with a bot challenge, so a user requested every day would have lost its last copy two weeks later, and its <code>200</code> with <code>meta.stale: true</code> would have become a <code>502</code>. The 14 days now count from the last request whose refresh failed. The copy is still flagged <code>stale: true</code> and <code>refreshFailed: true</code>, and every request still tries MyAnimeList first. <em>Before:</em> <code>GET /v1/users/AMayacrab/animelist</code> → <code>200</code> with the list fetched on 2026-12-02, then <code>502 UPSTREAM_SUSPICIOUS</code> from 2026-12-16. <em>After:</em> the same <code>200</code> for as long as someone requests it at least every 13 days.</li>
+</ul>
+</section>
 
 <section class="entry">
 <h2 id="2026-12-12"><a href="#2026-12-12">2026-12-12</a></h2>

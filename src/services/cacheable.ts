@@ -1,4 +1,4 @@
-import type { CatalogStore } from '../ports/driven/catalog-store.port';
+import type { CacheEntry, CatalogStore } from '../ports/driven/catalog-store.port';
 import type { SourceResult } from '../source/source-types';
 
 // Both moved to `src/domain/errors.ts`, and re-exported here so the fifteen files in `src/` and four
@@ -197,6 +197,42 @@ function withinRevalidateWindow(expiresAt: string, ttl: number, now = Date.now()
   return !Number.isNaN(expiry) && now < expiry + ttl * 1_000;
 }
 
+// How far behind its target an expiry has to fall before a failed refresh writes it again. The cron
+// keeps 14 days; a day of slack costs nothing there and spares a D1 write on every request for a
+// resource whose refresh keeps failing.
+const FAILED_REFRESH_RECORD_SLACK_MS = 24 * 3_600_000;
+
+/**
+ * Keeps the copy a failed refresh is about to serve from being taken by the retention cron.
+ *
+ * The cron deletes what expired more than 14 days ago, on the premise that a resource requested after
+ * its expiry gets refreshed, so an old expiry means nobody asked for it. A failed refresh leaves the
+ * expiry where it was, and the premise goes with it: since 2026-12-07 MyAnimeList answers profile and
+ * list pages fetched from Cloudflare with a challenge, and users asked for every day would have lost
+ * their last copy two weeks later, the 200 turning into a 502.
+ *
+ * The expiry moves to one TTL before now: still expired, and still outside the revalidate window, so
+ * the next request tries MyAnimeList again exactly as before. Only the cron's clock restarts — a copy
+ * nobody asks for goes 14 days after the last request, as the cron intends. Best effort: a write that
+ * fails is logged, and the caller still gets the copy.
+ */
+async function recordFailedRefresh(deps: CacheDeps, key: string, cache: CacheEntry, ttl: number, now = Date.now()) {
+  const target = now - ttl * 1_000;
+  const expiry = Date.parse(cache.expiresAt);
+  if (!Number.isNaN(expiry) && expiry >= target - FAILED_REFRESH_RECORD_SLACK_MS) return;
+  const write = deps.cache.recordFailedRefresh(key, cache.fetchedAt, new Date(target).toISOString()).catch((error) =>
+    console.warn(
+      JSON.stringify({
+        type: 'failed_refresh_record_failed',
+        key,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    ),
+  );
+  if (deps.waitUntil) deps.waitUntil(write);
+  else await write;
+}
+
 export async function withCache<T>(
   deps: CacheDeps,
   key: string,
@@ -336,7 +372,8 @@ export async function withCache<T>(
       console.error(
         JSON.stringify({ type: 'payload_too_large', key, parserVersion, servingStale: Boolean(stored && cache) }),
       );
-      if (stored && cache)
+      if (stored && cache) {
+        await recordFailedRefresh(deps, key, cache, ttl);
         return {
           data: stored,
           cached: true,
@@ -345,9 +382,11 @@ export async function withCache<T>(
           fetchedAt: cache.fetchedAt,
           ttlSeconds: ttl,
         };
+      }
       throw new ServiceError('PAYLOAD_TOO_LARGE', 507, 'This resource is larger than this deployment can store.');
     }
-    if (stored && cache)
+    if (stored && cache) {
+      await recordFailedRefresh(deps, key, cache, ttl);
       return {
         data: stored,
         cached: true,
@@ -356,6 +395,7 @@ export async function withCache<T>(
         fetchedAt: cache.fetchedAt,
         ttlSeconds: ttl,
       };
+    }
     throw error;
   } finally {
     await deps.locks.release(key, owner);

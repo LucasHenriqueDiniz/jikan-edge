@@ -4,19 +4,24 @@ import { isOversizeRow, ServiceError, withCache, type CacheDeps, type WaitUntil 
 
 const FRESH = '2999-01-01T00:00:00.000Z';
 
-function deps(
-  stored: CacheEntry | null,
-): CacheDeps & { put: ReturnType<typeof vi.fn>; acquire: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> } {
+function deps(stored: CacheEntry | null): CacheDeps & {
+  put: ReturnType<typeof vi.fn>;
+  recordFailedRefresh: ReturnType<typeof vi.fn>;
+  acquire: ReturnType<typeof vi.fn>;
+  release: ReturnType<typeof vi.fn>;
+} {
   const put = vi.fn(async () => {});
+  const recordFailedRefresh = vi.fn(async () => {});
   const acquire = vi.fn(async () => true);
   const release = vi.fn(async () => {});
   const cache: CacheDeps['cache'] = {
     get: async () => stored,
     put,
     isFresh: (value: CacheEntry) => Date.parse(value.expiresAt) > Date.now(),
+    recordFailedRefresh,
   };
   const locks: CacheDeps['locks'] = { acquire, release };
-  return { cache, locks, put, acquire, release };
+  return { cache, locks, put, recordFailedRefresh, acquire, release };
 }
 
 // Stands in for the Workers ExecutionContext: collects the promises handed to waitUntil so a test
@@ -237,6 +242,76 @@ describe('isOversizeRow', () => {
   });
 });
 
+// The retention cron deletes what expired more than 14 days ago, which is only "nobody asked for it"
+// while refreshes succeed. Since 2026-12-07 MyAnimeList challenges every profile and list page fetched
+// from Cloudflare, so a user requested every day kept its expiry from the last good fetch and would
+// have lost its only copy two weeks later.
+describe('withCache when a refresh fails and the stored copy is served', () => {
+  const DAY = 24 * 3_600_000;
+  const longExpired = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+  const failing = async (): Promise<string> => {
+    throw new Error('upstream challenge');
+  };
+
+  it('moves the expiry to one TTL before now, so the cron counts from this request', async () => {
+    const dependencies = deps(entry('v3', longExpired(10)));
+    const before = Date.now();
+    const result = await withCache(dependencies, 'user:x:profile', 7_200, 'v3', async () => 'stored', failing, 'r');
+    const after = Date.now();
+
+    expect(result).toMatchObject({ data: 'stored', stale: true, refreshFailed: true });
+    expect(dependencies.recordFailedRefresh).toHaveBeenCalledOnce();
+    const [key, fetchedAt, expiresAt] = dependencies.recordFailedRefresh.mock.calls[0] as [string, string, string];
+    expect(key).toBe('user:x:profile');
+    expect(fetchedAt).toBe('2026-07-30T00:00:00.000Z');
+    // Still expired and still outside the revalidate window: the next request retries MyAnimeList.
+    expect(Date.parse(expiresAt)).toBeGreaterThanOrEqual(before - 7_200_000);
+    expect(Date.parse(expiresAt)).toBeLessThanOrEqual(after - 7_200_000);
+  });
+
+  it('does it for a row D1 refused for being too large as well', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dependencies = deps(entry('v3', longExpired(10)));
+    await withCache(dependencies, 'k', 60, 'v3', async () => 'stored', TOO_BIG, 'r');
+    expect(dependencies.recordFailedRefresh).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
+
+  // A day of slack against a 14-day retention: without it every request for a resource whose
+  // refresh keeps failing would cost a D1 write.
+  it('writes nothing while the expiry is less than a day behind', async () => {
+    const dependencies = deps(entry('v3', longExpired(0.5)));
+    await withCache(dependencies, 'k', 60, 'v3', async () => 'stored', failing, 'r');
+    expect(dependencies.recordFailedRefresh).not.toHaveBeenCalled();
+  });
+
+  it('still serves the copy when the write fails', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dependencies = deps(entry('v3', longExpired(10)));
+    dependencies.recordFailedRefresh.mockRejectedValueOnce(new Error('D1_ERROR: overloaded'));
+    const result = await withCache(dependencies, 'k', 60, 'v3', async () => 'stored', failing, 'r');
+    expect(result).toMatchObject({ data: 'stored', stale: true, refreshFailed: true });
+    expect(warned.mock.calls.some(([line]) => String(line).includes('failed_refresh_record_failed'))).toBe(true);
+    warned.mockRestore();
+  });
+
+  it('runs the write behind the response when the runtime can keep it alive', async () => {
+    const waitUntil = background();
+    const dependencies = { ...deps(entry('v3', longExpired(10))), waitUntil };
+    await withCache(dependencies, 'k', 60, 'v3', async () => 'stored', failing, 'r');
+    await waitUntil.settled();
+    expect(dependencies.recordFailedRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('has nothing to keep when nothing was stored', async () => {
+    const dependencies = deps(null);
+    await expect(withCache(dependencies, 'k', 60, 'v3', async () => null, failing, 'r')).rejects.toThrow(
+      'upstream challenge',
+    );
+    expect(dependencies.recordFailedRefresh).not.toHaveBeenCalled();
+  });
+});
+
 // Before this, the request that tripped the TTL waited out the whole upstream fetch while every
 // request arriving beside it was handed the stale row instantly by the lock-contended branch. The
 // penalty landed on whoever got there first.
@@ -382,6 +457,7 @@ describe('withCache when another request holds the lease and nothing is stored',
         },
         put: vi.fn(async () => {}),
         isFresh: (value: CacheEntry) => Date.parse(value.expiresAt) > Date.now(),
+        recordFailedRefresh: vi.fn(async () => {}),
       },
       locks: { acquire: vi.fn(async () => false), release: vi.fn(async () => {}) },
       sleep: async (ms: number) => {
@@ -463,7 +539,12 @@ describe('withCache when the request it waits for ends without writing anything'
     const release = vi.fn(async () => {});
     const sleeps: number[] = [];
     const dependencies: CacheDeps = {
-      cache: { get: async () => null, put: vi.fn(async () => {}), isFresh: () => false },
+      cache: {
+        get: async () => null,
+        put: vi.fn(async () => {}),
+        isFresh: () => false,
+        recordFailedRefresh: vi.fn(async () => {}),
+      },
       locks: { acquire, release },
       sleep: async (ms: number) => {
         sleeps.push(ms);
@@ -545,6 +626,7 @@ describe('withCache when several requests wait for the same refresh', () => {
             row = value;
           },
           isFresh: () => true,
+          recordFailedRefresh: async () => {},
         },
         locks: {
           acquire: async (_key, owner) => {

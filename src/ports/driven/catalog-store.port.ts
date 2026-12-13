@@ -73,6 +73,12 @@ export interface CatalogStore {
     get(resourceKey: string): Promise<CacheEntry | null>;
     put(entry: CacheEntry): Promise<void>;
     isFresh(entry: CacheEntry, now?: Date): boolean;
+    /**
+     * Records that refreshing the copy fetched at `fetchedAt` failed: its expiry moves forward to
+     * `expiresAt`, never back, and only while the row still holds that copy — a refresh that
+     * landed in the meantime is left alone. The next successful `put` clears the mark.
+     */
+    recordFailedRefresh(resourceKey: string, fetchedAt: string, expiresAt: string): Promise<void>;
   };
   readonly refreshLeases: {
     acquire(resourceKey: string, owner: string, leaseSeconds?: number): Promise<boolean>;
