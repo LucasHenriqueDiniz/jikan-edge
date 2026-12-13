@@ -65,7 +65,8 @@
   --line: #232a3a;
   --paper: #e9e5d9;
   --paper-dim: #9aa0ae;
-  --paper-faint: #5d6474;
+  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
+  --paper-faint: #7a8191;
   --vermillion: #ff4b33;
   --vermillion-soft: rgba(255, 75, 51, .12);
   --gold: #d8b46a;
@@ -430,6 +431,7 @@ footer .stamp .kanji { color: var(--vermillion); }
   </div>
 </header>
 
+<main>
 <div class="hero">
   <div class="kanji-bg" aria-hidden="true">縁</div>
   <div class="wrap">
@@ -442,7 +444,7 @@ footer .stamp .kanji { color: var(--vermillion); }
           seasons, users and more — running <strong>entirely on Cloudflare Workers</strong> with
           D1-backed caching and stale fallback. <strong>No auth. Open CORS. MIT.</strong>
         </p>
-        <div class="baseurl" id="baseurl" title="Click to copy">
+        <div class="baseurl" id="baseurl" title="Click to copy" role="button" tabindex="0">
           <span class="dot"></span>
           <span id="baseurl-text">https://jikan.lucashdo.com</span>
           <span class="copy" id="baseurl-copy">copy</span>
@@ -714,6 +716,7 @@ footer .stamp .kanji { color: var(--vermillion); }
     </div>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="wrap">
@@ -747,11 +750,17 @@ footer .stamp .kanji { color: var(--vermillion); }
   else document.getElementById('baseurl-text').textContent = location.origin;
 
   var copyEl = document.getElementById('baseurl-copy');
-  document.getElementById('baseurl').addEventListener('click', function () {
+  var baseEl = document.getElementById('baseurl');
+  function copyBase() {
     navigator.clipboard.writeText(document.getElementById('baseurl-text').textContent).then(function () {
       copyEl.textContent = 'copied!';
       setTimeout(function () { copyEl.textContent = 'copy'; }, 1500);
     });
+  }
+  baseEl.addEventListener('click', copyBase);
+  // A div with role="button" gets no key handling for free: Enter and Space, as a real button takes them.
+  baseEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyBase(); }
   });
 
   // --- live terminal ---
