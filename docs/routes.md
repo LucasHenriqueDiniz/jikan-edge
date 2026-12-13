@@ -508,6 +508,25 @@ The 17 November retries and its one `database_unavailable` all came from a diagn
 
 Why the overloads stopped is not settled. They stopped as the retention drained the database from 4.46 to 2.68 GB, and also after the friends-list scraper behind most of that data had gone quiet; neither is proven to be the cause.
 
+## MyAnimeList challenges profile and list pages fetched from Cloudflare (2026-12-07)
+
+Every `/v1/users/:username/*` route that reads a profile or list page has failed to refresh since about 2026-12-07 16:00 UTC: the profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`, `animelist` and `mangalist`. The last refreshes seen in production were Xinil's favorites and updates, at 15:55 UTC that day. A cached user is served stale with `refreshFailed: true`; a user nobody cached answers `502 UPSTREAM_SUSPICIOUS`. `/v1/users?q=` (`users.php`) and every catalog route still refresh.
+
+**What MyAnimeList sends.** Measured on 2026-12-13 from a Worker on Cloudflare's network (`wrangler dev --remote`, colo POA), with this API's user agent:
+
+| URL | from the Worker | from a home connection |
+| --- | --- | --- |
+| `/profile/Zel` | `202`, 2,255 bytes, `x-amzn-waf-action: challenge` | `200`, 75 KB |
+| `/animelist/Zel?status=7` | `202`, 2,243 bytes, `x-amzn-waf-action: challenge` | `200`, 1.3 MB |
+| `/anime/1` | `200`, 203 KB | — |
+| `/users.php?q=xinil` | `200`, 48 KB | — |
+
+The `202` page loads AWS WAF's `challenge.js` and reloads itself once a browser has solved the challenge (`tests/fixtures/users/aws-waf-challenge.html`, tokens redacted). Production logs said the same before anyone looked at the page: `profile_source_rejected` with `status: 202`, `sizeBytes: 2255`.
+
+**Why there is no fix in code.** The challenge is passed only by running its JavaScript in a browser. The source policy rules out a headless browser, and anything else would be getting around a bot check the site added on purpose. Since this change the page is classified as `challenge_or_login`, by `window.gokuProps =`, the challenge page's own configuration (`AwsWafIntegration` alone would not do: the same SDK can sit on an ordinary page; none of the profile, list or anime pages fetched on 2026-12-13 carries either). It used to fail the marker check and be logged as `required_structure_missing`, which reads like parser drift. Callers see the same `502` as before.
+
+**Reading production.** `wrangler tail --format json`, filtered on `profile_source_rejected` (the list routes do not log why MyAnimeList was refused): `reason: challenge_or_login` with `status: 202` is this block; `required_structure_missing` is a page MyAnimeList changed.
+
 ## Health and configuration errors
 
 `/health` started including `data.checks.database` on 2026-07-30 (an **additional** field, nothing removed):

@@ -19,6 +19,19 @@ describe('response validator', () => {
     expect(classifyHtml(readFileSync('tests/fixtures/users/suspicious.html', 'utf8'), metadata).kind).toBe(
       'suspicious',
     ));
+
+  // What MyAnimeList answered a Worker on Cloudflare for /profile/<name> and /animelist/<name> from
+  // 2026-12-07: a 202 with `x-amzn-waf-action: challenge`. Before the marker it fell through to the
+  // required-marker check and was logged as parser drift.
+  it("names AWS WAF's challenge page a challenge, not a missing structure", () => {
+    const body = readFileSync('tests/fixtures/users/aws-waf-challenge.html', 'utf8');
+    expect(classifyHtml(body, { ...metadata, status: 202, sizeBytes: 2255 }, ['Profile', 'Anime Stats'])).toEqual({
+      kind: 'suspicious',
+      reason: 'challenge_or_login',
+      metadata: { ...metadata, status: 202, sizeBytes: 2255 },
+    });
+  });
+
   it('classifies missing profiles', () =>
     expect(classifyHtml('', { ...metadata, status: 404 }).kind).toBe('not_found'));
 
