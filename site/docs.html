@@ -42,7 +42,8 @@
   --line: #232a3a;
   --paper: #e9e5d9;
   --paper-dim: #9aa0ae;
-  --paper-faint: #5d6474;
+  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
+  --paper-faint: #7a8191;
   --vermillion: #ff4b33;
   --gold: #d8b46a;
   --teal: #6fd3c7;
@@ -203,7 +204,7 @@ footer a { color: var(--paper-dim); }
       <p class="lede">97 GET routes under <code>/v1</code>, mirroring the Jikan v4 functional surface over public
       MyAnimeList pages. No authentication, fully open CORS. Every route below has a <b>try</b> button that fires
       a real request from your browser.</p>
-      <div class="basebar" id="basebar" title="Click to copy">
+      <div class="basebar" id="basebar" title="Click to copy" role="button" tabindex="0">
         <span class="dot"></span><span id="base-text">https://jikan.lucashdo.com</span><span class="copy">copy</span>
       </div>
 
@@ -362,9 +363,9 @@ pnpm install</pre>
         that: base URL, response envelope, error codes, rate limits and the known-limitations list above, all in one
         page small enough to sit entirely in a prompt — no need to feed it this whole HTML document. For a client
         generator, <a href="/openapi.json"><code>/openapi.json</code></a> is the same contract as OpenAPI 3.1, generated from the code.</p>
-        <div class="basebar" onclick="location.href='/llms.txt'" style="cursor:pointer" title="Open /llms.txt">
+        <a class="basebar" href="/llms.txt" style="text-decoration:none" title="Open /llms.txt">
           <span class="dot"></span><span>/llms.txt</span><span class="copy">open</span>
-        </div>
+        </a>
         <p class="note" style="margin-top:14px">Follows the <a href="https://llmstxt.org" target="_blank" rel="noopener">llms.txt</a>
         convention some agents check for automatically. It links back to this page and to
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>
@@ -389,8 +390,12 @@ pnpm install</pre>
 (function () {
   var base = location.protocol === 'file:' ? 'https://jikan.lucashdo.com' : '';
   document.getElementById('base-text').textContent = base || location.origin;
-  document.getElementById('basebar').addEventListener('click', function () {
-    navigator.clipboard.writeText(document.getElementById('base-text').textContent);
+  var baseEl = document.getElementById('basebar');
+  function copyBase() { navigator.clipboard.writeText(document.getElementById('base-text').textContent); }
+  baseEl.addEventListener('click', copyBase);
+  // A div with role="button" gets no key handling for free: Enter and Space, as a real button takes them.
+  baseEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyBase(); }
   });
 
   // p: path template · ex: runnable example · d: description · n: extra note (optional)
@@ -560,7 +565,7 @@ pnpm install</pre>
         '<div class="route-row">' +
           '<span class="method">GET</span>' +
           '<span class="path">' + esc(r.p) + '</span>' +
-          '<button class="try" data-ex="' + esc(r.ex) + '" data-out="' + g.id + '-out-' + i + '">try ▸</button>' +
+          '<button class="try" data-ex="' + esc(r.ex) + '" data-out="' + g.id + '-out-' + i + '" aria-controls="' + g.id + '-out-' + i + '" aria-expanded="false">try ▸</button>' +
           '<span class="desc">' + r.d + '</span>' +
         '</div>' +
         '<div class="route-out" id="' + g.id + '-out-' + i + '"></div>' +
@@ -579,8 +584,9 @@ pnpm install</pre>
     var btn = e.target.closest('button.try');
     if (!btn) return;
     var out = document.getElementById(btn.dataset.out);
-    if (out.classList.contains('open') && !btn.dataset.busy) { out.classList.remove('open'); return; }
+    if (out.classList.contains('open') && !btn.dataset.busy) { out.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); return; }
     out.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
     out.innerHTML = '<div class="meta"><span>GET ' + esc(btn.dataset.ex) + '</span><span>fetching…</span></div>';
     btn.dataset.busy = '1';
     var t0 = performance.now();
