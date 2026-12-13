@@ -8,7 +8,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-13
 
-Published versions: to be confirmed.
+Published versions: `72ea9f22` (the copy kept while still requested); `3e43d879` (the security
+headers).
 
 ### Fixed
 
