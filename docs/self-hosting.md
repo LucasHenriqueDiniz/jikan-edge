@@ -12,7 +12,8 @@ documentation it is linked; where it comes from this project's own measurements 
 - **A Cloudflare account.** The Free plan is enough to get it running — read
   [Free plan or Paid](#free-plan-or-paid) before putting it in front of anything real, because the
   10 ms CPU limit is a genuine constraint for this workload.
-- Nothing else. There is no MyAnimeList account, token, or approval involved.
+- Nothing else. No MyAnimeList account, token, or approval is required. One credential is optional:
+  a MyAnimeList API client id for the user lists, below.
 
 ## Quick path
 
@@ -60,8 +61,22 @@ already ran are skipped. It never deploys — publishing stays a separate, delib
 | **Rate limiting bindings** | Yes, already configured | Nothing to create. `namespace_id` is [an integer you choose, scoped to your own account](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), so the values committed here work as-is in your account and share no counters with anyone else's. |
 | **Static assets** (`site/`) | Included | The landing page at `/`. Deployed by `wrangler deploy` with no build step. |
 | **R2 bucket** | **No** | An unused `SNAPSHOTS_BUCKET` binding used to be required here, forcing an R2 subscription for nothing. It was removed. |
-| **Secrets / env vars** | No | The defaults in `wrangler.jsonc` are complete. Only `MAL_USER_AGENT` is worth changing. |
+| **Secrets / env vars** | No | The defaults in `wrangler.jsonc` are complete. Only `MAL_USER_AGENT` is worth changing. One secret is optional: `MAL_CLIENT_ID`, see [The user lists and `MAL_CLIENT_ID`](#the-user-lists-and-mal_client_id). |
 | **Cron trigger** | Yes, already configured | `triggers.crons` runs the cache retention every ten minutes: cache entries that expired more than 14 days ago are deleted in small batches, so D1 does not grow toward its fixed 10 GB ceiling. Nothing to create. To turn it off, remove `triggers` from `wrangler.jsonc`; the API keeps working, the database just never shrinks. |
+
+### The user lists and `MAL_CLIENT_ID`
+
+Since 2026-12-07 MyAnimeList answers its profile and list pages, fetched from Cloudflare's network,
+with a bot challenge (measurements in [`routes.md`](routes.md)), so on a Worker every
+`/v1/users/{user}/*` route answers from its cache or not at all. The anime and manga lists can still
+refresh, from MyAnimeList's official API, if you give the Worker a client id:
+
+1. Create one at <https://myanimelist.net/apiconfig> (Create ID). Only the client id is used, never a
+   client secret or a user's token.
+2. `npx wrangler secret put MAL_CLIENT_ID` and paste it. Secrets are never written to `wrangler.jsonc`.
+
+Without the secret the lists are read from the list pages, as before. With it, a failing API falls
+back to them. The profile routes cannot use the API: it serves only the signed-in user's own profile.
 
 ### Doing it by hand
 

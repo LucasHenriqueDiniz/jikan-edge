@@ -6,6 +6,31 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## Unreleased
+
+Published versions: to be confirmed. Takes effect once the deployment has the `MAL_CLIENT_ID`
+secret; until then nothing changes.
+
+### Changed
+
+- **User anime and manga lists refresh again, from MyAnimeList's official API.** Since 2026-12-07
+  MyAnimeList answers the list pages this API fetches with a bot challenge, so every list has been
+  served from cache with `meta.stale: true` and `refreshFailed: true`, and a user nobody had cached
+  got `502 UPSTREAM_SUSPICIOUS`. With a MyAnimeList client id configured,
+  `/v1/users/{user}/animelist` and `/mangalist` now read the list from `api.myanimelist.net`
+  (MyAnimeList's API v2) and fall back to the list pages when it fails. The response shape is the
+  same, field for field. Two values can differ from a list read from the list pages: `imageUrl` is
+  MyAnimeList's picture URL rather than the list page's resized one, and users on MyAnimeList's
+  classic list layout now get `status`, `startedAt`, `finishedAt` and `updatedAt` instead of `null`.
+  A private list still answers `403 PRIVATE_PROFILE`, and a user that does not exist `404 NOT_FOUND`.
+  An empty public list answers `200` with no entries, where it answered `502`, unless a list is
+  already stored for that user. The profile and the routes built on it (`statistics`, `favorites`,
+  `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`) cannot use the
+  API, which serves only the signed-in user's own profile; they are still served from cache.
+  *Before:* `GET /v1/users/AMayacrab/animelist` → `200` with the list fetched on 2026-12-02,
+  `meta.stale: true`; an uncached user → `502`. *After:* the list as it is on MyAnimeList,
+  `meta.stale: false`.
+
 ## 2026-12-13
 
 Published versions: `72ea9f22` (the copy kept while still requested); `3e43d879` (the security

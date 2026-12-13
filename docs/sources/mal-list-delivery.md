@@ -1,6 +1,10 @@
 # How MAL delivers lists
 
-## Current state (2026-07-30)
+## The official API (2026-12-13)
+
+Since 2026-12-07 MyAnimeList answers the list pages below, fetched from Cloudflare's network, with an AWS WAF challenge (`202`, `x-amzn-waf-action: challenge`). With the `MAL_CLIENT_ID` secret set, the lists are read from MyAnimeList's official API v2 first: `https://api.myanimelist.net/v2/users/<name>/animelist|mangalist`, with `X-MAL-CLIENT-ID`, `fields=list_status,num_episodes|num_chapters`, `limit=1000`, `nsfw=true`, following `paging.next`. There is one layout, JSON, so nothing below applies to it. The list pages stay the fallback, and the only source without the secret. Request, mapping and fallback: `docs/routes.md`, "User lists from MyAnimeList's official API".
+
+## Current state of the list pages (2026-07-30)
 
 MAL renders a user's list in **two different layouts**, and which one is served depends on a setting the user controls — not on the URL, not on the User-Agent, not on the network:
 
