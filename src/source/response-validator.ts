@@ -1,6 +1,16 @@
 import type { SourceMetadata, SourceResult } from './source-types';
 
-const suspiciousMarkers = [/cf-chl/i, /access denied/i, /just a moment/i, /challenge-platform/i];
+// `window.gokuProps =` is the configuration of AWS WAF's challenge page (a `202` of about 2 KB that
+// MyAnimeList sends instead of profile and list pages fetched from Cloudflare since 2026-12-07). Left
+// to the marker check below it was logged as `required_structure_missing`, which reads like parser
+// drift. `AwsWafIntegration` alone would not do: the same SDK can sit on an ordinary page.
+const suspiciousMarkers = [
+  /cf-chl/i,
+  /access denied/i,
+  /just a moment/i,
+  /challenge-platform/i,
+  /window\.gokuProps\s*=/,
+];
 
 export function classifyHtml(
   body: string,
