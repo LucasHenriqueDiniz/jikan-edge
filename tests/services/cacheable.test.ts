@@ -285,6 +285,30 @@ describe('withCache when a refresh fails and the stored copy is served', () => {
     expect(dependencies.recordFailedRefresh).not.toHaveBeenCalled();
   });
 
+  // An account deleted or renamed, or a profile made private, is MyAnimeList's answer, not an outage:
+  // the copy is still served, but it goes on the schedule its last good fetch set, as /privacy says.
+  it.each([
+    ['NOT_FOUND', 404],
+    ['PRIVATE_PROFILE', 403],
+  ] as const)('leaves the clock alone when MyAnimeList answers %s', async (code, status) => {
+    const dependencies = deps(entry('v3', longExpired(10)));
+    const gone = async (): Promise<string> => {
+      throw new ServiceError(code, status, 'Unable to refresh this resource.');
+    };
+    const result = await withCache(dependencies, 'user:x:profile', 7_200, 'v3', async () => 'stored', gone, 'r');
+    expect(result).toMatchObject({ data: 'stored', stale: true, refreshFailed: true });
+    expect(dependencies.recordFailedRefresh).not.toHaveBeenCalled();
+  });
+
+  it('restarts the clock for the challenge, which reaches withCache as UPSTREAM_SUSPICIOUS', async () => {
+    const dependencies = deps(entry('v3', longExpired(10)));
+    const challenged = async (): Promise<string> => {
+      throw new ServiceError('UPSTREAM_SUSPICIOUS', 502, 'Unable to refresh this resource.');
+    };
+    await withCache(dependencies, 'user:x:profile', 7_200, 'v3', async () => 'stored', challenged, 'r');
+    expect(dependencies.recordFailedRefresh).toHaveBeenCalledOnce();
+  });
+
   it('still serves the copy when the write fails', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dependencies = deps(entry('v3', longExpired(10)));

@@ -202,6 +202,16 @@ function withinRevalidateWindow(expiresAt: string, ttl: number, now = Date.now()
 // resource whose refresh keeps failing.
 const FAILED_REFRESH_RECORD_SLACK_MS = 24 * 3_600_000;
 
+// MyAnimeList answering that the page is gone (account deleted or renamed) or hidden (profile made
+// private) is not an outage, and restarting the cron's clock for it would keep serving the old copy
+// for as long as anyone asks — against what /privacy promises for a profile its owner hid. The copy
+// is still served stale as before; it just goes on the schedule its last good fetch set.
+const GONE_OR_HIDDEN = new Set(['NOT_FOUND', 'PRIVATE_PROFILE']);
+
+function isGoneOrHidden(error: unknown): boolean {
+  return error instanceof ServiceError && GONE_OR_HIDDEN.has(error.code);
+}
+
 /**
  * Keeps the copy a failed refresh is about to serve from being taken by the retention cron.
  *
@@ -213,8 +223,9 @@ const FAILED_REFRESH_RECORD_SLACK_MS = 24 * 3_600_000;
  *
  * The expiry moves to one TTL before now: still expired, and still outside the revalidate window, so
  * the next request tries MyAnimeList again exactly as before. Only the cron's clock restarts — a copy
- * nobody asks for goes 14 days after the last request, as the cron intends. Best effort: a write that
- * fails is logged, and the caller still gets the copy.
+ * nobody asks for goes about two weeks after the last request, as the cron intends. Not called when
+ * MyAnimeList says the page is gone or hidden (`GONE_OR_HIDDEN`). Best effort: a write that fails is
+ * logged, and the caller still gets the copy.
  */
 async function recordFailedRefresh(deps: CacheDeps, key: string, cache: CacheEntry, ttl: number, now = Date.now()) {
   const target = now - ttl * 1_000;
@@ -386,7 +397,7 @@ export async function withCache<T>(
       throw new ServiceError('PAYLOAD_TOO_LARGE', 507, 'This resource is larger than this deployment can store.');
     }
     if (stored && cache) {
-      await recordFailedRefresh(deps, key, cache, ttl);
+      if (!isGoneOrHidden(error)) await recordFailedRefresh(deps, key, cache, ttl);
       return {
         data: stored,
         cached: true,

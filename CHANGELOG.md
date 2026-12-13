@@ -19,10 +19,13 @@ Published versions: to be confirmed.
   fetches with a bot challenge, so a user requested every day would have lost its last copy two
   weeks later, and its `200` with `meta.stale: true` would have become a `502`. The 14 days now
   count from the last request whose refresh failed. The copy is still flagged `stale: true` and
-  `refreshFailed: true`, and every request still tries MyAnimeList first. *Before:*
+  `refreshFailed: true`, and every request still tries MyAnimeList first. This does not apply when
+  MyAnimeList answers that the page is gone or hidden (`NOT_FOUND`, `PRIVATE_PROFILE`): a profile
+  deleted, renamed or made private still goes on the schedule its last good fetch set. *Before:*
   `GET /v1/users/AMayacrab/animelist` → `200` with the list fetched on 2026-12-02, then
   `502 UPSTREAM_SUSPICIOUS` from 2026-12-16. *After:* the same `200` for as long as someone requests
-  it at least every 13 days.
+  it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a
+  profile).
 
 ## 2026-12-12
 
