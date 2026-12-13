@@ -24,7 +24,7 @@
     "prepare": "git config --get core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
-    "hono": "^4.7.7",
+    "hono": "^4.13.24",
     "zod": "^3.24.3"
   },
   "devDependencies": {
