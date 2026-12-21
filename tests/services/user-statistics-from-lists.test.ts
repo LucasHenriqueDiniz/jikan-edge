@@ -246,6 +246,21 @@ describe('statistics while the profile page is challenged', () => {
     });
   });
 
+  it('answer the same 403, naming no block, when the profile failed for another reason', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    const timedOut: CatalogSource = {
+      async getHtml() {
+        return { kind: 'timeout', reason: 'timeout', metadata };
+      },
+    };
+    const service = new UserService(store, timedOut, config, undefined, api('private').source);
+
+    const error = await service.statistics('tester', 'req').catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: 'PRIVATE_PROFILE', status: 403 });
+    expect((error as ServiceError).message).not.toMatch(/block|challenge/i);
+  });
+
   it('answer 404 NOT_FOUND for a user the API does not know', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { store } = inMemoryStore();

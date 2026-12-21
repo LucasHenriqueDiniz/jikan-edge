@@ -74,10 +74,11 @@ interface UserFullProfile {
 }
 
 /**
- * The `403` for statistics nobody can count: the profile page is challenged and a list is private.
+ * The `403` for statistics nobody can count: the profile page could not be read, whatever the reason,
+ * and a list is private.
  */
 export const PRIVATE_LIST_STATISTICS =
-  "This user's anime or manga list is private, so its statistics cannot be counted from it, and MyAnimeList blocks this server from the profile page that shows them.";
+  "This user's anime or manga list is private, so its statistics cannot be counted from it, and the profile page that shows them could not be read.";
 
 export class UserService {
   private readonly deps: CacheDeps;
@@ -194,7 +195,7 @@ export class UserService {
    * client id: the list pages are challenged like the profile page, so trying them would only fail
    * twice more. A user the API does not know is a `404`, more exact than the profile's error. With
    * `privateIsFinal` (no profile copy to fall back on), a private list is a `403 PRIVATE_PROFILE`
-   * saying so, rather than the profile's challenge. Any other failure keeps the profile's answer.
+   * saying so, rather than the profile's error. Any other failure keeps the profile's answer.
    */
   private async statisticsFromLists(
     username: string,
