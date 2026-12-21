@@ -6,6 +6,18 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-21
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **Statistics for a user with a private list say so.** When the profile page is blocked and
+  nothing is cached, `/v1/users/{user}/statistics` counts the lists, and a private anime or
+  manga list answered `502 UPSTREAM_SUSPICIOUS` with the bot-challenge message. It now answers
+  `403 PRIVATE_PROFILE`, saying the list is private. A stored copy is still served first.
+  *Before:* `GET /v1/users/nekomata1037/statistics` → `502`.
+
 ## 2026-12-20
 
 Published version: `04d43060`.
