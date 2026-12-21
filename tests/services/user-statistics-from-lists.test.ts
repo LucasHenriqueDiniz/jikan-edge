@@ -6,8 +6,8 @@ import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../../src
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
 import type { UserListSource } from '../../src/ports/driven/user-list-source.port';
-import { CHALLENGED, ServiceError } from '../../src/services/cacheable';
-import { UserService } from '../../src/services/user.service';
+import { ServiceError } from '../../src/services/cacheable';
+import { PRIVATE_LIST_STATISTICS, UserService } from '../../src/services/user.service';
 
 // `/statistics` while MyAnimeList challenges the profile page (since 2026-12-07): counted from the lists
 // the official API returns, and only then. Built from the ports alone.
@@ -234,14 +234,15 @@ describe('statistics while the profile page is challenged', () => {
     expect(result.data).toBe(storedStats);
   });
 
-  it("answer the profile's own error when nothing is cached and a list is private", async () => {
+  it('answer 403 PRIVATE_PROFILE, saying the list is private, when nothing is cached and a list is private', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { store } = inMemoryStore();
     const service = new UserService(store, profileSource(true), config, undefined, api('private').source);
 
     await expect(service.statistics('tester', 'req')).rejects.toMatchObject({
-      code: 'UPSTREAM_SUSPICIOUS',
-      message: CHALLENGED,
+      code: 'PRIVATE_PROFILE',
+      status: 403,
+      message: PRIVATE_LIST_STATISTICS,
     });
   });
 

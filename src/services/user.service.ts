@@ -73,6 +73,12 @@ interface UserFullProfile {
   updates: UserUpdates;
 }
 
+/**
+ * The `403` for statistics nobody can count: the profile page is challenged and a list is private.
+ */
+export const PRIVATE_LIST_STATISTICS =
+  "This user's anime or manga list is private, so its statistics cannot be counted from it, and MyAnimeList blocks this server from the profile page that shows them.";
+
 export class UserService {
   private readonly deps: CacheDeps;
   private readonly users: CatalogStore['users'];
@@ -160,7 +166,7 @@ export class UserService {
     try {
       profileResult = await this.profile(username, requestId);
     } catch (error) {
-      const derived = await this.statisticsFromLists(username, key, requestId);
+      const derived = await this.statisticsFromLists(username, key, requestId, true);
       if (derived) return derived;
       throw error;
     }
@@ -186,13 +192,15 @@ export class UserService {
   /**
    * Both lists counted into statistics, or `null` to keep what the profile gives. Never without a
    * client id: the list pages are challenged like the profile page, so trying them would only fail
-   * twice more. A user the API does not know is a `404`, more exact than the profile's error; any
-   * other failure keeps it.
+   * twice more. A user the API does not know is a `404`, more exact than the profile's error. With
+   * `privateIsFinal` (no profile copy to fall back on), a private list is a `403 PRIVATE_PROFILE`
+   * saying so, rather than the profile's challenge. Any other failure keeps the profile's answer.
    */
   private async statisticsFromLists(
     username: string,
     key: string,
     requestId: string,
+    privateIsFinal = false,
   ): Promise<StatisticsResponse | null> {
     if (!this.officialLists) return null;
     let anime: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
@@ -202,6 +210,8 @@ export class UserService {
       manga = await this.mediaList(username, 'manga', requestId, 1, MAX_LIST_ENTRIES);
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'NOT_FOUND') throw error;
+      if (privateIsFinal && error instanceof ServiceError && error.code === 'PRIVATE_PROFILE')
+        throw new ServiceError('PRIVATE_PROFILE', 403, PRIVATE_LIST_STATISTICS);
       console.warn(
         JSON.stringify({
           type: 'statistics_from_lists_failed',
