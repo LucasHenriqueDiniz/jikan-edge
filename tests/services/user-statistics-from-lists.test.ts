@@ -1,0 +1,221 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RuntimeConfig } from '../../src/config/env';
+import type { MediaType, UserMediaListEntry } from '../../src/domain/list-entry';
+import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../../src/domain/user';
+import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
+import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
+import type { UserListSource } from '../../src/ports/driven/user-list-source.port';
+import { ServiceError } from '../../src/services/cacheable';
+import { UserService } from '../../src/services/user.service';
+
+// `/statistics` while MyAnimeList challenges the profile page (since 2026-12-07): counted from the lists
+// the official API returns, and only then. Built from the ports alone.
+
+const config: RuntimeConfig = {
+  profileTtlSeconds: 60,
+  listTtlSeconds: 7_200,
+  animeTtlSeconds: 60,
+  catalogTtlSeconds: 60,
+  sourceTimeoutMs: 1_000,
+  maxUpstreamBytes: 5_000_000,
+  malUserAgent: 'test',
+};
+const officialList = (mediaType: MediaType) =>
+  (JSON.parse(readFileSync(`tests/fixtures/users/official-${mediaType}list.json`, 'utf8')) as { data: unknown[] }).data;
+const profilePage = readFileSync('tests/fixtures/users/profile-real.html', 'utf8');
+
+/**
+ * What the profile page said on 2026-12-06, the last copy stored before the challenge. Its counters match
+ * the lists: below them, the list refresh would refuse the API list as short (`declaredTotalShortfall`).
+ */
+const storedStats = {
+  anime: { totalEntries: 4, daysWatched: 142.3 },
+  manga: { totalEntries: 3 },
+} as unknown as UserStatistics;
+const storedProfile = { username: 'tester', fetchedAt: '2026-12-06T10:00:00.000Z' } as UserProfile;
+const expiredProfileCache: CacheEntry = {
+  resourceKey: 'user:tester:profile',
+  fetchedAt: '2026-12-06T10:00:00.000Z',
+  expiresAt: '2026-12-06T10:01:00.000Z',
+  sourceStatus: 'success',
+  parserVersion: PARSER_VERSION,
+};
+
+function inMemoryStore(seed: { profile?: boolean } = {}) {
+  const cacheEntries = new Map<string, CacheEntry>(
+    seed.profile ? [[expiredProfileCache.resourceKey, expiredProfileCache]] : [],
+  );
+  const lists = new Map<string, UserMediaListEntry[]>();
+  let profile = seed.profile ? storedProfile : null;
+  let stats = seed.profile ? storedStats : null;
+  const store = {
+    cacheEntries: {
+      async get(key: string) {
+        return cacheEntries.get(key) ?? null;
+      },
+      async put(entry: CacheEntry) {
+        cacheEntries.set(entry.resourceKey, entry);
+      },
+      isFresh(entry: CacheEntry) {
+        return Date.parse(entry.expiresAt) > Date.now();
+      },
+      async recordFailedRefresh() {},
+    },
+    refreshLeases: {
+      async acquire() {
+        return true;
+      },
+      async release() {},
+    },
+    users: {
+      async getProfile() {
+        return profile;
+      },
+      async getStatistics() {
+        return stats;
+      },
+      async saveProfile(value: UserProfile, valueStats: UserStatistics) {
+        profile = value;
+        stats = valueStats;
+      },
+      async replaceList(key: string, mediaType: MediaType, entries: UserMediaListEntry[]) {
+        lists.set(`${key}:${mediaType}`, entries);
+      },
+      async listEntries(key: string, mediaType: MediaType, page: number, limit: number) {
+        const all = lists.get(`${key}:${mediaType}`) ?? [];
+        return { entries: all.slice((page - 1) * limit, page * limit), total: all.length };
+      },
+    },
+  } as unknown as CatalogStore;
+  return { store, readStats: () => stats };
+}
+
+const metadata = { url: 'https://example.test', status: 200, contentType: 'text/html', durationMs: 1, sizeBytes: 1 };
+
+/** The profile page: challenged as MalClient classifies AWS WAF's `202`, or the real page. */
+function profileSource(challenged: boolean): CatalogSource {
+  return {
+    async getHtml() {
+      if (challenged)
+        return { kind: 'suspicious', reason: 'challenge_or_login', metadata: { ...metadata, status: 202 } };
+      return { kind: 'success', value: profilePage, metadata };
+    },
+  };
+}
+
+function api(answer: 'lists' | 'not_found' | 'private' | 'upstream_error') {
+  const calls: MediaType[] = [];
+  const source: UserListSource = {
+    async getUserList(_username, mediaType) {
+      calls.push(mediaType);
+      if (answer !== 'lists') return { kind: answer, reason: 'test', metadata };
+      return { kind: 'success', value: { items: officialList(mediaType), pages: 1, truncated: false }, metadata };
+    },
+  };
+  return { source, calls };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('statistics while the profile page is challenged', () => {
+  it('count the lists for a user nobody cached, instead of answering 502', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    const service = new UserService(store, profileSource(true), config, undefined, api('lists').source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBe('lists');
+    expect(result.stale).toBe(false);
+    expect(result.data.anime).toEqual({
+      watching: 1,
+      completed: 1,
+      onHold: 1,
+      dropped: 0,
+      planToWatch: 1,
+      totalEntries: 4,
+      rewatched: null,
+      episodesWatched: 654,
+      daysWatched: null,
+      meanScore: 8,
+    });
+    expect(result.data.manga).toMatchObject({ reading: 1, completed: 1, planToRead: 1, totalEntries: 3 });
+    expect(result.data.manga).toMatchObject({ chaptersRead: 526, meanScore: 9.5, volumesRead: null });
+  });
+
+  it('count the lists over a profile copy frozen since the challenge, without overwriting it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { store, readStats } = inMemoryStore({ profile: true });
+    const service = new UserService(store, profileSource(true), config, undefined, api('lists').source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBe('lists');
+    expect(result.data.anime.totalEntries).toBe(4);
+    // The stored row is the counter the list refresh checks itself against; it stays the profile's.
+    expect(readStats()).toBe(storedStats);
+  });
+
+  it('keep the stale profile copy when the lists cannot be read either', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = inMemoryStore({ profile: true });
+    const service = new UserService(store, profileSource(true), config, undefined, api('private').source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBeUndefined();
+    expect(result.stale).toBe(true);
+    expect(result.data).toBe(storedStats);
+  });
+
+  it("answer the profile's own error when nothing is cached and a list is private", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    const service = new UserService(store, profileSource(true), config, undefined, api('private').source);
+
+    await expect(service.statistics('tester', 'req')).rejects.toMatchObject({ code: 'UPSTREAM_SUSPICIOUS' });
+  });
+
+  it('answer 404 NOT_FOUND for a user the API does not know', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    const service = new UserService(store, profileSource(true), config, undefined, api('not_found').source);
+
+    const error = await service.statistics('tester', 'req').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ServiceError);
+    expect((error as ServiceError).status).toBe(404);
+  });
+
+  it('try nothing more without a client id: the list pages are challenged too', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    let fetches = 0;
+    const source: CatalogSource = {
+      async getHtml(url) {
+        fetches += 1;
+        return profileSource(true).getHtml(url, []);
+      },
+    };
+    const service = new UserService(store, source, config);
+
+    await expect(service.statistics('tester', 'req')).rejects.toMatchObject({ code: 'UPSTREAM_SUSPICIOUS' });
+    expect(fetches).toBe(1);
+  });
+});
+
+describe('statistics when the profile page refreshes', () => {
+  it("answer the profile's own numbers and never read the lists", async () => {
+    const { store } = inMemoryStore();
+    const lists = api('lists');
+    const service = new UserService(store, profileSource(false), config, undefined, lists.source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBeUndefined();
+    expect(result.data.anime.daysWatched).not.toBeNull();
+    expect(lists.calls).toEqual([]);
+  });
+});

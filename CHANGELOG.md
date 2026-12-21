@@ -6,6 +6,29 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-20
+
+Published version: to be confirmed.
+
+### Changed
+
+- **User statistics answer again, counted from the anime and manga lists.** Since 2026-12-07
+  MyAnimeList answers the profile page this API fetches with a bot challenge, and MyAnimeList
+  Support confirmed on 2026-12-15 that it gives no individual access to it. So
+  `/v1/users/{user}/statistics` served the copy taken before that date, and a user nobody had
+  cached got `502 UPSTREAM_SUSPICIOUS`. When the profile page cannot refresh, the statistics are
+  now counted from the lists MyAnimeList's official API returns, and the response carries
+  `X-Statistics-Source: lists`. The shape is the same. The counts per status, `totalEntries`,
+  `meanScore` (the mean of the scored entries) and `episodesWatched`/`chaptersRead` (the sum of
+  each entry's progress) are current. `rewatched`, `reread`, `daysWatched`, `daysRead` and
+  `volumesRead` are `null`, because the lists do not carry them, and `episodesWatched`/`chaptersRead`
+  leave out rewatches, which MyAnimeList's own counter adds. When a list is private, the route
+  answers as before: the stored copy, or `502`. A user the API does not know answers
+  `404 NOT_FOUND`. `/v1/users/{user}/full` uses the same statistics, but still needs the profile.
+  *Before:* `GET /v1/users/ZeroCrystal/statistics` → `502`; `GET /v1/users/Xinil/statistics` →
+  the copy from 2026-12-07, `meta.stale: true`. *After:* `200` with the current counts,
+  `meta.stale: false`.
+
 ## 2026-12-13 (second release of the day)
 
 Published versions: `eb9ccdab` (the code, inactive without the secret); `d9696923` (the

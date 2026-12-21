@@ -138,6 +138,7 @@ footer a { color: var(--paper-dim); }
     <nav class="toc" aria-label="Releases">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-20">2026-12-20</a></li>
 <li><a href="#2026-12-13-second-release-of-the-day">2026-12-13 (second release of the day)</a></li>
 <li><a href="#2026-12-13">2026-12-13</a></li>
 <li><a href="#2026-12-12">2026-12-12</a></li>
@@ -156,6 +157,15 @@ footer a { color: var(--paper-dim); }
 <li><a href="#before-2026-07-30">Before 2026-07-30</a></li>
 </ul>
     </nav>
+
+<section class="entry">
+<h2 id="2026-12-20"><a href="#2026-12-20">2026-12-20</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label changed">Changed</h3>
+<ul>
+<li><strong>User statistics answer again, counted from the anime and manga lists.</strong> Since 2026-12-07 MyAnimeList answers the profile page this API fetches with a bot challenge, and MyAnimeList Support confirmed on 2026-12-15 that it gives no individual access to it. So <code>/v1/users/{user}/statistics</code> served the copy taken before that date, and a user nobody had cached got <code>502 UPSTREAM_SUSPICIOUS</code>. When the profile page cannot refresh, the statistics are now counted from the lists MyAnimeList's official API returns, and the response carries <code>X-Statistics-Source: lists</code>. The shape is the same. The counts per status, <code>totalEntries</code>, <code>meanScore</code> (the mean of the scored entries) and <code>episodesWatched</code>/<code>chaptersRead</code> (the sum of each entry's progress) are current. <code>rewatched</code>, <code>reread</code>, <code>daysWatched</code>, <code>daysRead</code> and <code>volumesRead</code> are <code>null</code>, because the lists do not carry them, and <code>episodesWatched</code>/<code>chaptersRead</code> leave out rewatches, which MyAnimeList's own counter adds. When a list is private, the route answers as before: the stored copy, or <code>502</code>. A user the API does not know answers <code>404 NOT_FOUND</code>. <code>/v1/users/{user}/full</code> uses the same statistics, but still needs the profile. <em>Before:</em> <code>GET /v1/users/ZeroCrystal/statistics</code> → <code>502</code>; <code>GET /v1/users/Xinil/statistics</code> → the copy from 2026-12-07, <code>meta.stale: true</code>. <em>After:</em> <code>200</code> with the current counts, <code>meta.stale: false</code>.</li>
+</ul>
+</section>
 
 <section class="entry">
 <h2 id="2026-12-13-second-release-of-the-day"><a href="#2026-12-13-second-release-of-the-day">2026-12-13 (second release of the day)</a></h2>

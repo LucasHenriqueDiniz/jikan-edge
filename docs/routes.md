@@ -577,6 +577,23 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **Reading production.** `wrangler tail --format json`: `official_list_refreshed` (entries, pages) is a list the API refreshed; `official_list_fallback` names why the list pages were used instead (`reason`: the source kind, `list_status_missing`, `below_declared_total`, `empty_over_stored_list`…); `official_list_refused` carries the status and MyAnimeList's own `error` and `message` for every JSON refusal; `official_list_retry` and `official_list_fetch_failed` are the network.
 
+## User statistics counted from the lists (2026-12-20)
+
+**Why.** The profile page has been challenged since 2026-12-07 (above). MyAnimeList Support answered the owner on 2026-12-15 that it gives no individual permission and points at the official API, whose user endpoint serves only `@me`. The owner's decision: keep `/v1/users/:username/statistics` answering from what the official API does give, and never get around the challenge. Measured on 2026-12-20 in production before the change: `ZeroCrystal` and `nekomata1037` answered `502 UPSTREAM_SUSPICIOUS` on the profile and `statistics`, while `ZeroCrystal`'s `animelist` answered `200`, `X-Cache-Status: miss`, from the API.
+
+**What it does.** `UserService.statistics` reads the profile as before. When the profile throws, or comes back stale with `refreshFailed`, and the Worker has a client id, it reads both lists through `mediaList` (the same cache, lease and guards as the list routes) and counts them (`statisticsFromLists`, `src/domain/statistics-from-lists.ts`). The answer carries `X-Statistics-Source: lists`.
+
+| Field | Counted as |
+| --- | --- |
+| status counts, `totalEntries` | entries per `status`, and all of them |
+| `meanScore` | mean of the entries with a score, two decimals; `0` with none, as the profile shows |
+| `episodesWatched`, `chaptersRead` | sum of `progress`; MAL's counter adds rewatches, so it can be higher |
+| `rewatched`, `reread`, `daysWatched`, `daysRead`, `volumesRead` | `null`: the stored entries carry none of them |
+
+**Choices.** Without a client id nothing is tried, because the list pages are challenged like the profile. Over a stale profile, lists that are themselves a failed refresh are not used: they would be no fresher and have fewer fields. A list the API answers `404` for turns the route's answer into `404 NOT_FOUND`; any other list failure keeps the profile's answer (the stale copy, or its error). The counted statistics are never written to the profile's statistics row, which holds the counter the list refresh checks itself against (`declaredTotalShortfall`).
+
+**A known limit.** That check uses the counter stored before 2026-12-07. A user who has since removed entries has an API list shorter than it, the list refresh falls back to the challenged list pages, and the statistics keep the stale profile copy. Not changed here.
+
 ## Health and configuration errors
 
 `/health` started including `data.checks.database` on 2026-07-30 (an **additional** field, nothing removed):

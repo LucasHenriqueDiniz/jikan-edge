@@ -6,6 +6,7 @@ import { parseUserProfile, parseUserStatistics } from '../parsers/user-profile.p
 import { FAVORITES_PARSER_VERSION, parseUserFavorites, type Favorites } from '../parsers/user-favorites.parser';
 import { parseUserUpdates, type UserUpdates } from '../parsers/user-updates.parser';
 import { parseOfficialList } from '../parsers/user-list-api.parser';
+import { statisticsFromLists } from '../domain/statistics-from-lists';
 import { animeListUrl, mangaListUrl, OFFICIAL_LIST_PAGE_SIZE, profileUrl, userSubPageUrl } from '../source/mal-urls';
 import type { CatalogSource, SourceResult } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -49,6 +50,9 @@ const OFFICIAL_LIST_MAX_PAGES = Math.ceil(MAX_LIST_ENTRIES / OFFICIAL_LIST_PAGE_
 export function listRefreshLeaseSeconds(sourceTimeoutMs: number, officialPages = 0): number {
   return Math.ceil(((MAX_LIST_PAGES + officialPages) * sourceTimeoutMs) / 1000) + 60;
 }
+
+/** The statistics, marked when they were counted from the lists rather than read from the profile. */
+export type StatisticsResponse = ServiceResponse<UserStatistics> & { derivedFrom?: 'lists' };
 
 interface UserFullProfile {
   profile: UserProfile;
@@ -129,9 +133,28 @@ export class UserService {
     );
   }
 
-  async statistics(username: string, requestId: string): Promise<ServiceResponse<UserStatistics>> {
+  /**
+   * The profile's statistics, or the same counted from the lists when the profile page cannot refresh.
+   *
+   * Since 2026-12-07 MyAnimeList answers the profile page fetched from Cloudflare with a bot challenge,
+   * while the official API still serves the lists. The profile's own numbers win when it refreshes; a
+   * profile that throws, or that is only a stale copy after a failed refresh, gives way to the lists.
+   * `derivedFrom: 'lists'` marks that answer, whose rewatch, day and volume counters are `null`.
+   */
+  async statistics(username: string, requestId: string): Promise<StatisticsResponse> {
     const key = this.validateUsername(username);
-    const profileResult = await this.profile(username, requestId);
+    let profileResult: ServiceResponse<UserProfile>;
+    try {
+      profileResult = await this.profile(username, requestId);
+    } catch (error) {
+      const derived = await this.statisticsFromLists(username, key, requestId, false);
+      if (derived) return derived;
+      throw error;
+    }
+    if (profileResult.refreshFailed) {
+      const derived = await this.statisticsFromLists(username, key, requestId, true);
+      if (derived) return derived;
+    }
     const stats = await this.users.getStatistics(key);
     if (!stats) throw new ServiceError('CACHE_WRITE_FAILED', 503, 'Unable to read refreshed statistics.');
     return {
@@ -143,6 +166,49 @@ export class UserService {
       // The statistics are written by the profile refresh, so they share its freshness. Left out, the
       // route had no TTL to announce and answered with no Cache-Control at all.
       ttlSeconds: profileResult.ttlSeconds,
+    };
+  }
+
+  /**
+   * Both lists counted into statistics, or `null` to keep what the profile gives. Never without a
+   * client id: the list pages are challenged like the profile page, so trying them would only fail
+   * twice more. `freshOnly` refuses lists that are themselves a stale copy after a failed refresh,
+   * which would replace a stale profile with something no fresher and with fewer fields. A user the
+   * API does not know is a `404`, more exact than the profile's error; any other failure keeps it.
+   */
+  private async statisticsFromLists(
+    username: string,
+    key: string,
+    requestId: string,
+    freshOnly: boolean,
+  ): Promise<StatisticsResponse | null> {
+    if (!this.officialLists) return null;
+    let anime: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
+    let manga: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
+    try {
+      anime = await this.mediaList(username, 'anime', requestId, 1, MAX_LIST_ENTRIES);
+      manga = await this.mediaList(username, 'manga', requestId, 1, MAX_LIST_ENTRIES);
+    } catch (error) {
+      if (error instanceof ServiceError && error.code === 'NOT_FOUND') throw error;
+      console.warn(
+        JSON.stringify({
+          type: 'statistics_from_lists_failed',
+          user: key,
+          error: error instanceof ServiceError ? error.code : error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return null;
+    }
+    if (freshOnly && (anime.refreshFailed || manga.refreshFailed)) return null;
+    const fetchedAt = anime.fetchedAt < manga.fetchedAt ? anime.fetchedAt : manga.fetchedAt;
+    return {
+      data: statisticsFromLists(anime.data.entries, manga.data.entries),
+      cached: anime.cached && manga.cached,
+      stale: anime.stale || manga.stale,
+      refreshFailed: anime.refreshFailed || manga.refreshFailed,
+      fetchedAt,
+      ttlSeconds: ttlUntilFirstExpiry(fetchedAt, [anime, manga]),
+      derivedFrom: 'lists',
     };
   }
 
