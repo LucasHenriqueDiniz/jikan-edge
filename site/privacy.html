@@ -105,7 +105,7 @@ footer a { color: var(--paper-dim); }
     <h1>Privacy</h1>
     <p class="lede">jikan-edge is a stateless-by-design API: no accounts, no cookies, no client-side storage.
     This page explains, plainly, what actually happens to a request.</p>
-    <p class="stamp">Last updated 2026-12-13 · applies to the maintainer's public instance at
+    <p class="stamp">Last updated 2026-12-21 · applies to the maintainer's public instance at
     jikan.lucashdo.com (and its legacy hostname jikan-edge.lucas-hdo.workers.dev, the same Worker)
     — see the note on self-hosted copies below.</p>
 
@@ -164,6 +164,11 @@ footer a { color: var(--paper-dim); }
       its website and, for user lists where a client id is configured, its official API at
       <code>api.myanimelist.net</code>; this project only fetches what MyAnimeList already serves to anyone, at a
       rate designed to stay light on their servers.</p>
+      <p>Two more services see a visit to these pages — not a call to the API: every page loads its fonts from
+      <b>Google Fonts</b> (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>), and the home page shows
+      cover images straight from <b>MyAnimeList's image server</b> (<code>cdn.myanimelist.net</code>). Your browser
+      fetches those files itself, so those services receive its IP address and user agent, under their own privacy
+      policies. Calling <code>/v1/*</code> from your own code contacts neither.</p>
     </section>
 
     <div class="callout">
