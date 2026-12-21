@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RuntimeConfig } from '../../src/config/env';
-import type { MediaType, UserMediaListEntry } from '../../src/domain/list-entry';
+import { LIST_PARSER_VERSION, type MediaType, type UserMediaListEntry } from '../../src/domain/list-entry';
 import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../../src/domain/user';
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
@@ -42,11 +42,49 @@ const expiredProfileCache: CacheEntry = {
   parserVersion: PARSER_VERSION,
 };
 
-function inMemoryStore(seed: { profile?: boolean } = {}) {
-  const cacheEntries = new Map<string, CacheEntry>(
-    seed.profile ? [[expiredProfileCache.resourceKey, expiredProfileCache]] : [],
-  );
-  const lists = new Map<string, UserMediaListEntry[]>();
+/** Both lists stored at `fetchedAt` and expired since, with one completed entry each. */
+function storedLists(fetchedAt: string) {
+  const entry = (mediaType: MediaType): UserMediaListEntry => ({
+    username: 'tester',
+    mediaType,
+    malId: 1,
+    title: 't',
+    imageUrl: null,
+    status: 'completed',
+    score: 8,
+    progress: 10,
+    total: 10,
+    startedAt: null,
+    finishedAt: null,
+    updatedAt: null,
+    fetchedAt,
+  });
+  const cache = (mediaType: MediaType): [string, CacheEntry] => [
+    `user:tester:${mediaType}-list`,
+    {
+      resourceKey: `user:tester:${mediaType}-list`,
+      fetchedAt,
+      expiresAt: new Date(Date.parse(fetchedAt) + 60_000).toISOString(),
+      sourceStatus: 'success',
+      parserVersion: LIST_PARSER_VERSION,
+    },
+  ];
+  return {
+    entries: [
+      ['tester:anime', [entry('anime')]],
+      ['tester:manga', [entry('manga')]],
+    ] as [string, UserMediaListEntry[]][],
+    cache: [cache('anime'), cache('manga')],
+  };
+}
+
+function inMemoryStore(seed: { profile?: boolean; listsFetchedAt?: string } = {}) {
+  const seeded = seed.listsFetchedAt ? storedLists(seed.listsFetchedAt) : { entries: [], cache: [] };
+  const cacheEntries = new Map<string, CacheEntry>([
+    ...(seed.profile ? ([[expiredProfileCache.resourceKey, expiredProfileCache]] as [string, CacheEntry][]) : []),
+    ...seeded.cache,
+  ]);
+  const lists = new Map<string, UserMediaListEntry[]>(seeded.entries);
   let profile = seed.profile ? storedProfile : null;
   let stats = seed.profile ? storedStats : null;
   const store = {
@@ -168,6 +206,31 @@ describe('statistics while the profile page is challenged', () => {
 
     expect(result.derivedFrom).toBeUndefined();
     expect(result.stale).toBe(true);
+    expect(result.data).toBe(storedStats);
+  });
+
+  it("count lists that failed to refresh too, when their copy is newer than the profile's", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { store } = inMemoryStore({ profile: true, listsFetchedAt: '2026-12-14T10:00:00.000Z' });
+    const service = new UserService(store, profileSource(true), config, undefined, api('upstream_error').source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBe('lists');
+    expect(result).toMatchObject({ stale: true, refreshFailed: true, fetchedAt: '2026-12-14T10:00:00.000Z' });
+    expect(result.data.anime.completed).toBe(1);
+  });
+
+  it('keep the profile copy when it is newer than lists that failed to refresh', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { store } = inMemoryStore({ profile: true, listsFetchedAt: '2026-12-01T10:00:00.000Z' });
+    const service = new UserService(store, profileSource(true), config, undefined, api('upstream_error').source);
+
+    const result = await service.statistics('tester', 'req');
+
+    expect(result.derivedFrom).toBeUndefined();
     expect(result.data).toBe(storedStats);
   });
 

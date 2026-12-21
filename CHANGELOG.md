@@ -24,10 +24,20 @@ Published version: to be confirmed.
   `volumesRead` are `null`, because the lists do not carry them, and `episodesWatched`/`chaptersRead`
   leave out rewatches, which MyAnimeList's own counter adds. When a list is private, the route
   answers as before: the stored copy, or `502`. A user the API does not know answers
-  `404 NOT_FOUND`. `/v1/users/{user}/full` uses the same statistics, but still needs the profile.
+  `404 NOT_FOUND`. A profile copy that is only stale also gives way to the lists, whenever they
+  refreshed or are at least newer than it: the answer is always the most recent copy there is.
+  `/v1/users/{user}/full` uses the same statistics, but still needs the profile.
   *Before:* `GET /v1/users/ZeroCrystal/statistics` → `502`; `GET /v1/users/Xinil/statistics` →
   the copy from 2026-12-07, `meta.stale: true`. *After:* `200` with the current counts,
   `meta.stale: false`.
+- **A list no longer stays stuck on an old copy after its owner removed entries.** A list read from
+  the official API was refused when it had fewer entries than the profile's counter, and that counter
+  stopped updating on 2026-12-07. So a user who removed entries since kept getting the old list,
+  `meta.stale: true`, for good. A counter more than two days old is no longer used for that check.
+- **When MyAnimeList's API stops answering, the error says so.** A list nobody had cached, with the
+  API failing, answered `502 UPSTREAM_SUSPICIOUS`, which came from the blocked list pages. It now
+  answers the API's failure: `503 UPSTREAM_UNAVAILABLE`, `504 UPSTREAM_TIMEOUT` or
+  `429 UPSTREAM_RATE_LIMITED`. A cached list is still served stale, as before.
 
 ## 2026-12-13 (second release of the day)
 
