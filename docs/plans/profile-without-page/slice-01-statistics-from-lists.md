@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 ---
 
 # Profile without the profile page — Slice 01: statistics from the lists
@@ -39,6 +39,17 @@ around the challenge (no proxy through another network, no browser).
    would check the list against itself.
 4. `X-Statistics-Source: lists` on a derived answer, so a caller can tell why `daysWatched` is `null`.
    The body keeps its shape.
+
+## Result (2026-12-20)
+
+- [x] `statisticsFromLists` and the fallback in `UserService.statistics`, `X-Statistics-Source: lists`
+- [x] Tests listed above, green; lint and typecheck green
+- [ ] After the merge deploys: `curl -si https://jikan.lucashdo.com/v1/users/ZeroCrystal/statistics` → `200`, `X-Statistics-Source: lists`
+- [ ] Fill in the published version id in `CHANGELOG.md`
+
+**Found on the way.** The list refresh checks the API list against the profile counter stored before
+2026-12-07. A user who removed entries since then is refused as short, falls back to the challenged
+list pages, and keeps both the stale list and the stale statistics. Candidate for its own slice.
 
 ## Next slices (not started)
 
