@@ -59,8 +59,21 @@ export function sourceError(result: Exclude<SourceResult<string>, { kind: 'succe
     upstream_error: ['UPSTREAM_UNAVAILABLE', 503],
   };
   const [code, status] = mapping[result.kind];
-  return new ServiceError(code, status, 'Unable to refresh this resource.');
+  return new ServiceError(
+    code,
+    status,
+    result.reason === 'challenge_or_login' ? CHALLENGED : 'Unable to refresh this resource.',
+  );
 }
+
+/**
+ * The message for a page MyAnimeList answered with a bot challenge or a login page. Since 2026-12-07 it
+ * does this for every profile page fetched from Cloudflare (`docs/routes.md`), and the code alone,
+ * `UPSTREAM_SUSPICIOUS`, read like a page this API had misread. Same code and status, so no caller
+ * breaks; only the words say what happened.
+ */
+export const CHALLENGED =
+  'MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.';
 
 /**
  * Whether a list page MAL answered `not_found` is simply past the end of the list.

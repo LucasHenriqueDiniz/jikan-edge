@@ -38,6 +38,11 @@ Published version: to be confirmed.
   API failing, answered `502 UPSTREAM_SUSPICIOUS`, which came from the blocked list pages. It now
   answers the API's failure: `503 UPSTREAM_UNAVAILABLE`, `504 UPSTREAM_TIMEOUT` or
   `429 UPSTREAM_RATE_LIMITED`. A cached list is still served stale, as before.
+- **A page MyAnimeList blocks says so.** With no cached copy, the profile and the routes built on its
+  page answered `502 UPSTREAM_SUSPICIOUS` with "Unable to refresh this resource.", which reads like a
+  page this API misread. When MyAnimeList answered with its bot challenge, the message is now
+  "MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is
+  cached." The code and the status do not change.
 
 ## 2026-12-13 (second release of the day)
 

@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CacheEntry } from '../../src/ports/driven/catalog-store.port';
-import { isOversizeRow, ServiceError, withCache, type CacheDeps, type WaitUntil } from '../../src/services/cacheable';
+import {
+  CHALLENGED,
+  isOversizeRow,
+  ServiceError,
+  sourceError,
+  withCache,
+  type CacheDeps,
+  type WaitUntil,
+} from '../../src/services/cacheable';
 
 const FRESH = '2999-01-01T00:00:00.000Z';
 
@@ -707,5 +715,31 @@ describe('withCache when several requests wait for the same refresh', () => {
       { status: 'fulfilled', value: { data: 'fetched by the second', cached: true } },
     ]);
     expect(fetches).toBe(2);
+  });
+});
+
+describe('sourceError', () => {
+  const metadata = {
+    url: 'https://myanimelist.net/profile/x',
+    status: 202,
+    contentType: 'text/html',
+    durationMs: 1,
+    sizeBytes: 1,
+  };
+
+  // Since 2026-12-07 every profile page fetched from Cloudflare is a bot challenge. Same code and status as
+  // any suspicious page, so no caller breaks; the message says what actually happened.
+  it('says a challenged page was a bot challenge, keeping UPSTREAM_SUSPICIOUS and 502', () => {
+    const error = sourceError({ kind: 'suspicious', reason: 'challenge_or_login', metadata });
+    expect(error).toMatchObject({ code: 'UPSTREAM_SUSPICIOUS', status: 502, message: CHALLENGED });
+  });
+
+  it('keeps the generic message for any other suspicious page', () => {
+    const error = sourceError({ kind: 'suspicious', reason: 'required_structure_missing', metadata });
+    expect(error).toMatchObject({
+      code: 'UPSTREAM_SUSPICIOUS',
+      status: 502,
+      message: 'Unable to refresh this resource.',
+    });
   });
 });

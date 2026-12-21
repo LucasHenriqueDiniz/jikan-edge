@@ -596,6 +596,12 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **When the API fails (same day).** Every API failure other than its own `403`/`404` — an error status, a timeout, a `429`, a challenge, a client that threw, items the parser does not recognise — is logged at error level as `official_api_unavailable` (`user`, `mediaType`, `reason`, `code`, `status`), on top of the `official_list_fallback` warning. Filter `wrangler tail --format json` on it: with the list pages challenged it is the one failure that leaves every uncached list without a source. When the list pages then fail as well, the caller gets the API's failure (`503 UPSTREAM_UNAVAILABLE`, `504 UPSTREAM_TIMEOUT`, `429 UPSTREAM_RATE_LIMITED`, or `502 UPSTREAM_SUSPICIOUS` for an unrecognised answer), not the list page's `502`, which pointed at the wrong source.
 
+## What the profile routes cannot get back (2026-12-20)
+
+**The user search does not reach the profile.** `/v1/users?q=` for `xinil`, `abcde` and `naruto` answered `200`; for `ZeroCrystal`, `nekomata1037` and `zerocrysta`, `502`. A query that matches one user exactly, or leaves only one result, makes MyAnimeList redirect to that user's profile page, which is challenged. So the search cannot stand in for the profile of the user asked for (`docs/plans/profile-without-page/slice-02-profile-basics-from-search.md`).
+
+**The challenge says its name.** The profile, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
+
 ## Health and configuration errors
 
 `/health` started including `data.checks.database` on 2026-07-30 (an **additional** field, nothing removed):

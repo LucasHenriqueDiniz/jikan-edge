@@ -6,7 +6,7 @@ import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../../src
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
 import type { UserListSource } from '../../src/ports/driven/user-list-source.port';
-import { ServiceError } from '../../src/services/cacheable';
+import { CHALLENGED, ServiceError } from '../../src/services/cacheable';
 import { UserService } from '../../src/services/user.service';
 
 // `/statistics` while MyAnimeList challenges the profile page (since 2026-12-07): counted from the lists
@@ -239,7 +239,10 @@ describe('statistics while the profile page is challenged', () => {
     const { store } = inMemoryStore();
     const service = new UserService(store, profileSource(true), config, undefined, api('private').source);
 
-    await expect(service.statistics('tester', 'req')).rejects.toMatchObject({ code: 'UPSTREAM_SUSPICIOUS' });
+    await expect(service.statistics('tester', 'req')).rejects.toMatchObject({
+      code: 'UPSTREAM_SUSPICIOUS',
+      message: CHALLENGED,
+    });
   });
 
   it('answer 404 NOT_FOUND for a user the API does not know', async () => {

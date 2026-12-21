@@ -51,7 +51,10 @@ around the challenge (no proxy through another network, no browser).
 2026-12-07. A user who removed entries since then is refused as short, falls back to the challenged
 list pages, and keeps both the stale list and the stale statistics. Candidate for its own slice.
 
-## Next slices (not started)
+## Next slices
+
+Both settled on 2026-12-20: 02 measured and not built, 03 done. See their files.
+
 
 - **02 — profile basics from the user search.** `users.php?q=` still answers a Worker; it carries the
   avatar and the join date. `/v1/users/:username` could answer those instead of `502`.
