@@ -577,6 +577,31 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **Reading production.** `wrangler tail --format json`: `official_list_refreshed` (entries, pages) is a list the API refreshed; `official_list_fallback` names why the list pages were used instead (`reason`: the source kind, `list_status_missing`, `below_declared_total`, `empty_over_stored_list`…); `official_list_refused` carries the status and MyAnimeList's own `error` and `message` for every JSON refusal; `official_list_retry` and `official_list_fetch_failed` are the network.
 
+## User statistics counted from the lists (2026-12-20)
+
+**Why.** The profile page has been challenged since 2026-12-07 (above). MyAnimeList Support answered the owner on 2026-12-15 that it gives no individual permission and points at the official API, whose user endpoint serves only `@me`. The owner's decision: keep `/v1/users/:username/statistics` answering from what the official API does give, and never get around the challenge. Measured on 2026-12-20 in production before the change: `ZeroCrystal` and `nekomata1037` answered `502 UPSTREAM_SUSPICIOUS` on the profile and `statistics`, while `ZeroCrystal`'s `animelist` answered `200`, `X-Cache-Status: miss`, from the API.
+
+**What it does.** `UserService.statistics` reads the profile as before. When the profile throws, or comes back stale with `refreshFailed`, and the Worker has a client id, it reads both lists through `mediaList` (the same cache, lease and guards as the list routes) and counts them (`statisticsFromLists`, `src/domain/statistics-from-lists.ts`). The answer carries `X-Statistics-Source: lists`.
+
+| Field | Counted as |
+| --- | --- |
+| status counts, `totalEntries` | entries per `status`, and all of them |
+| `meanScore` | mean of the entries with a score, two decimals; `0` with none, as the profile shows |
+| `episodesWatched`, `chaptersRead` | sum of `progress`; MAL's counter adds rewatches, so it can be higher |
+| `rewatched`, `reread`, `daysWatched`, `daysRead`, `volumesRead` | `null`: the stored entries carry none of them |
+
+**Choices.** Without a client id nothing is tried, because the list pages are challenged like the profile. Over a stale profile (`meta.stale`, whether its refresh failed or another request holds the lease), the lists win when they refreshed, or when their copy is newer than the profile's even though their own refresh failed: the answer is the most recent copy there is. A list the API answers `404` for turns the route's answer into `404 NOT_FOUND`; any other list failure keeps the profile's answer (the stale copy, or its error). The counted statistics are never written to the profile's statistics row, which holds the counter the list refresh checks itself against (`declaredTotalShortfall`).
+
+**The counter check, aged out (same day).** That check used the counter stored before 2026-12-07, so a user who has since removed entries had every API list refused as short, fell back to the challenged list pages, and kept the old list and the old statistics for good. `declaredTotalShortfall` now ignores a counter whose profile was fetched more than two days ago (`DECLARED_TOTAL_MAX_AGE_MS`). Where the profile page refreshes (a self-host off Cloudflare), the counter stays fresh and the check stays on.
+
+**When the API fails (same day).** Every API failure other than its own `403`/`404` — an error status, a timeout, a `429`, a challenge, a client that threw, items the parser does not recognise — is logged at error level as `official_api_unavailable` (`user`, `mediaType`, `reason`, `code`, `status`), on top of the `official_list_fallback` warning. Filter `wrangler tail --format json` on it: with the list pages challenged it is the one failure that leaves every uncached list without a source. When the list pages then fail as well, the caller gets the API's failure (`503 UPSTREAM_UNAVAILABLE`, `504 UPSTREAM_TIMEOUT`, `429 UPSTREAM_RATE_LIMITED`, or `502 UPSTREAM_SUSPICIOUS` for an unrecognised answer), not the list page's `502`, which pointed at the wrong source.
+
+## What the profile routes cannot get back (2026-12-20)
+
+**The user search does not reach the profile.** `/v1/users?q=` for `xinil`, `abcde` and `naruto` answered `200`; for `ZeroCrystal`, `nekomata1037` and `zerocrysta`, `502`. A query that matches one user exactly, or leaves only one result, makes MyAnimeList redirect to that user's profile page, which is challenged. So the search cannot stand in for the profile of the user asked for (`docs/plans/profile-without-page/slice-02-profile-basics-from-search.md`).
+
+**The challenge says its name.** The profile, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
+
 ## Health and configuration errors
 
 `/health` started including `data.checks.database` on 2026-07-30 (an **additional** field, nothing removed):

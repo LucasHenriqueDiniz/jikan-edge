@@ -52,7 +52,9 @@ function statistics(animeTotal: number): UserStatistics {
 }
 
 /** The store port over maps: the cache row, the lease and the users' lists, nothing else. */
-function inMemoryStore(seed: { list?: UserMediaListEntry[]; cache?: CacheEntry; stats?: UserStatistics } = {}) {
+function inMemoryStore(
+  seed: { list?: UserMediaListEntry[]; cache?: CacheEntry; stats?: UserStatistics; profileFetchedAt?: string } = {},
+) {
   const lists = new Map<string, UserMediaListEntry[]>(seed.list ? [['xinil:anime', seed.list]] : []);
   const cacheEntries = new Map<string, CacheEntry>(seed.cache ? [[seed.cache.resourceKey, seed.cache]] : []);
   const held = new Set<string>();
@@ -84,6 +86,10 @@ function inMemoryStore(seed: { list?: UserMediaListEntry[]; cache?: CacheEntry; 
       },
     },
     users: {
+      // The profile the counter came with; fetched just now unless the test says otherwise.
+      async getProfile() {
+        return seed.stats ? { fetchedAt: seed.profileFetchedAt ?? new Date().toISOString() } : null;
+      },
       async getStatistics() {
         return seed.stats ?? null;
       },
@@ -301,15 +307,37 @@ describe('user lists with the official API', () => {
     expect(pages.urls).toHaveLength(1);
   });
 
-  // Today's case: the API fails and the list pages are challenged. The caller gets what it got before.
-  it('answer exactly as before when the API fails and the list pages are challenged', async () => {
+  // Today's case: the API fails and the list pages are challenged. The error names the API, the source
+  // that should have answered, and the failure is logged at error level.
+  it('answer the API failure, logged as an error, when the API fails and the list pages are challenged', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const cold = inMemoryStore();
     const failing = official(refused('upstream_error')).source;
     const coldService = new UserService(cold.store, listPages(challengePage, true).source, config, undefined, failing);
     const failure = await coldService.mediaList('Xinil', 'anime', 'req', 1, 100).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ServiceError);
-    expect(failure).toMatchObject({ code: 'UPSTREAM_SUSPICIOUS', status: 502 });
+    expect(failure).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', status: 503 });
+    expect(logged.mock.calls.map(([line]) => JSON.parse(String(line)))).toContainEqual(
+      expect.objectContaining({
+        type: 'official_api_unavailable',
+        reason: 'upstream_error',
+        code: 'UPSTREAM_UNAVAILABLE',
+      }),
+    );
+
+    const timedOut = official(refused('timeout')).source;
+    const slowService = new UserService(
+      inMemoryStore().store,
+      listPages(challengePage, true).source,
+      config,
+      undefined,
+      timedOut,
+    );
+    await expect(slowService.mediaList('Xinil', 'anime', 'req', 1, 100)).rejects.toMatchObject({
+      code: 'UPSTREAM_TIMEOUT',
+      status: 504,
+    });
 
     const warm = inMemoryStore({ list: [storedEntry(1, 'Cowboy Bebop')], cache: staleCache });
     const warmService = new UserService(warm.store, listPages(challengePage, true).source, config, undefined, failing);
@@ -368,6 +396,24 @@ describe('user lists with the official API', () => {
     expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)))).toContainEqual(
       expect.objectContaining({ reason: 'below_declared_total', extracted: 4, declared: 10 }),
     );
+  });
+
+  // The profile page has been challenged since 2026-12-07, so its counter froze that day.
+  it('ignore a profile counter older than two days, which says little about the list now', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const { store } = inMemoryStore({ stats: statistics(10), profileFetchedAt: threeDaysAgo });
+    const pages = listPages(challengePage, true);
+    const service = new UserService(
+      store,
+      pages.source,
+      config,
+      undefined,
+      official(listOf(officialAnime.data)).source,
+    );
+
+    expect((await service.mediaList('Xinil', 'anime', 'req', 1, 100)).data.total).toBe(4);
+    expect(pages.urls).toEqual([]);
   });
 
   it('accept more entries than a profile counter that predates them', async () => {
