@@ -33,7 +33,8 @@
   --line: #232a3a;
   --paper: #e9e5d9;
   --paper-dim: #9aa0ae;
-  --paper-faint: #5d6474;
+  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
+  --paper-faint: #7a8191;
   --vermillion: #ff4b33;
   --gold: #d8b46a;
   --teal: #6fd3c7;
@@ -137,6 +138,9 @@ footer a { color: var(--paper-dim); }
     <nav class="toc" aria-label="Releases">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-20">2026-12-20</a></li>
+<li><a href="#2026-12-13-second-release-of-the-day">2026-12-13 (second release of the day)</a></li>
+<li><a href="#2026-12-13">2026-12-13</a></li>
 <li><a href="#2026-12-12">2026-12-12</a></li>
 <li><a href="#2026-12-07">2026-12-07</a></li>
 <li><a href="#2026-11-18">2026-11-18</a></li>
@@ -155,8 +159,42 @@ footer a { color: var(--paper-dim); }
     </nav>
 
 <section class="entry">
+<h2 id="2026-12-20"><a href="#2026-12-20">2026-12-20</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label changed">Changed</h3>
+<ul>
+<li><strong>User statistics answer again, counted from the anime and manga lists.</strong> Since 2026-12-07 MyAnimeList answers the profile page this API fetches with a bot challenge, and MyAnimeList Support confirmed on 2026-12-15 that it gives no individual access to it. So <code>/v1/users/{user}/statistics</code> served the copy taken before that date, and a user nobody had cached got <code>502 UPSTREAM_SUSPICIOUS</code>. When the profile page cannot refresh, the statistics are now counted from the lists MyAnimeList's official API returns, and the response carries <code>X-Statistics-Source: lists</code>. The shape is the same. The counts per status, <code>totalEntries</code>, <code>meanScore</code> (the mean of the scored entries) and <code>episodesWatched</code>/<code>chaptersRead</code> (the sum of each entry's progress) are current. <code>rewatched</code>, <code>reread</code>, <code>daysWatched</code>, <code>daysRead</code> and <code>volumesRead</code> are <code>null</code>, because the lists do not carry them, and <code>episodesWatched</code>/<code>chaptersRead</code> leave out rewatches, which MyAnimeList's own counter adds. When a list is private, the route answers as before: the stored copy, or <code>502</code>. A user the API does not know answers <code>404 NOT_FOUND</code>. A profile copy that is only stale also gives way to the lists, whenever they refreshed or are at least newer than it: the answer is always the most recent copy there is. <code>/v1/users/{user}/full</code> uses the same statistics, but still needs the profile. <em>Before:</em> <code>GET /v1/users/ZeroCrystal/statistics</code> → <code>502</code>; <code>GET /v1/users/Xinil/statistics</code> → the copy from 2026-12-07, <code>meta.stale: true</code>. <em>After:</em> <code>200</code> with the current counts, <code>meta.stale: false</code>.</li>
+<li><strong>A list no longer stays stuck on an old copy after its owner removed entries.</strong> A list read from the official API was refused when it had fewer entries than the profile's counter, and that counter stopped updating on 2026-12-07. So a user who removed entries since kept getting the old list, <code>meta.stale: true</code>, for good. A counter more than two days old is no longer used for that check.</li>
+<li><strong>When MyAnimeList's API stops answering, the error says so.</strong> A list nobody had cached, with the API failing, answered <code>502 UPSTREAM_SUSPICIOUS</code>, which came from the blocked list pages. It now answers the API's failure: <code>503 UPSTREAM_UNAVAILABLE</code>, <code>504 UPSTREAM_TIMEOUT</code> or <code>429 UPSTREAM_RATE_LIMITED</code>. A cached list is still served stale, as before.</li>
+<li><strong>A page MyAnimeList blocks says so.</strong> With no cached copy, the profile and the routes built on its page answered <code>502 UPSTREAM_SUSPICIOUS</code> with &quot;Unable to refresh this resource.&quot;, which reads like a page this API misread. When MyAnimeList answered with its bot challenge, the message is now &quot;MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.&quot; The code and the status do not change.</li>
+</ul>
+</section>
+
+<section class="entry">
+<h2 id="2026-12-13-second-release-of-the-day"><a href="#2026-12-13-second-release-of-the-day">2026-12-13 (second release of the day)</a></h2>
+<p>Published versions: <code>eb9ccdab</code> (the code, inactive without the secret); <code>d9696923</code> (the <code>MAL_CLIENT_ID</code> secret, which turned it on at 20:31 UTC).</p>
+<h3 class="group-label changed">Changed</h3>
+<ul>
+<li><strong>User anime and manga lists refresh again, from MyAnimeList's official API.</strong> Since 2026-12-07 MyAnimeList answers the list pages this API fetches with a bot challenge, so every list has been served from cache with <code>meta.stale: true</code> and <code>refreshFailed: true</code>, and a user nobody had cached got <code>502 UPSTREAM_SUSPICIOUS</code>. With a MyAnimeList client id configured, <code>/v1/users/{user}/animelist</code> and <code>/mangalist</code> now read the list from <code>api.myanimelist.net</code> (MyAnimeList's API v2) and fall back to the list pages when it fails. The response shape is the same, field for field. Two values can differ from a list read from the list pages: <code>imageUrl</code> is MyAnimeList's picture URL rather than the list page's resized one, and users on MyAnimeList's classic list layout now get <code>status</code>, <code>startedAt</code>, <code>finishedAt</code> and <code>updatedAt</code> instead of <code>null</code>. A private list still answers <code>403 PRIVATE_PROFILE</code>, and a user that does not exist <code>404 NOT_FOUND</code>. An empty public list answers <code>200</code> with no entries, where it answered <code>502</code>, unless a list is already stored for that user. The profile and the routes built on it (<code>statistics</code>, <code>favorites</code>, <code>userupdates</code>, <code>full</code>, <code>about</code>, <code>friends</code>, <code>clubs</code>, <code>reviews</code>, <code>recommendations</code>) cannot use the API, which serves only the signed-in user's own profile; they are still served from cache. <em>Before:</em> <code>GET /v1/users/AMayacrab/animelist</code> → <code>200</code> with the list fetched on 2026-12-02, <code>meta.stale: true</code>; an uncached user → <code>502</code>. <em>After:</em> the list as it is on MyAnimeList, <code>meta.stale: false</code>.</li>
+</ul>
+</section>
+
+<section class="entry">
+<h2 id="2026-12-13"><a href="#2026-12-13">2026-12-13</a></h2>
+<p>Published versions: <code>72ea9f22</code> (the copy kept while still requested); <code>3e43d879</code> (the security headers).</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>A cached copy that is still being requested is no longer deleted while MyAnimeList refuses to refresh it.</strong> Since 2026-11-17 a resource nobody requested for 14 days after it expired is deleted. The 14 days were counted from the last successful fetch, so a refresh that kept failing looked the same as nobody asking. Since 2026-12-07 MyAnimeList has answered the profile and list pages this API fetches with a bot challenge, so a user requested every day would have lost its last copy two weeks later, and its <code>200</code> with <code>meta.stale: true</code> would have become a <code>502</code>. The 14 days now count from the last request whose refresh failed. The copy is still flagged <code>stale: true</code> and <code>refreshFailed: true</code>, and every request still tries MyAnimeList first. This does not apply when MyAnimeList answers that the page is gone or hidden (<code>NOT_FOUND</code>, <code>PRIVATE_PROFILE</code>): a profile deleted, renamed or made private still goes on the schedule its last good fetch set. <em>Before:</em> <code>GET /v1/users/AMayacrab/animelist</code> → <code>200</code> with the list fetched on 2026-12-02, then <code>502 UPSTREAM_SUSPICIOUS</code> from 2026-12-16. <em>After:</em> the same <code>200</code> for as long as someone requests it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a profile).</li>
+</ul>
+<h3 class="group-label added">Added</h3>
+<ul>
+<li><strong>Two security headers on every API response.</strong> <code>X-Content-Type-Options: nosniff</code> and <code>Strict-Transport-Security: max-age=31536000</code> (this host only), on successes, errors, <code>304</code>s, <code>429</code>s and preflights alike. CORS is unchanged: <code>Access-Control-Allow-Origin: *</code> as before, and neither header limits what a page on another origin can read. The site's pages got the same pair, plus three page-only headers, from <code>site/_headers</code> earlier the same day. <em>Before:</em> neither header on <code>GET /health</code>. <em>After:</em> both.</li>
+</ul>
+</section>
+
+<section class="entry">
 <h2 id="2026-12-12"><a href="#2026-12-12">2026-12-12</a></h2>
-<p>Published versions: to be confirmed.</p>
+<p>Published versions: <code>f6f069d4</code> (the wait for a failed refresh); <code>acbb09c1</code> (the CORS headers).</p>
 <h3 class="group-label fixed">Fixed</h3>
 <ul>
 <li><strong>Two requests sent together for something MyAnimeList does not have no longer get different answers.</strong> Since <code>5774f35e</code> (2026-11-18) the second request waits for what the first one fetches. When that fetch failed there was nothing to wait for, and it still waited the full five seconds and answered <code>503 REFRESH_IN_PROGRESS</code>. It now fetches for itself as soon as the first one gives up. <em>Before:</em> a <code>GET</code> and a <code>HEAD</code> together for <code>/v1/anime/99999991</code> → <code>404</code> in 1.9 s for one, <code>503</code> in 6.9 s for the other. <em>After:</em> <code>404</code> for both. Waiting requests fetch one at a time, so with many of them on the same failing page the last ones can still get the <code>503</code>, with its <code>Retry-After: 5</code>.</li>

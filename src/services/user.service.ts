@@ -5,9 +5,12 @@ import { LIST_PAGE_SIZE, listLayout, parseUserMediaListSnapshot } from '../parse
 import { parseUserProfile, parseUserStatistics } from '../parsers/user-profile.parser';
 import { FAVORITES_PARSER_VERSION, parseUserFavorites, type Favorites } from '../parsers/user-favorites.parser';
 import { parseUserUpdates, type UserUpdates } from '../parsers/user-updates.parser';
-import { animeListUrl, mangaListUrl, profileUrl, userSubPageUrl } from '../source/mal-urls';
-import type { CatalogSource } from '../ports/driven/catalog-source.port';
+import { parseOfficialList } from '../parsers/user-list-api.parser';
+import { statisticsFromLists } from '../domain/statistics-from-lists';
+import { animeListUrl, mangaListUrl, OFFICIAL_LIST_PAGE_SIZE, profileUrl, userSubPageUrl } from '../source/mal-urls';
+import type { CatalogSource, SourceResult } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
+import type { UserListPages, UserListSource } from '../ports/driven/user-list-source.port';
 import { USER_SOCIAL_PARSER_VERSION, type UserClub, type UserFriend } from '../domain/user-social';
 import { parseUserFriends } from '../parsers/user-friends.parser';
 import { parseUserClubs } from '../parsers/user-clubs.parser';
@@ -18,6 +21,7 @@ import { parseRecommendations } from '../parsers/recommendations.parser';
 import {
   type CacheDeps,
   ServiceError,
+  type ServiceErrorStatus,
   type ServiceResponse,
   sourceError,
   type WaitUntil,
@@ -33,15 +37,34 @@ const UPDATES_PARSER_VERSION = `${PARSER_VERSION}:updates-v2`;
  * prefix, which means the number is wrong loudly rather than the data being wrong silently.
  */
 const MAX_LIST_PAGES = 20;
+/** The most entries one refresh stores, whichever source it reads: 6,000. */
+const MAX_LIST_ENTRIES = MAX_LIST_PAGES * LIST_PAGE_SIZE;
+/** The official API's pages of 1,000 that cover `MAX_LIST_ENTRIES`. */
+const OFFICIAL_LIST_MAX_PAGES = Math.ceil(MAX_LIST_ENTRIES / OFFICIAL_LIST_PAGE_SIZE);
 // withCache's default lock lease (30s, RefreshLockRepository's own default) is sized for a single
 // upstream fetch. mediaList can make up to MAX_LIST_PAGES sequential fetches, each bounded by
 // sourceTimeoutMs — worst case far exceeds 30s. A lease that expires mid-refresh lets a second
 // request read the lock as abandoned and start a redundant full scrape of the same list in
 // parallel. Sized off the real worst case (pages * per-page timeout) plus headroom for parsing and
-// D1 writes between pages, not a guess.
-export function listRefreshLeaseSeconds(sourceTimeoutMs: number): number {
-  return Math.ceil((MAX_LIST_PAGES * sourceTimeoutMs) / 1000) + 60;
+// D1 writes between pages, not a guess. With the official API configured, its pages come first and
+// the list pages only after it failed, so its pages are added to the worst case.
+export function listRefreshLeaseSeconds(sourceTimeoutMs: number, officialPages = 0): number {
+  return Math.ceil(((MAX_LIST_PAGES + officialPages) * sourceTimeoutMs) / 1000) + 60;
 }
+
+/** The statistics, marked when they were counted from the lists rather than read from the profile. */
+export type StatisticsResponse = ServiceResponse<UserStatistics> & { derivedFrom?: 'lists' };
+
+/**
+ * How old a profile counter can be and still check a list against it: two days. Users add and remove
+ * entries all the time, so an older counter says little about how long the list is now.
+ */
+const DECLARED_TOTAL_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** What the official API gave for one list: the entries, or a failure of the API itself. */
+type OfficialListOutcome =
+  | { kind: 'entries'; entries: UserMediaListEntry[] }
+  | { kind: 'unavailable'; error: ServiceError };
 
 interface UserFullProfile {
   profile: UserProfile;
@@ -56,11 +79,16 @@ export class UserService {
   private readonly favorites: CatalogStore['favorites'];
   private readonly updates: CatalogStore['updates'];
   private readonly catalog: CatalogStore['catalogLists'];
+  /**
+   * `officialLists` reads the user lists from MyAnimeList's official API, and is only given when the
+   * Worker has a client id. Without it every list comes from the list pages, exactly as before.
+   */
   constructor(
     store: CatalogStore,
     private readonly source: CatalogSource,
     private readonly config: RuntimeConfig,
     waitUntil?: WaitUntil,
+    private readonly officialLists?: UserListSource,
   ) {
     this.deps = { cache: store.cacheEntries, locks: store.refreshLeases, waitUntil };
     this.users = store.users;
@@ -117,9 +145,30 @@ export class UserService {
     );
   }
 
-  async statistics(username: string, requestId: string): Promise<ServiceResponse<UserStatistics>> {
+  /**
+   * The profile's statistics, or the same counted from the lists when the profile page cannot refresh.
+   *
+   * Since 2026-12-07 MyAnimeList answers the profile page fetched from Cloudflare with a bot challenge,
+   * while the official API still serves the lists. The profile's own numbers win when they are fresh.
+   * A profile that throws gives way to the lists; a stale one gives way to lists that refreshed, or that
+   * are at least newer than it, so the answer is always the most recent copy there is.
+   * `derivedFrom: 'lists'` marks that answer, whose rewatch, day and volume counters are `null`.
+   */
+  async statistics(username: string, requestId: string): Promise<StatisticsResponse> {
     const key = this.validateUsername(username);
-    const profileResult = await this.profile(username, requestId);
+    let profileResult: ServiceResponse<UserProfile>;
+    try {
+      profileResult = await this.profile(username, requestId);
+    } catch (error) {
+      const derived = await this.statisticsFromLists(username, key, requestId);
+      if (derived) return derived;
+      throw error;
+    }
+    if (profileResult.stale) {
+      const derived = await this.statisticsFromLists(username, key, requestId);
+      if (derived && (!derived.refreshFailed || Date.parse(derived.fetchedAt) > Date.parse(profileResult.fetchedAt)))
+        return derived;
+    }
     const stats = await this.users.getStatistics(key);
     if (!stats) throw new ServiceError('CACHE_WRITE_FAILED', 503, 'Unable to read refreshed statistics.');
     return {
@@ -131,6 +180,46 @@ export class UserService {
       // The statistics are written by the profile refresh, so they share its freshness. Left out, the
       // route had no TTL to announce and answered with no Cache-Control at all.
       ttlSeconds: profileResult.ttlSeconds,
+    };
+  }
+
+  /**
+   * Both lists counted into statistics, or `null` to keep what the profile gives. Never without a
+   * client id: the list pages are challenged like the profile page, so trying them would only fail
+   * twice more. A user the API does not know is a `404`, more exact than the profile's error; any
+   * other failure keeps it.
+   */
+  private async statisticsFromLists(
+    username: string,
+    key: string,
+    requestId: string,
+  ): Promise<StatisticsResponse | null> {
+    if (!this.officialLists) return null;
+    let anime: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
+    let manga: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
+    try {
+      anime = await this.mediaList(username, 'anime', requestId, 1, MAX_LIST_ENTRIES);
+      manga = await this.mediaList(username, 'manga', requestId, 1, MAX_LIST_ENTRIES);
+    } catch (error) {
+      if (error instanceof ServiceError && error.code === 'NOT_FOUND') throw error;
+      console.warn(
+        JSON.stringify({
+          type: 'statistics_from_lists_failed',
+          user: key,
+          error: error instanceof ServiceError ? error.code : error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return null;
+    }
+    const fetchedAt = anime.fetchedAt < manga.fetchedAt ? anime.fetchedAt : manga.fetchedAt;
+    return {
+      data: statisticsFromLists(anime.data.entries, manga.data.entries),
+      cached: anime.cached && manga.cached,
+      stale: anime.stale || manga.stale,
+      refreshFailed: anime.refreshFailed || manga.refreshFailed,
+      fetchedAt,
+      ttlSeconds: ttlUntilFirstExpiry(fetchedAt, [anime, manga]),
+      derivedFrom: 'lists',
     };
   }
 
@@ -288,61 +377,184 @@ export class UserService {
       LIST_PARSER_VERSION,
       async () => this.users.listEntries(key, mediaType, page, limit),
       async () => {
-        const marker = mediaType === 'anime' ? 'Anime List' : 'Manga List';
         const fetchedAt = new Date().toISOString();
-        const collected: UserMediaListEntry[] = [];
-        // The classic layout returns the whole list in one document and ignores `offset`; only the modern one
-        // pages. The cap bounds a single user's refresh — it is not a crawl of MAL.
-        let exhausted = false;
-        for (let pageIndex = 0; pageIndex < MAX_LIST_PAGES && !exhausted; pageIndex += 1) {
-          const offset = pageIndex * LIST_PAGE_SIZE;
-          const source = await this.source.getHtml(
-            mediaType === 'anime' ? animeListUrl(username, offset) : mangaListUrl(username, offset),
-            [marker],
-          );
-          if (source.kind !== 'success') throw sourceError(source);
-          const snapshot = parseUserMediaListSnapshot(source.value, username, mediaType, fetchedAt);
-          // A later page that comes back empty is simply the end of the list, not a rejected snapshot.
-          if (snapshot.kind === 'partial' && snapshot.items.length === 0 && pageIndex > 0) {
-            exhausted = true;
-            break;
+        const official = await this.officialList(username, key, mediaType, fetchedAt);
+        let entries: UserMediaListEntry[];
+        if (official?.kind === 'entries') entries = official.entries;
+        else {
+          try {
+            entries = await this.scrapedList(username, key, mediaType, fetchedAt);
+          } catch (error) {
+            // The API is the source that should have answered; the list pages are challenged from
+            // Cloudflare and fail every time. Their 502 would point at the wrong thing.
+            if (official?.kind === 'unavailable' && error instanceof ServiceError && error.status >= 429)
+              throw official.error;
+            throw error;
           }
-          if (snapshot.kind !== 'complete')
-            throw new ServiceError(
-              'UPSTREAM_SUSPICIOUS',
-              502,
-              `List snapshot rejected: ${snapshot.kind === 'empty' ? snapshot.kind : snapshot.reason}.`,
-            );
-          collected.push(...snapshot.items);
-          if (listLayout(source.value) === 'classic' || snapshot.items.length < LIST_PAGE_SIZE) exhausted = true;
         }
-        // Leaving the loop with the last page still full means there are more entries than the cap allows.
-        // Storing what we have would be the same silent truncation this guard exists to prevent.
-        if (!exhausted)
-          throw new ServiceError(
-            'LIST_TOO_LARGE',
-            501,
-            `List exceeds the ${MAX_LIST_PAGES * LIST_PAGE_SIZE} entries this API reads in one refresh.`,
-          );
-        const deduped = [...new Map(collected.map((entry) => [entry.malId, entry])).values()];
-        // MAL's list page never states how many entries the list has, so the only cross-check available is the
-        // profile's own counter, already stored by a previous profile refresh. Missing entries are what the
-        // truncation bug looked like (273 served against 360 declared); a surplus is not — a stale counter
-        // simply predates entries the user has since added.
-        const declaredTotal = (await this.users.getStatistics(key))?.[mediaType].totalEntries ?? null;
-        if (declaredTotal !== null && declaredTotal > 0 && deduped.length < declaredTotal) {
-          throw new ServiceError(
-            'UPSTREAM_SUSPICIOUS',
-            502,
-            `List snapshot rejected: extracted ${deduped.length} of ${declaredTotal} declared entries.`,
-          );
-        }
-        await this.users.replaceList(key, mediaType, deduped);
+        await this.users.replaceList(key, mediaType, entries);
         return this.users.listEntries(key, mediaType, page, limit);
       },
       requestId,
-      listRefreshLeaseSeconds(this.config.sourceTimeoutMs),
+      listRefreshLeaseSeconds(this.config.sourceTimeoutMs, this.officialLists ? OFFICIAL_LIST_MAX_PAGES : 0),
     );
+  }
+
+  /**
+   * The list from MyAnimeList's official API; `unavailable` when the API itself failed, with the error to
+   * answer if the list pages fail too; `null` to read the list pages for any other reason — always `null`
+   * without a client id. Since 2026-12-07 MyAnimeList answers the list pages fetched from Cloudflare with
+   * a bot challenge, while the API still answers (`docs/routes.md`). The API's own answers that the user
+   * does not exist (`404`) or keeps the list private (`403`) are final and thrown as such; anything else
+   * that goes wrong falls back to the list pages, which is how the route behaved before the API.
+   *
+   * An API failure is logged at error level as `official_api_unavailable`: with the list pages
+   * challenged, it is the one failure that leaves every uncached list without a source.
+   */
+  private async officialList(
+    username: string,
+    key: string,
+    mediaType: MediaType,
+    fetchedAt: string,
+  ): Promise<OfficialListOutcome | null> {
+    if (!this.officialLists) return null;
+    const fallBack = (reason: string, detail: Record<string, unknown> = {}): null => {
+      console.warn(JSON.stringify({ type: 'official_list_fallback', user: key, mediaType, reason, ...detail }));
+      return null;
+    };
+    const unavailable = (reason: string, error: ServiceError, detail: Record<string, unknown> = {}) => {
+      fallBack(reason, detail);
+      console.error(
+        JSON.stringify({ type: 'official_api_unavailable', user: key, mediaType, reason, code: error.code, ...detail }),
+      );
+      return { kind: 'unavailable', error } as const;
+    };
+    const apiError = (code: string, status: ServiceErrorStatus) =>
+      new ServiceError(code, status, "MyAnimeList's API did not answer, and its list pages are blocked.");
+    let result: SourceResult<UserListPages>;
+    try {
+      result = await this.officialLists.getUserList(username, mediaType, MAX_LIST_ENTRIES);
+    } catch (error) {
+      return unavailable('source_threw', apiError('UPSTREAM_UNAVAILABLE', 503), {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    if (result.kind === 'not_found' || result.kind === 'private') throw sourceError(result);
+    if (result.kind !== 'success') {
+      const mapped = sourceError(result);
+      return unavailable(result.kind, apiError(mapped.code, mapped.status), {
+        sourceReason: result.reason ?? null,
+        status: result.metadata.status,
+      });
+    }
+    // More entries than one refresh stores. The list pages would end the same way, so it ends here.
+    if (result.value.truncated)
+      throw new ServiceError(
+        'LIST_TOO_LARGE',
+        501,
+        `List exceeds the ${MAX_LIST_ENTRIES} entries this API reads in one refresh.`,
+      );
+    const parsed = parseOfficialList(result.value.items, username, mediaType, fetchedAt);
+    // The API answered with items this parser does not recognise: it changed, which is the API failing too.
+    if (parsed.kind !== 'complete') return unavailable(parsed.reason, apiError('UPSTREAM_SUSPICIOUS', 502));
+    // Offsets can shift under a list edited while its pages are read; one entry seen twice is kept once.
+    const entries = [...new Map(parsed.items.map((entry) => [entry.malId, entry])).values()];
+    // An empty answer is a real empty list for a user nothing is stored for. Over a stored list it is
+    // not proof enough to wipe it: a list that went private and came back as empty data would look the
+    // same, and the stored copy is what the stale fallback serves.
+    if (entries.length === 0 && (await this.users.listEntries(key, mediaType, 1, 1)).total > 0)
+      return fallBack('empty_over_stored_list');
+    // The same cross-check the list pages get, against a profile counter recent enough to mean something
+    // (`declaredTotalShortfall`).
+    const shortfall = await this.declaredTotalShortfall(key, mediaType, entries.length);
+    if (shortfall) return fallBack('below_declared_total', shortfall);
+    console.log(
+      JSON.stringify({
+        type: 'official_list_refreshed',
+        user: key,
+        mediaType,
+        entries: entries.length,
+        pages: result.value.pages,
+      }),
+    );
+    return { kind: 'entries', entries };
+  }
+
+  /** The list read from MyAnimeList's list pages, the only source before the official API. */
+  private async scrapedList(
+    username: string,
+    key: string,
+    mediaType: MediaType,
+    fetchedAt: string,
+  ): Promise<UserMediaListEntry[]> {
+    const marker = mediaType === 'anime' ? 'Anime List' : 'Manga List';
+    const collected: UserMediaListEntry[] = [];
+    // The classic layout returns the whole list in one document and ignores `offset`; only the modern one
+    // pages. The cap bounds a single user's refresh — it is not a crawl of MAL.
+    let exhausted = false;
+    for (let pageIndex = 0; pageIndex < MAX_LIST_PAGES && !exhausted; pageIndex += 1) {
+      const offset = pageIndex * LIST_PAGE_SIZE;
+      const source = await this.source.getHtml(
+        mediaType === 'anime' ? animeListUrl(username, offset) : mangaListUrl(username, offset),
+        [marker],
+      );
+      if (source.kind !== 'success') throw sourceError(source);
+      const snapshot = parseUserMediaListSnapshot(source.value, username, mediaType, fetchedAt);
+      // A later page that comes back empty is simply the end of the list, not a rejected snapshot.
+      if (snapshot.kind === 'partial' && snapshot.items.length === 0 && pageIndex > 0) {
+        exhausted = true;
+        break;
+      }
+      if (snapshot.kind !== 'complete')
+        throw new ServiceError(
+          'UPSTREAM_SUSPICIOUS',
+          502,
+          `List snapshot rejected: ${snapshot.kind === 'empty' ? snapshot.kind : snapshot.reason}.`,
+        );
+      collected.push(...snapshot.items);
+      if (listLayout(source.value) === 'classic' || snapshot.items.length < LIST_PAGE_SIZE) exhausted = true;
+    }
+    // Leaving the loop with the last page still full means there are more entries than the cap allows.
+    // Storing what we have would be the same silent truncation this guard exists to prevent.
+    if (!exhausted)
+      throw new ServiceError(
+        'LIST_TOO_LARGE',
+        501,
+        `List exceeds the ${MAX_LIST_ENTRIES} entries this API reads in one refresh.`,
+      );
+    const deduped = [...new Map(collected.map((entry) => [entry.malId, entry])).values()];
+    const shortfall = await this.declaredTotalShortfall(key, mediaType, deduped.length);
+    if (shortfall)
+      throw new ServiceError(
+        'UPSTREAM_SUSPICIOUS',
+        502,
+        `List snapshot rejected: extracted ${shortfall.extracted} of ${shortfall.declared} declared entries.`,
+      );
+    return deduped;
+  }
+
+  /**
+   * How far a list falls short of the profile's own counter, or `null` when it does not.
+   *
+   * MAL's list page never states how many entries the list has, so the only cross-check available is the
+   * profile's own counter, already stored by a previous profile refresh. Missing entries are what the
+   * truncation bug looked like (273 served against 360 declared); a surplus is not — a stale counter
+   * simply predates entries the user has since added. No stored profile, no check.
+   *
+   * Nor with a counter older than `DECLARED_TOTAL_MAX_AGE_MS`. The profile page has been challenged since
+   * 2026-12-07, so its counter froze that day; a user who removed entries since then would have every
+   * newer list refused as short, and keep serving the old list and the old statistics for good.
+   */
+  private async declaredTotalShortfall(
+    key: string,
+    mediaType: MediaType,
+    extracted: number,
+  ): Promise<{ extracted: number; declared: number } | null> {
+    const profile = await this.users.getProfile(key);
+    const age = profile ? Date.now() - Date.parse(profile.fetchedAt) : Number.NaN;
+    if (!(age <= DECLARED_TOTAL_MAX_AGE_MS)) return null;
+    const declared = (await this.users.getStatistics(key))?.[mediaType].totalEntries ?? null;
+    return declared !== null && declared > 0 && extracted < declared ? { extracted, declared } : null;
   }
 }
 

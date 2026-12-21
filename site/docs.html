@@ -42,7 +42,8 @@
   --line: #232a3a;
   --paper: #e9e5d9;
   --paper-dim: #9aa0ae;
-  --paper-faint: #5d6474;
+  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
+  --paper-faint: #7a8191;
   --vermillion: #ff4b33;
   --gold: #d8b46a;
   --teal: #6fd3c7;
@@ -203,7 +204,7 @@ footer a { color: var(--paper-dim); }
       <p class="lede">97 GET routes under <code>/v1</code>, mirroring the Jikan v4 functional surface over public
       MyAnimeList pages. No authentication, fully open CORS. Every route below has a <b>try</b> button that fires
       a real request from your browser.</p>
-      <div class="basebar" id="basebar" title="Click to copy">
+      <div class="basebar" id="basebar" title="Click to copy" role="button" tabindex="0">
         <span class="dot"></span><span id="base-text">https://jikan.lucashdo.com</span><span class="copy">copy</span>
       </div>
 
@@ -241,10 +242,11 @@ footer a { color: var(--paper-dim); }
           <div class="card">
             <h3>Headers</h3>
             <ul>
-              <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code></li>
+              <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code>, <code>local</code> (random routes), <code>rate_limited</code>, <code>error</code>, <code>unknown</code> (no cache behind the route, such as <code>/health</code>)</li>
               <li><code>X-Request-Id</code> — per-request UUID</li>
               <li><code>X-Worker-Version</code> — deployed version</li>
               <li><code>Retry-After</code> — on <code>429</code>, and on a <code>503</code> worth retrying</li>
+              <li><code>ETag</code> — on a <code>200</code> from <code>/v1</code>, except <code>/v1/random/*</code> (never cacheable); send it back as <code>If-None-Match</code> and an unchanged resource answers <code>304</code></li>
             </ul>
           </div>
           <div class="card">
@@ -362,9 +364,9 @@ pnpm install</pre>
         that: base URL, response envelope, error codes, rate limits and the known-limitations list above, all in one
         page small enough to sit entirely in a prompt — no need to feed it this whole HTML document. For a client
         generator, <a href="/openapi.json"><code>/openapi.json</code></a> is the same contract as OpenAPI 3.1, generated from the code.</p>
-        <div class="basebar" onclick="location.href='/llms.txt'" style="cursor:pointer" title="Open /llms.txt">
+        <a class="basebar" href="/llms.txt" style="text-decoration:none" title="Open /llms.txt">
           <span class="dot"></span><span>/llms.txt</span><span class="copy">open</span>
-        </div>
+        </a>
         <p class="note" style="margin-top:14px">Follows the <a href="https://llmstxt.org" target="_blank" rel="noopener">llms.txt</a>
         convention some agents check for automatically. It links back to this page and to
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>
@@ -389,8 +391,12 @@ pnpm install</pre>
 (function () {
   var base = location.protocol === 'file:' ? 'https://jikan.lucashdo.com' : '';
   document.getElementById('base-text').textContent = base || location.origin;
-  document.getElementById('basebar').addEventListener('click', function () {
-    navigator.clipboard.writeText(document.getElementById('base-text').textContent);
+  var baseEl = document.getElementById('basebar');
+  function copyBase() { navigator.clipboard.writeText(document.getElementById('base-text').textContent); }
+  baseEl.addEventListener('click', copyBase);
+  // A div with role="button" gets no key handling for free: Enter and Space, as a real button takes them.
+  baseEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyBase(); }
   });
 
   // p: path template · ex: runnable example · d: description · n: extra note (optional)
@@ -434,7 +440,7 @@ pnpm install</pre>
       { p: '/v1/manga/:id/moreinfo', ex: '/v1/manga/2/moreinfo', d: 'Curated free-text notes (usually null).' },
       { p: '/v1/manga/:id/userupdates', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates.' }
     ]},
-    { id: 'g-characters', title: 'Characters', note: 'The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). Zero-result searches return MAL’s own 404.', routes: [
+    { id: 'g-characters', title: 'Characters', note: 'The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.', routes: [
       { p: '/v1/characters?q=&page=', ex: '/v1/characters?q=spike', d: 'Search characters (real server-side filtering, 50 per page).' },
       { p: '/v1/characters/:id', ex: '/v1/characters/1', d: 'Character detail.' },
       { p: '/v1/characters/:id/full', ex: '/v1/characters/1/full', d: 'Detail + anime + manga + voices in one response.' },
@@ -443,7 +449,7 @@ pnpm install</pre>
       { p: '/v1/characters/:id/voices', ex: '/v1/characters/1/voices', d: 'Voice actors by language.' },
       { p: '/v1/characters/:id/pictures', ex: '/v1/characters/1/pictures', d: 'Picture gallery.' }
     ]},
-    { id: 'g-people', title: 'People', note: 'Like characters, the anime (staff positions), manga (author credits) and voices (voice roles) sub-routes derive from one detail page fetch. Zero-result searches return 200 with an empty list (MAL behavior differs from character search).', routes: [
+    { id: 'g-people', title: 'People', note: 'Like characters, the anime (staff positions), manga (author credits) and voices (voice roles) sub-routes derive from one detail page fetch. A search with no match is <code>200</code> with an empty list, as for characters.', routes: [
       { p: '/v1/people?q=&page=', ex: '/v1/people?q=yamadera', d: 'Search people (real server-side filtering, 50 per page).' },
       { p: '/v1/people/:id', ex: '/v1/people/1', d: 'Person detail.' },
       { p: '/v1/people/:id/full', ex: '/v1/people/1/full', d: 'Detail + anime + manga + voices in one response.' },
@@ -454,7 +460,7 @@ pnpm install</pre>
       { p: '/v1/people/:id/news', ex: '/v1/people/1/news', d: 'News entries.' }
     ]},
     { id: 'g-users', title: 'Users', note: 'Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.', routes: [
-      { p: '/v1/users?q=&page=', ex: '/v1/users?q=xinil', d: 'Search users (24 per page). Zero matches → MAL’s own 404, passed through.' },
+      { p: '/v1/users?q=&page=', ex: '/v1/users?q=xinil', d: 'Search users (24 per page). No match is <code>200</code> with an empty list.' },
       { p: '/v1/users/:username', ex: '/v1/users/Xinil', d: 'Public profile.' },
       { p: '/v1/users/:username/full', ex: '/v1/users/Xinil/full', d: 'Profile + statistics + favorites + updates combined.' },
       { p: '/v1/users/:username/about', ex: '/v1/users/Xinil/about', d: 'About as text and as MAL\'s HTML (untrusted: sanitise before rendering). Derived from profile.' },
@@ -560,7 +566,7 @@ pnpm install</pre>
         '<div class="route-row">' +
           '<span class="method">GET</span>' +
           '<span class="path">' + esc(r.p) + '</span>' +
-          '<button class="try" data-ex="' + esc(r.ex) + '" data-out="' + g.id + '-out-' + i + '">try ▸</button>' +
+          '<button class="try" data-ex="' + esc(r.ex) + '" data-out="' + g.id + '-out-' + i + '" aria-controls="' + g.id + '-out-' + i + '" aria-expanded="false">try ▸</button>' +
           '<span class="desc">' + r.d + '</span>' +
         '</div>' +
         '<div class="route-out" id="' + g.id + '-out-' + i + '"></div>' +
@@ -579,8 +585,9 @@ pnpm install</pre>
     var btn = e.target.closest('button.try');
     if (!btn) return;
     var out = document.getElementById(btn.dataset.out);
-    if (out.classList.contains('open') && !btn.dataset.busy) { out.classList.remove('open'); return; }
+    if (out.classList.contains('open') && !btn.dataset.busy) { out.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); return; }
     out.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
     out.innerHTML = '<div class="meta"><span>GET ' + esc(btn.dataset.ex) + '</span><span>fetching…</span></div>';
     btn.dataset.busy = '1';
     var t0 = performance.now();

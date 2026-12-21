@@ -122,6 +122,30 @@ describe('D1 integration: persistence and cache', () => {
     if (!expired) throw new Error('expected the overwritten entry to be readable back');
     expect(cache.isFresh(expired)).toBe(false);
   });
+  it('moves the expiry of a failed refresh forward only, and only for the copy it read', async () => {
+    const cache = new CacheRepository(bindings.DB);
+    const row = { resourceKey: 'failing', fetchedAt, sourceStatus: 'success', parserVersion: 'test' };
+    await cache.put({ ...row, expiresAt: '2026-01-01T00:00:00.000Z' });
+
+    await cache.recordFailedRefresh('failing', fetchedAt, '2026-06-01T00:00:00.000Z');
+    expect(await cache.get('failing')).toMatchObject({
+      expiresAt: '2026-06-01T00:00:00.000Z',
+      fetchedAt,
+      sourceStatus: 'refresh_failed',
+    });
+
+    // Never back.
+    await cache.recordFailedRefresh('failing', fetchedAt, '2026-03-01T00:00:00.000Z');
+    expect((await cache.get('failing'))?.expiresAt).toBe('2026-06-01T00:00:00.000Z');
+
+    // A refresh that landed since the read is left alone, and clears the mark.
+    await cache.put({ ...row, fetchedAt: '2026-12-13T00:00:00.000Z', expiresAt: '2026-12-13T06:00:00.000Z' });
+    await cache.recordFailedRefresh('failing', fetchedAt, '2026-12-31T00:00:00.000Z');
+    expect(await cache.get('failing')).toMatchObject({
+      expiresAt: '2026-12-13T06:00:00.000Z',
+      sourceStatus: 'success',
+    });
+  });
 });
 
 describe('D1 integration: refresh leases', () => {

@@ -6,9 +6,103 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-20
+
+Published version: to be confirmed.
+
+### Changed
+
+- **User statistics answer again, counted from the anime and manga lists.** Since 2026-12-07
+  MyAnimeList answers the profile page this API fetches with a bot challenge, and MyAnimeList
+  Support confirmed on 2026-12-15 that it gives no individual access to it. So
+  `/v1/users/{user}/statistics` served the copy taken before that date, and a user nobody had
+  cached got `502 UPSTREAM_SUSPICIOUS`. When the profile page cannot refresh, the statistics are
+  now counted from the lists MyAnimeList's official API returns, and the response carries
+  `X-Statistics-Source: lists`. The shape is the same. The counts per status, `totalEntries`,
+  `meanScore` (the mean of the scored entries) and `episodesWatched`/`chaptersRead` (the sum of
+  each entry's progress) are current. `rewatched`, `reread`, `daysWatched`, `daysRead` and
+  `volumesRead` are `null`, because the lists do not carry them, and `episodesWatched`/`chaptersRead`
+  leave out rewatches, which MyAnimeList's own counter adds. When a list is private, the route
+  answers as before: the stored copy, or `502`. A user the API does not know answers
+  `404 NOT_FOUND`. A profile copy that is only stale also gives way to the lists, whenever they
+  refreshed or are at least newer than it: the answer is always the most recent copy there is.
+  `/v1/users/{user}/full` uses the same statistics, but still needs the profile.
+  *Before:* `GET /v1/users/ZeroCrystal/statistics` → `502`; `GET /v1/users/Xinil/statistics` →
+  the copy from 2026-12-07, `meta.stale: true`. *After:* `200` with the current counts,
+  `meta.stale: false`.
+- **A list no longer stays stuck on an old copy after its owner removed entries.** A list read from
+  the official API was refused when it had fewer entries than the profile's counter, and that counter
+  stopped updating on 2026-12-07. So a user who removed entries since kept getting the old list,
+  `meta.stale: true`, for good. A counter more than two days old is no longer used for that check.
+- **When MyAnimeList's API stops answering, the error says so.** A list nobody had cached, with the
+  API failing, answered `502 UPSTREAM_SUSPICIOUS`, which came from the blocked list pages. It now
+  answers the API's failure: `503 UPSTREAM_UNAVAILABLE`, `504 UPSTREAM_TIMEOUT` or
+  `429 UPSTREAM_RATE_LIMITED`. A cached list is still served stale, as before.
+- **A page MyAnimeList blocks says so.** With no cached copy, the profile and the routes built on its
+  page answered `502 UPSTREAM_SUSPICIOUS` with "Unable to refresh this resource.", which reads like a
+  page this API misread. When MyAnimeList answered with its bot challenge, the message is now
+  "MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is
+  cached." The code and the status do not change.
+
+## 2026-12-13 (second release of the day)
+
+Published versions: `eb9ccdab` (the code, inactive without the secret); `d9696923` (the
+`MAL_CLIENT_ID` secret, which turned it on at 20:31 UTC).
+
+### Changed
+
+- **User anime and manga lists refresh again, from MyAnimeList's official API.** Since 2026-12-07
+  MyAnimeList answers the list pages this API fetches with a bot challenge, so every list has been
+  served from cache with `meta.stale: true` and `refreshFailed: true`, and a user nobody had cached
+  got `502 UPSTREAM_SUSPICIOUS`. With a MyAnimeList client id configured,
+  `/v1/users/{user}/animelist` and `/mangalist` now read the list from `api.myanimelist.net`
+  (MyAnimeList's API v2) and fall back to the list pages when it fails. The response shape is the
+  same, field for field. Two values can differ from a list read from the list pages: `imageUrl` is
+  MyAnimeList's picture URL rather than the list page's resized one, and users on MyAnimeList's
+  classic list layout now get `status`, `startedAt`, `finishedAt` and `updatedAt` instead of `null`.
+  A private list still answers `403 PRIVATE_PROFILE`, and a user that does not exist `404 NOT_FOUND`.
+  An empty public list answers `200` with no entries, where it answered `502`, unless a list is
+  already stored for that user. The profile and the routes built on it (`statistics`, `favorites`,
+  `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`) cannot use the
+  API, which serves only the signed-in user's own profile; they are still served from cache.
+  *Before:* `GET /v1/users/AMayacrab/animelist` → `200` with the list fetched on 2026-12-02,
+  `meta.stale: true`; an uncached user → `502`. *After:* the list as it is on MyAnimeList,
+  `meta.stale: false`.
+
+## 2026-12-13
+
+Published versions: `72ea9f22` (the copy kept while still requested); `3e43d879` (the security
+headers).
+
+### Fixed
+
+- **A cached copy that is still being requested is no longer deleted while MyAnimeList refuses to
+  refresh it.** Since 2026-11-17 a resource nobody requested for 14 days after it expired is deleted.
+  The 14 days were counted from the last successful fetch, so a refresh that kept failing looked the
+  same as nobody asking. Since 2026-12-07 MyAnimeList has answered the profile and list pages this API
+  fetches with a bot challenge, so a user requested every day would have lost its last copy two
+  weeks later, and its `200` with `meta.stale: true` would have become a `502`. The 14 days now
+  count from the last request whose refresh failed. The copy is still flagged `stale: true` and
+  `refreshFailed: true`, and every request still tries MyAnimeList first. This does not apply when
+  MyAnimeList answers that the page is gone or hidden (`NOT_FOUND`, `PRIVATE_PROFILE`): a profile
+  deleted, renamed or made private still goes on the schedule its last good fetch set. *Before:*
+  `GET /v1/users/AMayacrab/animelist` → `200` with the list fetched on 2026-12-02, then
+  `502 UPSTREAM_SUSPICIOUS` from 2026-12-16. *After:* the same `200` for as long as someone requests
+  it at least once every 13 days, less the resource's cache lifetime (2 hours for a list, 6 for a
+  profile).
+
+### Added
+
+- **Two security headers on every API response.** `X-Content-Type-Options: nosniff` and
+  `Strict-Transport-Security: max-age=31536000` (this host only), on successes, errors, `304`s,
+  `429`s and preflights alike. CORS is unchanged: `Access-Control-Allow-Origin: *` as before, and
+  neither header limits what a page on another origin can read. The site's pages got the same pair,
+  plus three page-only headers, from `site/_headers` earlier the same day. *Before:* neither header
+  on `GET /health`. *After:* both.
+
 ## 2026-12-12
 
-Published versions: to be confirmed.
+Published versions: `f6f069d4` (the wait for a failed refresh); `acbb09c1` (the CORS headers).
 
 ### Fixed
 

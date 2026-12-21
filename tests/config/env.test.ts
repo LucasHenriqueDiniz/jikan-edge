@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { configFrom, type Env } from '../../src/config/env';
+import { configFrom, type Env, malClientIdFrom } from '../../src/config/env';
 
 // Read against the real wrangler.jsonc rather than a fixture, same reasoning as the setup tests: the
 // deployed value and the in-code fallback are two places that must agree, and the failure mode when
@@ -53,5 +53,20 @@ describe('runtime config defaults', () => {
   it('lets a fork keep its own user agent, and names one when it does not', () => {
     expect(configFrom({} as Env).malUserAgent).toBe('jikan-edge/0.1');
     expect(configFrom({ MAL_USER_AGENT: 'fork/1.0' } as Env).malUserAgent).toBe('fork/1.0');
+  });
+});
+
+// The client id is a secret (`wrangler secret put MAL_CLIENT_ID`), so it must never be read from the
+// committed config: a value there would be a credential in the repository.
+describe('MAL_CLIENT_ID', () => {
+  it('is absent unless the secret holds something', () => {
+    expect(malClientIdFrom({} as Env)).toBeNull();
+    expect(malClientIdFrom(undefined)).toBeNull();
+    expect(malClientIdFrom({ MAL_CLIENT_ID: '   ' } as Env)).toBeNull();
+    expect(malClientIdFrom({ MAL_CLIENT_ID: ' abc123 ' } as Env)).toBe('abc123');
+  });
+
+  it('is not committed in wrangler.jsonc', () => {
+    expect(CONFIG).not.toMatch(/"MAL_CLIENT_ID"\s*:/);
   });
 });

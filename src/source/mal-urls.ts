@@ -34,6 +34,31 @@ export function mangaListUrl(username: string, offset = 0): string {
   return `${BASE}/mangalist/${encodeURIComponent(username)}?status=7${offset > 0 ? `&offset=${offset}` : ''}`;
 }
 
+// MyAnimeList's official API v2, used for the user lists only and only when the Worker has a client
+// id (`MAL_CLIENT_ID`). Its profile endpoint serves `@me` alone, so profiles stay on the pages above.
+export const OFFICIAL_API_HOST = 'api.myanimelist.net';
+const OFFICIAL_API_BASE = `https://${OFFICIAL_API_HOST}/v2`;
+/** The largest page the list endpoints serve (`limit` above 1000 is refused). */
+export const OFFICIAL_LIST_PAGE_SIZE = 1000;
+
+/**
+ * The first page of a user's list on the official API. `fields` asks for `list_status` (status, score,
+ * progress, start and finish dates, last update) and the one node field the response shape needs
+ * beside the id, title and picture the endpoint always sends: the episode or chapter count, for
+ * `total`. `nsfw=true` because the list page shows every entry, and the API leaves NSFW titles out
+ * unless asked. Sorted by title so the offsets stay put while the pages are read; the next pages come
+ * from the response's own `paging.next`.
+ */
+export function officialListUrl(username: string, mediaType: 'anime' | 'manga'): string {
+  const params = new URLSearchParams({
+    fields: `list_status,${mediaType === 'anime' ? 'num_episodes' : 'num_chapters'}`,
+    limit: String(OFFICIAL_LIST_PAGE_SIZE),
+    nsfw: 'true',
+    sort: `${mediaType}_title`,
+  });
+  return `${OFFICIAL_API_BASE}/users/${encodeURIComponent(username)}/${mediaType}list?${params.toString()}`;
+}
+
 export function animeDetailUrl(malId: number): string {
   return `${BASE}/anime/${malId}`;
 }

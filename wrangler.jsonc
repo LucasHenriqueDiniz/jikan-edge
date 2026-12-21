@@ -30,6 +30,12 @@
     // SOURCE_TIMEOUT_MS, not by this number — see docs/routes.md.
     "MAX_UPSTREAM_BYTES": "5242880"
   },
+  // Secrets are not in this file, and one is optional: MAL_CLIENT_ID, a MyAnimeList API client id from
+  // https://myanimelist.net/apiconfig. Set it with `npx wrangler secret put MAL_CLIENT_ID`, and for
+  // `wrangler dev` in `.dev.vars` (git-ignored). With it the user anime and manga lists are read from
+  // the official API v2 (api.myanimelist.net) first; without it they come from the list pages, which
+  // MyAnimeList has answered with a bot challenge from Cloudflare's network since 2026-12-07. Never
+  // write its value here or in `vars`.
   // The id of the version actually serving, read back from the platform for `X-Worker-Version`. It
   // replaced a `WORKER_VERSION` var written by hand on 2026-07-19 and never changed again, so every
   // deploy since then answered with the same string.

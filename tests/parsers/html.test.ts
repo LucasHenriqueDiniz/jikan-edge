@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import {
   anchorTexts,
   capture,
@@ -318,8 +319,13 @@ describe('externalUrl', () => {
     expect(externalUrl('http:// https://baike.baidu.com/item/%E8%B5%9B%E5%B0%94%E5%8F%B7/19508192')).toBeNull();
   });
 
-  // Not seen on MAL: a host shaped like a domain that the URL parser still refuses (invalid punycode).
+  // Not seen on MAL: a host shaped like a domain with invalid punycode. Whether the URL parser refuses it
+  // depends on the runtime — Node 24.19 does, Node 24.22 does not — so the test holds the property itself:
+  // whatever comes back is null or a URL the schema accepts, never a value that fails the detail.
   it('never returns a URL the schema would reject', () => {
-    expect(externalUrl('xn--a.com')).toBeNull();
+    for (const href of ['xn--a.com', 'xn--a.com/path', 'a..b.com']) {
+      const url = externalUrl(href);
+      if (url !== null) expect(z.string().url().safeParse(url).success, href).toBe(true);
+    }
   });
 });

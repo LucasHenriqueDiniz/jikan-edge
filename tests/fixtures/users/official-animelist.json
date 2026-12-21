@@ -1,0 +1,80 @@
+{
+  "data": [
+    {
+      "node": {
+        "id": 21,
+        "title": "One Piece",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1244/138851.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/1244/138851l.jpg"
+        },
+        "num_episodes": 0
+      },
+      "list_status": {
+        "status": "watching",
+        "score": 9,
+        "num_episodes_watched": 623,
+        "is_rewatching": false,
+        "updated_at": "2014-09-17T03:19:53+00:00",
+        "start_date": "2003-02-15"
+      }
+    },
+    {
+      "node": {
+        "id": 48,
+        "title": ".hack//Sign",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1443/94665.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/1443/94665l.jpg"
+        },
+        "num_episodes": 26
+      },
+      "list_status": {
+        "status": "completed",
+        "score": 7,
+        "num_episodes_watched": 26,
+        "is_rewatching": false,
+        "updated_at": "2008-02-13T00:41:36+00:00",
+        "start_date": "2002-04-04",
+        "finish_date": "2002-10-18"
+      }
+    },
+    {
+      "node": {
+        "id": 41457,
+        "title": "86",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1987/117507.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/1987/117507l.jpg"
+        },
+        "num_episodes": 11
+      },
+      "list_status": {
+        "status": "on_hold",
+        "score": 0,
+        "num_episodes_watched": 5,
+        "is_rewatching": false,
+        "updated_at": "2021-05-30T12:00:00+00:00",
+        "start_date": "2021-04"
+      }
+    },
+    {
+      "node": {
+        "id": 320,
+        "title": "A Kite",
+        "main_picture": {
+          "large": "https://cdn.myanimelist.net/images/anime/1224/113092l.jpg"
+        },
+        "num_episodes": 2
+      },
+      "list_status": {
+        "status": "plan_to_watch",
+        "score": 0,
+        "num_episodes_watched": 0,
+        "is_rewatching": false,
+        "updated_at": "2010-01-01T00:00:00+00:00"
+      }
+    }
+  ],
+  "paging": {}
+}

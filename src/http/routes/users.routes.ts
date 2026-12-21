@@ -37,6 +37,9 @@ export function registerUsersRoutes(
     try {
       const result = await service(c).statistics(c.req.param('username'), c.get('requestId'));
       cacheHeader(c, result);
+      // Counted from the lists because the profile page could not refresh: say so, since the rewatch,
+      // day and volume counters are `null` in that answer for that reason alone.
+      if (result.derivedFrom) c.header('X-Statistics-Source', result.derivedFrom);
       return c.json(
         success(result.data, {
           cached: result.cached,

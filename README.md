@@ -169,6 +169,7 @@ the season routes).
 | --- | --- |
 | `X-Cache-Status` | `hit`, `miss`, `stale`, `local` (random routes, drawn from D1), `rate_limited`, `error` (any error response), `unknown` |
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
+| `X-Statistics-Source` | `lists` on `/v1/users/:username/statistics` when the profile page could not refresh and the statistics were counted from the anime and manga lists instead. `rewatched`, `reread`, `daysWatched`, `daysRead` and `volumesRead` are `null` in that answer. Absent when they come from the profile |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
 | `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |
 | `ETag` | On a `200` from `/v1` — send it back as `If-None-Match` and an unchanged resource answers `304` with no body. Absent on `/v1/random/*`, which is never cacheable |
@@ -206,6 +207,8 @@ Exceeding either returns `429` with a `Retry-After` header. The key is the clien
 ## Caching
 
 Fresh data is served straight from D1 without touching MyAnimeList. Cache misses fetch the public HTML page once, parse it, and persist the normalized result (TTL: 6 h for most resources, 2 h for user lists). Concurrent misses for the same resource are serialized by a lease so only one of them reaches upstream.
+
+User anime and manga lists are the one exception to "the public HTML page": on a deployment with a MyAnimeList API client id (the optional `MAL_CLIENT_ID` secret), they are read from MyAnimeList's official API, falling back to the list pages. The response is the same either way. MyAnimeList has answered its profile and list pages, fetched from Cloudflare, with a bot challenge since 2026-12-07, so without the API the user routes serve their cached copy (`meta.stale: true`) or a `502` — details in [`docs/routes.md`](docs/routes.md).
 
 If a refresh fails and a stale copy exists, the API answers `200` with `meta.stale: true` instead of erroring. That fallback is the property this project is built around, and it has been measured rather than assumed: during one upstream incident, 81 of Jikan's 94 routes were answering `504 "Jikan failed to connect to MyAnimeList"` while these routes kept serving.
 
@@ -306,7 +309,7 @@ The public landing page (jikan.moe-style, with a live request demo) lives in [`s
 
 ## Disclaimer
 
-Not affiliated with MyAnimeList or Jikan. All data is collected from publicly accessible MyAnimeList pages, cached aggressively, and rate-limited to keep upstream load minimal. If you are MyAnimeList and have concerns, please open an issue.
+Not affiliated with MyAnimeList or Jikan. All data is collected from publicly accessible MyAnimeList pages (and, for user lists on a deployment with a client id, MyAnimeList's official API), cached aggressively, and rate-limited to keep upstream load minimal. If you are MyAnimeList and have concerns, please open an issue.
 
 ## License
 
