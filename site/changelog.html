@@ -161,7 +161,7 @@ footer a { color: var(--paper-dim); }
 
 <section class="entry">
 <h2 id="2026-12-21"><a href="#2026-12-21">2026-12-21</a></h2>
-<p>Published version: to be confirmed.</p>
+<p>Published version: <code>f77bb2ad</code>.</p>
 <h3 class="group-label fixed">Fixed</h3>
 <ul>
 <li><strong>Statistics for a user with a private list say so.</strong> When the profile page is blocked and nothing is cached, <code>/v1/users/{user}/statistics</code> counts the lists, and a private anime or manga list answered <code>502 UPSTREAM_SUSPICIOUS</code> with the bot-challenge message. It now answers <code>403 PRIVATE_PROFILE</code>, saying the list is private. A stored copy is still served first. <em>Before:</em> <code>GET /v1/users/nekomata1037/statistics</code> → <code>502</code>.</li>

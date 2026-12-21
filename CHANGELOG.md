@@ -8,7 +8,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-21
 
-Published version: to be confirmed.
+Published version: `f77bb2ad`.
 
 ### Fixed
 
