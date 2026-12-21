@@ -90,6 +90,9 @@ const profile: UserProfile = {
   fetchedAt,
 };
 
+/** A counter only checks a list while its profile is recent (two days); these tests need one that does. */
+const recentProfile = (): UserProfile => ({ ...profile, fetchedAt: new Date().toISOString() });
+
 beforeAll(async () => applyD1Migrations(bindings.DB, bindings.TEST_MIGRATIONS));
 beforeEach(async () => {
   for (const table of ['user_media_list_entries', 'user_statistics', 'users', 'cache_entries', 'refresh_leases'])
@@ -112,7 +115,7 @@ describe('user list completeness guards', () => {
   });
 
   it('rejects a snapshot holding fewer entries than the profile declares', async () => {
-    await new UserRepository(bindings.DB).saveProfile(profile, statistics(360));
+    await new UserRepository(bindings.DB).saveProfile(recentProfile(), statistics(360));
     const service = new UserService(
       new D1CatalogStore(bindings.DB),
       client(() => listPage(273, 1)),
@@ -125,7 +128,7 @@ describe('user list completeness guards', () => {
   });
 
   it('stores the list when it matches the declared total', async () => {
-    await new UserRepository(bindings.DB).saveProfile(profile, statistics(360));
+    await new UserRepository(bindings.DB).saveProfile(recentProfile(), statistics(360));
     const service = new UserService(
       new D1CatalogStore(bindings.DB),
       client((offset) => (offset === 0 ? listPage(300, 1) : listPage(60, 301))),
@@ -135,9 +138,22 @@ describe('user list completeness guards', () => {
     expect(result.data.total).toBe(360);
   });
 
+  // The profile page has been challenged since 2026-12-07, so its counter froze that day. A user who removed
+  // entries since then must still get the list as it is now.
+  it('ignores a counter from a profile older than two days', async () => {
+    await new UserRepository(bindings.DB).saveProfile(profile, statistics(360));
+    const service = new UserService(
+      new D1CatalogStore(bindings.DB),
+      client(() => listPage(273, 1)),
+      config,
+    );
+    const result = await service.mediaList('tester', 'anime', 'req', 1, 100);
+    expect(result.data.total).toBe(273);
+  });
+
   // A counter cached before the user deleted entries would otherwise reject a list that is perfectly current.
   it('accepts a list larger than a stale declared total', async () => {
-    await new UserRepository(bindings.DB).saveProfile(profile, statistics(5));
+    await new UserRepository(bindings.DB).saveProfile(recentProfile(), statistics(5));
     const service = new UserService(
       new D1CatalogStore(bindings.DB),
       client(() => listPage(40, 1)),

@@ -186,8 +186,8 @@ export class UserService {
   /**
    * Both lists counted into statistics, or `null` to keep what the profile gives. Never without a
    * client id: the list pages are challenged like the profile page, so trying them would only fail
-   * twice more. A user the
-   * API does not know is a `404`, more exact than the profile's error; any other failure keeps it.
+   * twice more. A user the API does not know is a `404`, more exact than the profile's error; any
+   * other failure keeps it.
    */
   private async statisticsFromLists(
     username: string,
