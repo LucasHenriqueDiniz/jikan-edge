@@ -44,8 +44,8 @@ around the challenge (no proxy through another network, no browser).
 
 - [x] `statisticsFromLists` and the fallback in `UserService.statistics`, `X-Statistics-Source: lists`
 - [x] Tests listed above, green; lint and typecheck green
-- [ ] After the merge deploys: `curl -si https://jikan.lucashdo.com/v1/users/ZeroCrystal/statistics` → `200`, `X-Statistics-Source: lists`
-- [ ] Fill in the published version id in `CHANGELOG.md`
+- [x] After the merge deploys: `curl -si https://jikan.lucashdo.com/v1/users/ZeroCrystal/statistics` → `200`, `X-Statistics-Source: lists` (2026-12-21, version `04d43060`; Xinil's counted totals, 399 anime and 76 manga, match the profile's)
+- [x] Fill in the published version id in `CHANGELOG.md`
 
 **Found on the way.** The list refresh checks the API list against the profile counter stored before
 2026-12-07. A user who removed entries since then is refused as short, falls back to the challenged
