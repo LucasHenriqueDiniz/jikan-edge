@@ -34,6 +34,12 @@ Published version: to be confirmed.
   more with a comma, and `/v1/clubs` answered `members: null` for every such club, 18 of the 50 on
   the first page. *Before:* `GET /v1/clubs` → *Detective Conan* with `members: null`.
   *After:* `members: 1558`.
+- **Search results have their synopsis when it is short.** `/v1/anime` and `/v1/manga` answered
+  `synopsis: null` for any title whose synopsis MyAnimeList prints whole, about 200 characters or
+  less, as if it had none. When such a title was the last on the page, its synopsis had the rest of
+  its row at the end instead. Longer synopses do not change, and a title without one is still `null`.
+  *Before:* `GET /v1/anime?q=naruto` → *Road of Naruto* with `synopsis: null`.
+  *After:* `"In celebration of 20 years of Naruto, …"`.
 
 ## 2026-12-21
 

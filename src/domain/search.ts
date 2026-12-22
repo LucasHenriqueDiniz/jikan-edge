@@ -32,5 +32,7 @@ export type SearchEntry = AnimeSearchEntry | MangaSearchEntry;
 // from being served for the rest of their TTL now that the URL keeps the search on the search page.
 //
 // v3: the extra result columns (dates, members, rating / chapters), read by header name.
-export const ANIME_SEARCH_PARSER_VERSION = 'anime-search-html-v3';
-export const MANGA_SEARCH_PARSER_VERSION = 'manga-search-html-v3';
+//
+// v4: a synopsis short enough for MAL to print it whole came out as null.
+export const ANIME_SEARCH_PARSER_VERSION = 'anime-search-html-v4';
+export const MANGA_SEARCH_PARSER_VERSION = 'manga-search-html-v4';

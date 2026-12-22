@@ -67,13 +67,10 @@ function parseCard<T>(chunk: string, media: 'anime' | 'manga', columns: string[]
   const malId = Number(idMatch[1]);
   const href = chunk.match(new RegExp(`href="(https://myanimelist\\.net/${media}/${malId}/[^"]*)"`, 'i'))?.[1];
   const title = decodeHtml(chunk.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? '');
-  const synopsisRaw = chunk.match(/class="pt4">([\s\S]*?)<a\s/i)?.[1] ?? null;
-  const synopsis = synopsisRaw
-    ? decodeHtml(synopsisRaw)
-        .replace(/\s*read more\.?$/i, '')
-        .replace(/\.{3}$/, '')
-        .trim() || null
-    : null;
+  // MAL ends a synopsis it cut with `...` and a "read more" link, and one it did not cut with neither.
+  const [synopsisText, readMore] = (chunk.match(/class="pt4">([\s\S]*?)<\/div>/i)?.[1] ?? '').split(/<a\s/i);
+  const printed = decodeHtml(synopsisText);
+  const synopsis = (readMore === undefined ? printed : printed.replace(/\.{3}$/, '').trim()) || null;
   const cells = [...chunk.matchAll(/<td class="borderClass ac bgColor\d"[^>]*>\s*([\s\S]*?)\s*<\/td>/gi)].map((match) =>
     decodeHtml(match[1]),
   );

@@ -113,3 +113,40 @@ describe('result dates', () => {
     expect(resultDate('13-??-27', now)).toBeNull();
   });
 });
+
+// Four rows of the `road of` anime search, fetched on 2026-12-22, under the table's own header: rows
+// 1 and 2, row 39, and row 50 with the pager that follows the table. MAL only adds the "read more"
+// link when it cuts the synopsis.
+describe('synopsis of a search result', () => {
+  const rows = parseAnimeSearchResults(readFileSync('tests/fixtures/search/anime-short-synopsis-real.html', 'utf8'));
+  const synopsis = (malId: number) => rows.find((entry) => entry.malId === malId)?.synopsis;
+
+  it('is there when it is short enough for MAL to print it whole', () => {
+    expect(rows.map((entry) => entry.malId)).toEqual([53236, 13667, 22313, 51407]);
+    expect(synopsis(53236)).toBe(
+      'In celebration of 20 years of Naruto, Studio Pierrot posted an anniversary PV on their YouTube channel. The PV is a compilation of newly reworked scenes from Naruto containing new animation.',
+    );
+  });
+
+  it('still drops the ellipsis and the "read more" link of a cut one', () => {
+    expect(synopsis(13667)).toBe(
+      'Returning home to Konohagakure, the young ninja celebrate defeating a group of supposed Akatsuki members. Naruto Uzumaki and Sakura Haruno, however, feel differently. Naruto is jealous of his comrades',
+    );
+  });
+
+  it('is null when MAL has none', () => {
+    expect(synopsis(22313)).toBeNull();
+  });
+
+  // It used to run on to the pager's first link: "…by Pastel＊Palettes. Music 1 6.57 03-18-22 … [1]".
+  it('ends with its own row on the last one', () => {
+    expect(synopsis(51407)).toBe('Music video for the song Brand new Pastel Road! by Pastel＊Palettes.');
+  });
+
+  it('keeps an ellipsis the synopsis itself ends with', () => {
+    const [entry] = parseAnimeSearchResults(
+      '<tr><td><div id="sarea1"></div><strong>A title</strong><div class="pt4">And then...</div></td></tr>',
+    );
+    expect(entry.synopsis).toBe('And then...');
+  });
+});
