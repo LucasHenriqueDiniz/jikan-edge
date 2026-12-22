@@ -14,7 +14,8 @@ Published version: to be confirmed.
 
 - **The rate limit counts an IPv6 client by its /64 network.** The limits are the same, 30 requests
   per 10 seconds and 60 per minute. Requests from one /64, the network a single connection is given,
-  now share them, the way requests from one IPv4 address do. Nothing changes over IPv4.
+  now share them, the way requests from one IPv4 address do. Servers that share a /64, as some
+  hosting providers arrange it, share the limit too. Nothing changes over IPv4.
 
 ### Fixed
 

@@ -264,7 +264,7 @@ footer a { color: var(--paper-dim); }
 
       <section id="rate-limits">
         <h2>Rate limits</h2>
-        <p class="note">Two per-IP windows, enforced <b>globally across all routes</b> (mirroring Jikan's own published
+        <p class="note">Two per-IP windows (an IPv6 client counts as its /64 network), enforced <b>globally across all routes</b> (mirroring Jikan's own published
         policy): <b>30 requests / 10 s</b> burst and <b>60 requests / minute</b> sustained. Exceeding either returns
         <code>429 RATE_LIMITED</code> with a <code>Retry-After</code> header (<code>10</code> or <code>60</code>).
         Enforcement is per Cloudflare colo and eventually consistent — treat the numbers as an operational target,

@@ -24,8 +24,10 @@ export function rateLimitKey(address: string | undefined): string {
 /** The eight 16-bit groups of an IPv6 address, or `null` when it is not one. */
 function ipv6Groups(address: string): number[] | null {
   // The last two groups may be written as an IPv4 address.
-  const text = address.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_match, a, b, c, d) =>
-    [Number(a) * 256 + Number(b), Number(c) * 256 + Number(d)].map((group) => group.toString(16)).join(':'),
+  const octets = address.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number) ?? [];
+  if (octets.some((octet) => octet > 255)) return null;
+  const text = address.replace(/\d+\.\d+\.\d+\.\d+$/, () =>
+    [octets[0] * 256 + octets[1], octets[2] * 256 + octets[3]].map((group) => group.toString(16)).join(':'),
   );
   const halves = text.split('::');
   if (halves.length > 2) return null;
