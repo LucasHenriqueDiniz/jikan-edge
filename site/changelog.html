@@ -162,7 +162,7 @@ footer a { color: var(--paper-dim); }
 
 <section class="entry">
 <h2 id="2026-12-22"><a href="#2026-12-22">2026-12-22</a></h2>
-<p>Published version: to be confirmed.</p>
+<p>Published versions: <code>090b4f98</code> (a season not opened yet); <code>15f77518</code> (the IPv6 rate limit); <code>593f5073</code> (pictures, private clubs, and the search for a block page's words); <code>c7efc2e6</code> (what the profile block stops); <code>0ff8884d</code> (season scores and dates); <code>859e728b</code> (the lists, rankings, episode labels, images and accents); <code>506b93e0</code> (<code>page</code> on six lists, and the parameter checks).</p>
 <h3 class="group-label changed">Changed</h3>
 <ul>
 <li><p><strong>Jikan v4 parameters this API does not take are reported as such, with the reason.</strong> On 20 routes, 14 names that Jikan has there answered <code>UNKNOWN_PARAMETER</code>, as if they were typos: <code>type</code> and <code>rating</code> on <code>/v1/top/anime</code>, <code>filter</code> and <code>page</code> on the seasons, <code>status</code> on the user lists, and others. They now answer <code>UNSUPPORTED_PARAMETER</code>, still a <code>400</code>, and the README lists them by route. <em>Before:</em> <code>GET /v1/top/anime?type=movie</code> → <code>UNKNOWN_PARAMETER</code>. <em>After:</em> <code>UNSUPPORTED_PARAMETER</code>, with a pointer to <code>/v1/anime</code>, which takes <code>type</code>.</p></li>
