@@ -3,7 +3,13 @@ import { cacheHeader } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
 import { paginationMeta } from '../../domain/pagination';
-import { SEARCH_PAGE_SIZE, TITLE_REVIEWS_PAGE_SIZE, TOP_PAGE_SIZE } from '../../source/mal-urls';
+import {
+  NEWS_PAGE_SIZE,
+  SEARCH_PAGE_SIZE,
+  TITLE_REVIEWS_PAGE_SIZE,
+  TITLE_USERUPDATES_PAGE_SIZE,
+  TOP_PAGE_SIZE,
+} from '../../source/mal-urls';
 import { parseReviewFilter } from '../../services/review-filter';
 import type { MangaService } from '../../services/manga.service';
 import type { SearchService } from '../../services/search.service';
@@ -170,14 +176,21 @@ export function registerMangaRoutes(
 
   app.get('/v1/manga/:id/news', async (c) => {
     try {
-      const result = await mangaService(c).news(c.req.param('id'), c.get('requestId'));
+      const result = await mangaService(c).news(c.req.param('id'), c.get('page'), c.get('requestId'));
       cacheHeader(c, result);
       return c.json(
-        success(result.data, {
+        success(result.data.items, {
           cached: result.cached,
           stale: result.stale,
           refreshFailed: result.refreshFailed,
           fetchedAt: result.fetchedAt,
+          pagination: paginationMeta(
+            c.get('page'),
+            NEWS_PAGE_SIZE,
+            result.data.items.length,
+            null,
+            result.data.hasNextPage,
+          ),
         }),
       );
     } catch (error) {
@@ -240,14 +253,21 @@ export function registerMangaRoutes(
 
   app.get('/v1/manga/:id/userupdates', async (c) => {
     try {
-      const result = await mangaService(c).userUpdates(c.req.param('id'), c.get('requestId'));
+      const result = await mangaService(c).userUpdates(c.req.param('id'), c.get('page'), c.get('requestId'));
       cacheHeader(c, result);
       return c.json(
-        success(result.data, {
+        success(result.data.items, {
           cached: result.cached,
           stale: result.stale,
           refreshFailed: result.refreshFailed,
           fetchedAt: result.fetchedAt,
+          pagination: paginationMeta(
+            c.get('page'),
+            TITLE_USERUPDATES_PAGE_SIZE,
+            result.data.items.length,
+            null,
+            result.data.hasNextPage,
+          ),
         }),
       );
     } catch (error) {

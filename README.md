@@ -127,8 +127,8 @@ Errors are `{ "error": { code, message, requestId } }`. Quote the `requestId` wh
 ```
 
 - `page` accepts **1–1000**. Anything else is `400 INVALID_PAGE` rather than being silently clamped to 1.
-- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 50 (search, top, clubs, global reviews), 100 (recommendations, episodes), 36 (club members), 24 (user search), 20 (per-title reviews).
-- `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` is derived from page fullness instead.
+- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 100 (recommendations, episodes), 75 (a title's user updates), 50 (search, top, clubs, global reviews), 40 (episode videos), 36 (club members), 30 (news, promos), 24 (user search), 20 (per-title reviews).
+- `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` comes from MyAnimeList's own link to the next page on the episode videos, news, promos and a title's user updates, and from page fullness elsewhere.
 - `limit` is accepted **as input** only on `/v1/users/{user}/animelist` and `/mangalist` (default 100, max 300), which paginate over D1 rather than over an upstream page.
 
 ### Search filters
@@ -172,9 +172,23 @@ Two codes, and the distinction is the point for anyone porting from Jikan:
 
 `UNKNOWN_PARAMETER` means the name exists nowhere — likely a typo. `UNSUPPORTED_PARAMETER` means it
 exists in Jikan v4 and this API does not honour it; the message says why. Jikan parameters in that
-second group: `limit` (outside the user lists), `sfw`, `max_score`, `producers`, `genres_exclude`,
-`unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`, `continuing` (outside
-the season routes).
+second group, on any route: `limit` (outside the user lists), `sfw`, `max_score`, `producers`,
+`genres_exclude`, `unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`,
+`continuing` (outside the season routes). And on the routes where Jikan has them:
+
+| Route | Refused |
+| --- | --- |
+| `/v1/top/anime` | `type`, `rating` |
+| `/v1/top/manga` | `type` |
+| `/v1/seasons/now`, `/v1/seasons/upcoming`, `/v1/seasons/:year/:season` | `filter`, `page` |
+| `/v1/schedules` | `page` |
+| `/v1/anime/:id/forum`, `/v1/manga/:id/forum` | `filter` |
+| `/v1/characters`, `/v1/people` | `order_by`, `sort`, `letter` |
+| `/v1/producers`, `/v1/magazines` | `page`, `order_by`, `sort`, `letter` |
+| `/v1/clubs` | `q`, `type`, `category`, `order_by`, `sort`, `letter` |
+| `/v1/users` | `gender`, `location`, `minAge`, `maxAge` |
+| `/v1/users/:username/animelist`, `/v1/users/:username/mangalist` | `status` |
+| `/v1/users/:username/friends`, `/v1/users/:username/clubs`, `/v1/users/:username/reviews`, `/v1/users/:username/recommendations` | `page` |
 
 ### Response headers
 
@@ -274,6 +288,7 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 ### Known limitations on served routes
 
 - `GET /anime/{id}/streaming` may return `[]` in production even when data exists: streaming availability is geo-dependent and MAL resolves Cloudflare's network to a different region.
+- `GET /users/{user}/friends` returns MyAnimeList's first page only, up to 100 friends. Its next pages could not be checked: MyAnimeList has blocked that page for this API since 2026-12-07.
 - `GET /random/*` draws only from locally cached entries rather than the full MAL database (no mass ID scanning, by policy). Empty local catalog → `404 NO_LOCAL_ENTRIES`.
 
 ## Self-hosting

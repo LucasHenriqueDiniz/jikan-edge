@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
 import type { Env } from '../../src/config/env';
-import { QUERY_CONTRACT, UNSUPPORTED_PARAMS } from '../../src/http/query-contract';
+import { QUERY_CONTRACT, UNSUPPORTED_ON_ROUTE, UNSUPPORTED_PARAMS } from '../../src/http/query-contract';
 import { stubDatabase } from '../helpers/stub-database';
 
 const env = { DB: stubDatabase('ok') } as Partial<Env>;
@@ -35,6 +36,39 @@ describe('query contract coverage', () => {
         .map((token) => `${name} -> ${token}`),
     );
     expect(deadEnds).toEqual([]);
+  });
+
+  it('refuses nothing on a route that is not served, or that takes the parameter', () => {
+    const wrong = Object.entries(UNSUPPORTED_ON_ROUTE).flatMap(([path, refused]) =>
+      Object.keys(refused)
+        .filter((name) => !QUERY_CONTRACT[path] || QUERY_CONTRACT[path].includes(name))
+        .map((name) => `${path} ${name}`),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('never recommends a parameter that is refused on the same route', () => {
+    const deadEnds = Object.entries(UNSUPPORTED_ON_ROUTE).flatMap(([path, refused]) =>
+      Object.entries(refused).flatMap(([name, message]) =>
+        [...message.matchAll(/"([^"]+)"/g)]
+          .map((quoted) => quoted[1])
+          .filter((token) => token !== name && (token in refused || token in UNSUPPORTED_PARAMS))
+          .map((token) => `${path} ${name} -> ${token}`),
+      ),
+    );
+    expect(deadEnds).toEqual([]);
+  });
+
+  // The README tells someone porting from Jikan which of its parameters are refused, and where.
+  it('is what the README lists', () => {
+    const section = readFileSync('README.md', 'utf8').split('### Unknown parameters are refused')[1].split('\n### ')[0];
+    const names = (text: string) => [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+    const listed: Record<string, string[]> = {};
+    for (const [, routes, refused] of section.matchAll(/^\| (`\/v1.*?) \| (.*?) \|$/gm))
+      for (const route of names(routes)) listed[route] = names(refused).sort();
+    const inCode = Object.entries(UNSUPPORTED_ON_ROUTE).map(([path, refused]) => [path, Object.keys(refused).sort()]);
+    expect(listed).toEqual(Object.fromEntries(inCode));
+    for (const name of Object.keys(UNSUPPORTED_PARAMS)) expect(section).toContain(`\`${name}\``);
   });
 });
 
@@ -85,6 +119,68 @@ describe('query guard', () => {
     const wrongMedium = await body(await call('/v1/top/manga?filter=upcoming'));
     expect(wrongMedium.error?.code).toBe('INVALID_FILTER');
     expect(wrongMedium.error?.message).toBe('"filter" must be one of: bypopularity, favorite.');
+  });
+
+  // Jikan's own names, from its OpenAPI file. They were reported as typos until 2026-12-22.
+  it.each([
+    ['/v1/top/anime?type=movie', 'type'],
+    ['/v1/top/anime?rating=g', 'rating'],
+    ['/v1/top/manga?type=novel', 'type'],
+    ['/v1/seasons/now?filter=tv', 'filter'],
+    ['/v1/seasons/2026/fall?page=2', 'page'],
+    ['/v1/seasons/upcoming?page=2', 'page'],
+    ['/v1/schedules?page=2', 'page'],
+    ['/v1/users/Xinil/animelist?status=completed', 'status'],
+    ['/v1/users/Xinil/mangalist?status=completed', 'status'],
+    ['/v1/characters?q=spike&order_by=favorites', 'order_by'],
+    ['/v1/people?q=seki&letter=S', 'letter'],
+    ['/v1/producers?page=2', 'page'],
+    ['/v1/magazines?sort=asc', 'sort'],
+    ['/v1/clubs?q=naruto', 'q'],
+    ['/v1/clubs?category=anime', 'category'],
+    ['/v1/users?q=xinil&gender=female', 'gender'],
+    ['/v1/users?q=xinil&location=x', 'location'],
+    ['/v1/users?q=xinil&minAge=18', 'minAge'],
+    ['/v1/users?q=xinil&maxAge=30', 'maxAge'],
+    ['/v1/anime/1/forum?filter=episode', 'filter'],
+    ['/v1/manga/1/forum?filter=episode', 'filter'],
+    ['/v1/users/Xinil/friends?page=2', 'page'],
+    ['/v1/users/Xinil/reviews?page=2', 'page'],
+    ['/v1/users/Xinil/recommendations?page=2', 'page'],
+    ['/v1/users/Xinil/clubs?page=2', 'page'],
+  ])('says %s is unsupported, with a reason', async (path, name) => {
+    const response = await call(path);
+    expect(response.status).toBe(400);
+    const { error } = await body(response);
+    expect(error?.code).toBe('UNSUPPORTED_PARAMETER');
+    expect(error?.message).toMatch(new RegExp(`^"${name}" is not supported on this route\\. Not \\w+`));
+  });
+
+  it('still calls the same name a typo on a route where Jikan has no such parameter', async () => {
+    expect((await body(await call('/v1/anime/1?type=movie'))).error?.code).toBe('UNKNOWN_PARAMETER');
+  });
+
+  // `constructor` was found in the table of reasons, and the message carried a function's source.
+  it.each(['constructor', '__proto__', 'toString'])('calls %s a typo, on any route', async (name) => {
+    for (const path of ['/v1/anime?q=naruto&', '/v1/clubs?', '/health?']) {
+      const { error } = await body(await call(`${path}${name}=1`));
+      expect(error?.code).toBe('UNKNOWN_PARAMETER');
+      expect(error?.message).toContain(`"${name}" is not a parameter of this route`);
+    }
+  });
+
+  it('answers 400 to the invalid values that used to drop the filter', async () => {
+    for (const query of [
+      'q=naruto&start_date=2020-02-30',
+      'q=naruto&type=constructor',
+      'q=naruto&rating=constructor',
+      'genres=1abc',
+      'genres=1.5',
+    ]) {
+      const response = await call(`/v1/anime?${query}`);
+      expect(response.status).toBe(400);
+      expect((await body(response)).error?.code).toBe('INVALID_FILTER');
+    }
   });
 
   it('guards routes that take nothing at all', async () => {

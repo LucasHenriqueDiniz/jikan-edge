@@ -9,7 +9,7 @@
 import { extendZodWithOpenApi, OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
 import app from '../../src/app';
-import { QUERY_CONTRACT, UNSUPPORTED_PARAMS } from '../../src/http/query-contract';
+import { QUERY_CONTRACT, UNSUPPORTED_ON_ROUTE, UNSUPPORTED_PARAMS } from '../../src/http/query-contract';
 import { HEALTH_DATA, ROUTE_DATA } from './route-schemas';
 
 extendZodWithOpenApi(z);
@@ -69,6 +69,7 @@ export function buildDocument() {
     const data = path === '/health' ? HEALTH_DATA : ROUTE_DATA[path];
     if (!data) throw new Error(`no response schema for ${path} in tests/openapi/route-schemas.ts`);
     const query = QUERY_CONTRACT[path] ?? [];
+    const unsupportedHere = UNSUPPORTED_ON_ROUTE[path];
     const pathParams = [...path.matchAll(/:([A-Za-z]+)/g)].map((match) => match[1]);
     registry.registerPath({
       method: 'get',
@@ -76,6 +77,7 @@ export function buildDocument() {
       operationId: operationId(path),
       summary: `GET ${openApiPath(path)}`,
       tags: [tagOf(path)],
+      ...(unsupportedHere ? { 'x-unsupported-parameters': unsupportedHere } : {}),
       request: {
         params:
           pathParams.length > 0
@@ -121,7 +123,8 @@ export function buildDocument() {
     // have to guess.
     security: [],
     // Not real parameters — refused everywhere they are not declared — but worth publishing with the
-    // reason, which is what someone porting from Jikan needs.
+    // reason, which is what someone porting from Jikan needs. The ones refused on some routes only are on
+    // each of those operations, under the same key.
     'x-unsupported-parameters': UNSUPPORTED_PARAMS,
   } as Parameters<OpenApiGeneratorV31['generateDocument']>[0]);
 }

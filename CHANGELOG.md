@@ -12,6 +12,12 @@ Published version: to be confirmed.
 
 ### Changed
 
+- **Jikan v4 parameters this API does not take are reported as such, with the reason.** On 20 routes,
+  14 names that Jikan has there answered `UNKNOWN_PARAMETER`, as if they were typos: `type` and
+  `rating` on `/v1/top/anime`, `filter` and `page` on the seasons, `status` on the user lists, and
+  others. They now answer `UNSUPPORTED_PARAMETER`, still a `400`, and the README lists them by route.
+  *Before:* `GET /v1/top/anime?type=movie` → `UNKNOWN_PARAMETER`. *After:*
+  `UNSUPPORTED_PARAMETER`, with a pointer to `/v1/anime`, which takes `type`.
 - **The rate limit counts an IPv6 client by its /64 network.** The limits are the same, 30 requests
   per 10 seconds and 60 per minute. Requests from one /64, the network a single connection is given,
   now share them, the way requests from one IPv4 address do. Servers that share a /64, as some
@@ -39,6 +45,12 @@ Published version: to be confirmed.
 
 ### Fixed
 
+- **An invalid search filter is a `400`, not an unfiltered `200`.** In `/v1/anime` and `/v1/manga`, a
+  date that does not exist made MyAnimeList drop the filter and answer everything. `genres=1abc` and
+  `genres=1.5` were read as genre 1, `magazines` had the same fault, and `type`, `status`, `rating`
+  and `order_by` accepted the word `constructor`. All of them now answer `400 INVALID_FILTER`.
+  *Before:* `GET /v1/anime?q=naruto&start_date=2020-02-30` → 34 results, from 2002 on. *After:*
+  `400`, `"start_date" is not a real date.`
 - **Pictures routes answer an empty list when there are no pictures.** An anime, manga, character or
   person with none added on MyAnimeList answered `502 UPSTREAM_SUSPICIOUS` on every request. It now
   answers `200` with `data: []`, and is cached like any other list.
@@ -97,6 +109,14 @@ Published version: to be confirmed.
 
 ### Added
 
+- **Six lists that stopped at MyAnimeList's first page take `page`.** They are
+  `/v1/anime/{id}/videos/episodes`, `/v1/anime/{id}/news`, `/v1/manga/{id}/news`, `/v1/watch/promos`,
+  `/v1/anime/{id}/userupdates` and `/v1/manga/{id}/userupdates`. They had no way to ask for the rest
+  and no sign that there was more. They now carry `meta.pagination`, where `hasNextPage` is what
+  MyAnimeList's own page says, and a page past the end is `200` with `data: []`. Without `page`,
+  `data` is the first page, as before. `/v1/users/{user}/friends` still returns the first 100 friends
+  only, and the docs now say so.
+  *Before:* `GET /v1/anime/21/videos/episodes?page=2` → `400`. *After:* episodes 1027 to 1066.
 - **`filler` and `recap` on a single episode.** `/v1/anime/{id}/episodes/{episode}` has the two
   booleans the episode list already had, with the same meaning. *Before:* neither field.
   *After:* `GET /v1/anime/20/episodes/26` → `filler: false`, `recap: true`.

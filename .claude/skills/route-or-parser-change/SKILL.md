@@ -29,7 +29,7 @@ that nobody had checked. Start from the bytes of the real page, not from the par
 | A shape change the stale fallback could still serve | a migration that patches or deletes those rows (`docs/agent-guide/cache.md`) |
 | A new field on a user profile | a column and a migration: `users` has one column per field, the other tables store JSON |
 | A new route | URL in `src/source/mal-urls.ts`, marker in `src/source/page-markers.ts`, parser, domain type, service through `withCache` with its own parser version, route module in `src/http/routes/`, `QUERY_CONTRACT` in `src/http/query-contract.ts`, `tests/openapi/route-schemas.ts`, `docs/routes.md`, `README.md`, the route grid in `site/index.html`, `site/llms.txt` |
-| A query parameter | `QUERY_CONTRACT`, only once it is implemented. One that Jikan has and this API refuses goes in `UNSUPPORTED_PARAMS` with the reason. |
+| A query parameter | `QUERY_CONTRACT`, only once it is implemented. One that Jikan has and this API refuses goes in `UNSUPPORTED_PARAMS` (any route) or `UNSUPPORTED_ON_ROUTE` (the routes where Jikan has it) with the reason, and in the README's list. |
 | A response schema or parameter | `site/openapi.json`, with `pnpm vitest run tests/openapi -u` |
 
 A marker has to be on the empty shape of the page too; an empty list is the parser's decision, made on

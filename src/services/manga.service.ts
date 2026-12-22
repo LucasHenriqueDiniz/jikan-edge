@@ -9,6 +9,7 @@ import { CHARACTERS_STAFF_PARSER_VERSION, type CharacterRole } from '../domain/c
 import { STATISTICS_PARSER_VERSION, type EntryStatistics } from '../domain/statistics';
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
 import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
+import type { ListPage } from '../domain/pagination';
 import { FORUM_PARSER_VERSION, type ForumThread } from '../domain/forum';
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
 import { TITLE_RECOMMENDATIONS_PARSER_VERSION, type TitleRecommendation } from '../domain/title-recommendation';
@@ -23,6 +24,7 @@ import { parseTitleUserUpdates } from '../parsers/title-userupdates.parser';
 import { parseStatistics } from '../parsers/statistics.parser';
 import { parsePictures } from '../parsers/pictures.parser';
 import { parseNews } from '../parsers/news.parser';
+import { listPage } from '../parsers/next-page';
 import { parseForum } from '../parsers/forum.parser';
 import { parseMoreInfo } from '../parsers/more-info.parser';
 import { parseTitleRecommendations } from '../parsers/title-recommendations.parser';
@@ -41,6 +43,7 @@ import {
   statisticsUrl,
   titleRecommendationsUrl,
   titleReviewsUrl,
+  titleUserUpdatesUrl,
   topMangaUrl,
 } from '../source/mal-urls';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
@@ -234,6 +237,7 @@ export class MangaService {
     parserVersion: string,
     parse: (html: string) => T,
     requestId: string,
+    whenMissing?: () => Promise<T>,
   ): Promise<ServiceResponse<T>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:manga:${malId}:${resource}`;
@@ -245,8 +249,10 @@ export class MangaService {
       () => this.catalog.get<T>(cacheKey),
       async () => {
         const source = await this.source.getHtml(url, requiredMarkers);
-        if (source.kind !== 'success') throw sourceError(source);
-        const value = parse(source.value);
+        let value: T;
+        if (source.kind === 'success') value = parse(source.value);
+        else if (source.kind === 'not_found' && whenMissing) value = await whenMissing();
+        else throw sourceError(source);
         const fetchedAt = new Date().toISOString();
         await this.catalog.put(cacheKey, value, fetchedAt, parserVersion);
         return value;
@@ -268,17 +274,29 @@ export class MangaService {
     );
   }
 
-  userUpdates(rawId: string, requestId: string): Promise<ServiceResponse<TitleUserUpdate[]>> {
+  userUpdates(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<TitleUserUpdate>>> {
     const malId = this.validateMalId(rawId);
     return this.perMangaResource(
       rawId,
-      'userupdates',
-      statisticsUrl('manga', malId),
+      `userupdates:page:${page}`,
+      titleUserUpdatesUrl('manga', malId, page),
       ['Summary Stats'],
       TITLE_USERUPDATES_PARSER_VERSION,
-      parseTitleUserUpdates,
+      (html) => listPage(html, 'userUpdates', page, parseTitleUserUpdates(html)),
       requestId,
+      page > 1 ? async () => ({ items: await this.emptyIfTitleExists(malId), hasNextPage: false }) : undefined,
     );
+  }
+
+  /**
+   * Past the last row of the user updates MAL answers 404 (measured 2026-12-22), and an id with no title
+   * is a 404 too. The title's own page tells them apart, as for the anime episodes.
+   */
+  private async emptyIfTitleExists(malId: number): Promise<never[]> {
+    if (await this.manga.get(malId)) return [];
+    const title = await this.source.getHtml(mangaDetailUrl(malId), DETAIL_PAGE_MARKERS);
+    if (title.kind !== 'success') throw sourceError(title);
+    return [];
   }
 
   pictures(rawId: string, requestId: string): Promise<ServiceResponse<Picture[]>> {
@@ -294,15 +312,15 @@ export class MangaService {
     );
   }
 
-  news(rawId: string, requestId: string): Promise<ServiceResponse<NewsItem[]>> {
+  news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
     const malId = this.validateMalId(rawId);
     return this.perMangaResource(
       rawId,
-      'news',
-      newsUrl('manga', malId),
+      `news:page:${page}`,
+      newsUrl('manga', malId, page),
       NEWS_PAGE_MARKERS,
       NEWS_PARSER_VERSION,
-      parseNews,
+      (html) => listPage(html, 'news', page, parseNews(html)),
       requestId,
     );
   }

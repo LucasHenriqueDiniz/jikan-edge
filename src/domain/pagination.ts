@@ -8,6 +8,12 @@ interface Pagination {
   hasNextPage: boolean;
 }
 
+/** One page of a list, as cached: its items, and whether MyAnimeList links a page after it. */
+export interface ListPage<T> {
+  items: T[];
+  hasNextPage: boolean;
+}
+
 // A page number past this is never a real request: MAL's own listings run out long before, and each
 // distinct page fetched writes a cache row and costs an upstream request. Before this cap,
 // `?page=500000` reached MyAnimeList for real — measured at 1.5s to 8.6s per call.
@@ -39,14 +45,22 @@ export function parseLimitParam(raw: string | undefined): number {
 // Everything else is served one MyAnimeList page at a time, and MAL prints no total anywhere, so
 // inventing one from `lastVisiblePage * perPage` would be a fabricated number in the `meta` of an
 // API that just removed a field for being misleading.
-export function paginationMeta(page: number, perPage: number, count: number, total: number | null = null): Pagination {
+//
+// `hasNextPage` is derived from fullness unless the caller knows better: a page that came back with
+// MAL's own page size almost certainly has another behind it. Cheap, and never costs the extra
+// upstream request that checking would. A list whose page links the next one passes what it read.
+export function paginationMeta(
+  page: number,
+  perPage: number,
+  count: number,
+  total: number | null = null,
+  hasNextPage: boolean = total === null ? count >= perPage : page * perPage < total,
+): Pagination {
   return {
     page,
     limit: perPage,
     count,
     total,
-    // Derived from fullness: a page that came back with MAL's own page size almost certainly has
-    // another behind it. Cheap, and never costs the extra upstream request that checking would.
-    hasNextPage: total === null ? count >= perPage : page * perPage < total,
+    hasNextPage,
   };
 }

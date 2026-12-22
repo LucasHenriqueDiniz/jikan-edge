@@ -446,9 +446,10 @@ describe('a title MAL has nothing listed for', () => {
   // old marker came from the rows, so every title without news answered 502, uncached, every poll.
   it('answers empty news, on anime, manga and people', async () => {
     const { source, calls } = serving(page(fixture('news/anime-no-news-real.html')));
-    expect((await new AnimeService(store(), source, config).news('124', 'r')).data).toEqual([]);
+    const empty = { items: [], hasNextPage: false };
+    expect((await new AnimeService(store(), source, config).news('124', 1, 'r')).data).toEqual(empty);
     expect(calls[0].markers).toEqual(['<h2 class="mb8">News</h2>']);
-    expect((await manga(page(fixture('news/manga-no-news-real.html'))).news('120000', 'r')).data).toEqual([]);
+    expect((await manga(page(fixture('news/manga-no-news-real.html'))).news('120000', 1, 'r')).data).toEqual(empty);
     const person = serving(page(fixture('news/person-no-news-real.html')));
     expect((await new PersonService(store(), person.source, config).news('60000', 'r')).data).toEqual([]);
   });
@@ -456,7 +457,7 @@ describe('a title MAL has nothing listed for', () => {
   // The title's detail page is what MAL serves for a sub-path it does not know; it has a "Recent
   // News" block, but not the news page's heading, so it is never read as a title without news.
   it('does not read the detail page as a news page', async () => {
-    await expect(anime(fixture('anime/detail-real.html')).news('1', 'r')).rejects.toMatchObject({
+    await expect(anime(fixture('anime/detail-real.html')).news('1', 1, 'r')).rejects.toMatchObject({
       code: 'UPSTREAM_SUSPICIOUS',
       status: 502,
     });

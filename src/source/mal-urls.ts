@@ -13,6 +13,11 @@ export const RECOMMENDATIONS_PAGE_SIZE = 100;
 export const REVIEWS_PAGE_SIZE = 50;
 export const TITLE_REVIEWS_PAGE_SIZE = 20;
 export const EPISODES_PAGE_SIZE = 100;
+// Measured 2026-12-22 on One Piece, Berserk and the promo index.
+export const EPISODE_VIDEOS_PAGE_SIZE = 40;
+export const NEWS_PAGE_SIZE = 30;
+export const WATCH_PROMOS_PAGE_SIZE = 30;
+export const TITLE_USERUPDATES_PAGE_SIZE = 75;
 
 export function profileUrl(username: string): string {
   return `${BASE}/profile/${encodeURIComponent(username)}`;
@@ -159,8 +164,12 @@ export function watchEpisodesUrl(popular: boolean): string {
   return `${BASE}/watch/episode${popular ? '/popular' : ''}`;
 }
 
-export function watchPromosUrl(popular: boolean): string {
-  return `${BASE}/watch/promotion${popular ? '/popular' : ''}`;
+export function watchPromosUrl(page = 1): string {
+  return `${BASE}/watch/promotion${page > 1 ? `?p=${page}` : ''}`;
+}
+
+export function popularPromosUrl(): string {
+  return `${BASE}/watch/promotion/popular`;
 }
 
 export function recommendationsUrl(type: 'anime' | 'manga', page = 1): string {
@@ -194,12 +203,19 @@ export function statisticsUrl(type: 'anime' | 'manga', malId: number): string {
   return `${BASE}/${type}/${malId}/x/stats`;
 }
 
+// The member updates sit at the bottom of the statistics page, which pages them by row (`show=75` is
+// page 2). Past the last row MAL answers 404.
+export function titleUserUpdatesUrl(type: 'anime' | 'manga', malId: number, page: number): string {
+  const show = (page - 1) * TITLE_USERUPDATES_PAGE_SIZE;
+  return `${statisticsUrl(type, malId)}${show > 0 ? `?show=${show}` : ''}`;
+}
+
 export function picturesUrl(type: 'anime' | 'manga' | 'character' | 'people', malId: number): string {
   return `${BASE}/${type}/${malId}/x/pics`;
 }
 
-export function newsUrl(type: 'anime' | 'manga' | 'people', malId: number): string {
-  return `${BASE}/${type}/${malId}/x/news`;
+export function newsUrl(type: 'anime' | 'manga' | 'people', malId: number, page = 1): string {
+  return `${BASE}/${type}/${malId}/x/news${page > 1 ? `?p=${page}` : ''}`;
 }
 
 export function forumUrl(type: 'anime' | 'manga', malId: number): string {
@@ -279,8 +295,8 @@ export function seasonArchiveUrl(): string {
   return `${BASE}/anime/season/archive`;
 }
 
-export function videosUrl(malId: number): string {
-  return `${BASE}/anime/${malId}/x/video`;
+export function videosUrl(malId: number, page = 1): string {
+  return `${BASE}/anime/${malId}/x/video${page > 1 ? `?p=${page}` : ''}`;
 }
 
 export function episodeDetailUrl(malId: number, episode: number): string {
