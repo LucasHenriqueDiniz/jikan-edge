@@ -612,7 +612,7 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **The message says what a caller can do about it (2026-12-22).** For a page under `/profile/` (`metadata.finalUrl`, so a user search redirected to a profile counts too), `sourceError` now says since when MyAnimeList blocks these pages, that its official API does not offer the data for other users, and that a retry does not help while the block lasts (`profileBlocked`; the favorites route names favorites). `statistics` has its own message, because the lists are a second source. `CHALLENGED` stays for every other challenged page, such as the list pages. Code and status do not change.
 
-**A stale copy says why (2026-12-22).** When the refresh failed on a challenge, the response carries `X-Stale-Reason: source-blocked`. It is a header, like `X-Statistics-Source`, so `meta` keeps its shape. It is not sent when the copy is stale for any other reason, or while another request is refreshing.
+**A stale copy says why (2026-12-22).** When the refresh failed on a challenged profile or list page, the response carries `X-Stale-Reason: source-blocked`. It is a header, like `X-Statistics-Source`, so `meta` keeps its shape. It is not sent when the copy is stale for any other reason, or while another request is refreshing.
 
 **What the official API has beyond its documentation, measured without a client id (2026-12-22).** Without one, a route that exists answers `403` and a route that does not answers `404`:
 

@@ -100,7 +100,7 @@ The full route table with source pages, cache TTLs and per-route notes lives in 
 | --- | --- |
 | `/animelist`, `/mangalist` | Updating, from MyAnimeList's official API |
 | `/statistics` | Updating, counted from those two lists. The rewatch, day and volume counters are `null` |
-| `/favorites`, the profile itself, `/full`, `/about`, `/userupdates`, `/friends`, `/clubs`, `/reviews`, `/recommendations` | Not updating. A user already cached gets the last copy, with `meta.stale: true` and `X-Stale-Reason: source-blocked`; any other user gets `502 UPSTREAM_SUSPICIOUS`, and retrying does not help |
+| `/favorites`, the profile itself, `/full`, `/about`, `/userupdates`, `/friends`, `/clubs`, `/reviews`, `/recommendations` | Not updating. A route already cached for that user answers with the last copy, `meta.stale: true`; any other answers `502 UPSTREAM_SUSPICIOUS`, and retrying does not help. `/full` needs the profile, favorites and updates all cached |
 
 The user search (`/v1/users?q=`) still updates, except when the search leads to a single user: MyAnimeList then redirects to the blocked profile page. Everything outside `/v1/users` is unaffected. Measurements are in [`docs/routes.md`](docs/routes.md#myanimelist-challenges-profile-and-list-pages-fetched-from-cloudflare-2026-12-07).
 
@@ -182,7 +182,7 @@ the season routes).
 | --- | --- |
 | `X-Cache-Status` | `hit`, `miss`, `stale`, `local` (random routes, drawn from D1), `rate_limited`, `error` (any error response), `unknown` |
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
-| `X-Stale-Reason` | `source-blocked` on a stale copy that could not be refreshed because MyAnimeList blocks its page — see [what still updates](#user-data-what-still-updates). Absent otherwise |
+| `X-Stale-Reason` | `source-blocked` with `meta.refreshFailed: true`, when the refresh failed because MyAnimeList blocks the page — see [what still updates](#user-data-what-still-updates). Absent otherwise |
 | `X-Statistics-Source` | `lists` on `/v1/users/:username/statistics` when the profile page could not refresh and the statistics were counted from the anime and manga lists instead. `rewatched`, `reread`, `daysWatched`, `daysRead` and `volumesRead` are `null` in that answer. Absent when they come from the profile |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
 | `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |

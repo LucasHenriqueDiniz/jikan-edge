@@ -748,6 +748,13 @@ describe('sourceError', () => {
       code: 'UPSTREAM_SUSPICIOUS',
       status: 502,
       message: CHALLENGED,
+      sourceBlocked: true,
+    });
+    // Catalog pages are not under the block: a challenge there passes, and a retry is worth it.
+    const anime = { ...metadata, url: 'https://myanimelist.net/anime/1' };
+    expect(sourceError({ kind: 'suspicious', reason: 'challenge_or_login', metadata: anime })).toMatchObject({
+      message: CHALLENGED,
+      sourceBlocked: false,
     });
   });
 

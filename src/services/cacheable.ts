@@ -21,7 +21,7 @@ export interface ServiceResponse<T> {
   refreshFailed: boolean;
   fetchedAt: string;
   ttlSeconds?: number;
-  /** The refresh failed because MyAnimeList answered with a bot challenge. Only with `refreshFailed`. */
+  /** The refresh failed because MyAnimeList blocks the page (`sourceError`). Only with `refreshFailed`. */
   sourceBlocked?: boolean;
 }
 
@@ -71,8 +71,11 @@ export function sourceError(
   // Where the fetch landed, not what was asked for: a user search that matches one user is redirected
   // to that profile.
   const { finalUrl, url } = result.metadata;
-  const isProfile = new URL(finalUrl ?? url).pathname.startsWith('/profile/');
-  return new ServiceError(code, status, isProfile ? profileBlocked(data) : CHALLENGED, { sourceBlocked: true });
+  const { pathname } = new URL(finalUrl ?? url);
+  return new ServiceError(code, status, pathname.startsWith('/profile/') ? profileBlocked(data) : CHALLENGED, {
+    // The pages under the lasting block. A challenge on any other page is a passing one, worth retrying.
+    sourceBlocked: /^\/(?:profile|animelist|mangalist)\//.test(pathname),
+  });
 }
 
 /**

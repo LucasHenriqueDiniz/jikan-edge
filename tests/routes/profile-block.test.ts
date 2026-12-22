@@ -68,7 +68,7 @@ describe('a user whose profile page is blocked and not cached', () => {
     const { response, body } = await get('/v1/users/tester/statistics', nothingCached());
 
     expect(response.status).toBe(502);
-    expect(body.error?.message).toContain('could not be counted from');
+    expect(body.error?.message).toContain('this deployment has no MyAnimeList client id');
     expect(body.error?.message).not.toContain('Retrying');
   });
 });

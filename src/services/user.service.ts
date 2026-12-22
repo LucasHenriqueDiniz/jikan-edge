@@ -84,8 +84,12 @@ export const PRIVATE_LIST_STATISTICS =
  * The message when the profile page is blocked and the lists did not answer either. Unlike the rest of
  * the profile, statistics have that second source, so it does not say a retry is wasted.
  */
-export const STATISTICS_BLOCKED =
-  "MyAnimeList has blocked profile pages for this server since 2026-12-07, no copy of these statistics is cached, and they could not be counted from the user's anime and manga lists.";
+export const statisticsBlocked = (hasOfficialLists: boolean): string =>
+  `MyAnimeList has blocked profile pages for this server since 2026-12-07, no copy of these statistics is cached, and ${
+    hasOfficialLists
+      ? "they could not be counted from the user's anime and manga lists."
+      : 'this deployment has no MyAnimeList client id to count them from the lists.'
+  }`;
 
 export class UserService {
   private readonly deps: CacheDeps;
@@ -177,7 +181,9 @@ export class UserService {
       const derived = await this.statisticsFromLists(username, key, requestId, true);
       if (derived) return derived;
       if (error instanceof ServiceError && error.sourceBlocked)
-        throw new ServiceError(error.code, error.status, STATISTICS_BLOCKED, { sourceBlocked: true });
+        throw new ServiceError(error.code, error.status, statisticsBlocked(Boolean(this.officialLists)), {
+          sourceBlocked: true,
+        });
       throw error;
     }
     if (profileResult.stale) {

@@ -17,7 +17,7 @@ export type ServiceErrorStatus = 400 | 403 | 404 | 429 | 501 | 502 | 503 | 504 |
 export class ServiceError extends Error {
   /** Seconds the caller should wait before trying again, sent as `Retry-After` when present. */
   public readonly retryAfterSeconds?: number;
-  /** The source answered with a bot challenge, so nothing changes until it stops doing that. */
+  /** The source blocks this kind of page, so nothing changes until it stops doing that. */
   public readonly sourceBlocked: boolean;
 
   constructor(
