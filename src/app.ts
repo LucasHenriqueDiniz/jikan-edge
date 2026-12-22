@@ -19,6 +19,7 @@ import { probeDatabase, SETUP_HINT } from './http/diagnostics';
 import { etagFor, matchesEtag, NO_STORE } from './http/caching';
 import { errorResponse } from './http/errors';
 import { notFoundMessage } from './http/not-found';
+import { rateLimitKey } from './http/rate-limit-key';
 import { ServiceError } from './domain/errors';
 import { type CacheStatus, logMetric } from './observability/metrics';
 import { D1CatalogStore } from './adapters/d1-catalog-store';
@@ -61,8 +62,9 @@ app.use('*', async (c, next) => {
   if (c.req.method === 'OPTIONS') return c.body(null, 204);
   // Rate limits are keyed by client IP GLOBALLY (not per route) — a per-route key would let a
   // single IP multiply its budget by the number of routes. Two windows, mirroring Jikan's own
-  // published policy: a short burst window plus a per-minute ceiling.
-  const client = c.req.header('CF-Connecting-IP') ?? 'unknown';
+  // published policy: a short burst window plus a per-minute ceiling. `rateLimitKey` says what
+  // counts as one client.
+  const client = rateLimitKey(c.req.header('CF-Connecting-IP'));
   const burst = c.env?.API_BURST_LIMIT ? await c.env.API_BURST_LIMIT.limit({ key: client }) : { success: true };
   const sustained =
     burst.success && c.env?.API_RATE_LIMIT
