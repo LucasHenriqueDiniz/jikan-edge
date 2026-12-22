@@ -45,6 +45,11 @@ Published version: to be confirmed.
   They are now `"Light Novel"` and `"TV Special"`, the words the detail routes use.
   *Before:* `GET /v1/top/anime` → 60022 (*One Piece Fan Letter*) with `type: "TV"`.
   *After:* `type: "TV Special"`.
+- **The magazine list has the magazines with parentheses in their names.** `/v1/magazines` left out 41
+  of the 1,503 in MyAnimeList's directory, *Shounen Jump (Weekly)* and *Shounen Magazine (Weekly)*
+  among them, so their ids could not be found for the `magazines` filter of the manga search.
+  *Before:* `GET /v1/magazines?q=shounen%20jump` → 4 magazines, without *Shounen Jump (Weekly)*.
+  *After:* 6, with it (id 83) and *Shounen Jump (Monthly)* (id 129).
 
 ## 2026-12-21
 

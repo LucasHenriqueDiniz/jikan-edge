@@ -27,6 +27,13 @@ describe('producers list parser', () => {
     });
   });
 
+  // No producer has parentheses in its name today; 41 magazines do, in the same markup.
+  it('reads a name with parentheses, and a count with a thousands separator', () => {
+    const link = '<a href="/anime/producer/9001/Example_Studio" class="genre-name-link">Example (Studio) (1,234)</a>';
+    const producers = parseProducersList(buildDirectory(400) + link);
+    expect(producers.at(-1)).toMatchObject({ malId: 9001, name: 'Example (Studio)', count: 1_234 });
+  });
+
   it('rejects an implausibly short directory', () => {
     expect(() => parseProducersList(buildDirectory(10))).toThrow('invalid_producer_list');
   });

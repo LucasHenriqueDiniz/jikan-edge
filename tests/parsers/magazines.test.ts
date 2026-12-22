@@ -28,3 +28,28 @@ describe('magazines parser', () => {
     expect(() => parseMagazines(html)).toThrow('invalid_magazine_list');
   });
 });
+
+// Three neighbouring links of MAL's magazine directory, fetched on 2026-12-22. Two of the names have
+// parentheses of their own, before the ones that hold the number of titles.
+describe('a magazine with parentheses in its name', () => {
+  const real = readFileSync('tests/fixtures/magazines/parentheses-real.html', 'utf8');
+  const byId = new Map(parseMagazines(real + buildLargeFixture(600)).map((magazine) => [magazine.malId, magazine]));
+
+  it('is listed, with the count from the last parentheses', () => {
+    expect(byId.get(83)).toMatchObject({ name: 'Shounen Jump (Weekly)', count: 830 });
+    expect(byId.get(129)).toMatchObject({ name: 'Shounen Jump (Monthly)', count: 67 });
+    expect(byId.get(548)).toMatchObject({ name: 'Shounen Jump NEXT!', count: 34 });
+  });
+
+  it('gets a valid url', () => {
+    const url = byId.get(83)?.url ?? '';
+    expect(url).toBe('https://myanimelist.net/manga/magazine/83/Shounen_Jump_(Weekly)');
+    expect(new URL(url).href).toBe(url);
+  });
+
+  // MAL prints `(1988)` on this page today and `1,558` on the club list.
+  it('reads a count with a thousands separator', () => {
+    const magazines = parseMagazines(real.replace('(830)', '(1,830)') + buildLargeFixture(600));
+    expect(magazines.find((magazine) => magazine.malId === 83)?.count).toBe(1_830);
+  });
+});

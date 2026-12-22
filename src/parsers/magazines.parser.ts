@@ -14,7 +14,8 @@ export const magazineSchema = z.object({
 // an implausibly short result rather than silently cache an incomplete directory.
 const MIN_EXPECTED_MAGAZINES = 500;
 
-const MAGAZINE_PATTERN = /<a href="\/manga\/magazine\/(\d+)\/[^"]*" class="genre-name-link">([^(<]+)\((\d+)\)<\/a>/gi;
+// The count is the last pair of parentheses: a name can have its own, as in `Shounen Jump (Weekly) (830)`.
+const MAGAZINE_PATTERN = /<a href="\/manga\/magazine\/(\d+)\/[^"]*" class="genre-name-link">([^<]+)\(([\d,]+)\)<\/a>/gi;
 
 export function parseMagazines(html: string): Magazine[] {
   const magazines = new Map<number, Magazine>();
