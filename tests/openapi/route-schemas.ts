@@ -190,7 +190,7 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
   '/v1/manga/:id/forum': list(forum.threadSchema),
   '/v1/manga/:id/recommendations': list(titleRecs.entrySchema),
   '/v1/manga/:id/reviews': list(titleReviews.entrySchema),
-  '/v1/manga/:id/userupdates': list(titleUpdates.schema),
+  '/v1/manga/:id/userupdates': list(titleUpdates.mangaSchema),
   '/v1/manga/:id/moreinfo': moreInfo,
 
   '/v1/characters': list(charSearch.entrySchema),

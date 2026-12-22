@@ -9479,6 +9479,30 @@
                           "date": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "volumesRead": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "volumesTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "chaptersRead": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "chaptersTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -9488,7 +9512,11 @@
                           "status",
                           "progress",
                           "total",
-                          "date"
+                          "date",
+                          "volumesRead",
+                          "volumesTotal",
+                          "chaptersRead",
+                          "chaptersTotal"
                         ]
                       }
                     },

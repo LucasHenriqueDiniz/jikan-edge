@@ -4,7 +4,7 @@ import { parseProducersList } from '../../src/parsers/producers-list.parser';
 import { parseSeasonArchive } from '../../src/parsers/season-archive.parser';
 import { parseTitleVideos } from '../../src/parsers/videos.parser';
 import { parseEpisodeDetail } from '../../src/parsers/episode-detail.parser';
-import { parseTitleUserUpdates } from '../../src/parsers/title-userupdates.parser';
+import { parseAnimeUserUpdates } from '../../src/parsers/title-userupdates.parser';
 import { parseClubRelations } from '../../src/parsers/club-relations.parser';
 
 describe('producers list parser', () => {
@@ -148,7 +148,7 @@ describe('title userupdates parser', () => {
   </table></body></html>`;
 
   it('extracts member update rows from the stats page', () => {
-    const updates = parseTitleUserUpdates(html);
+    const updates = parseAnimeUserUpdates(html);
     expect(updates).toHaveLength(2);
     expect(updates[0]).toEqual({
       username: 'Lifalya',
