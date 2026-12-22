@@ -32,6 +32,23 @@ describe('response validator', () => {
     });
   });
 
+  it('reads the block phrases in the title only, and not in a title MyAnimeList wrote', () => {
+    const page = (title: string, body = '') =>
+      `<html><head><title>\n${title}\n</title></head><body>${body}${' '.repeat(600)}</body></html>`;
+    const kind = (body: string) => classifyHtml(body, metadata).kind;
+    expect(kind(page('Access denied | myanimelist.net used Cloudflare to restrict access'))).toBe('suspicious');
+    expect(kind(page('Just a moment...'))).toBe('suspicious');
+    expect(kind(page('Search Manga - MyAnimeList.net', 'value="just a moment" Access Denied'))).toBe('success');
+    expect(kind(page('Just a Moment | Manga - MyAnimeList.net'))).toBe('success');
+  });
+
+  it('keeps a restricted-club notice to club pages', () => {
+    const body = `<div class="badresult">No access</div>${'<p>page</p>'.repeat(60)}`;
+    const club = { ...metadata, url: 'https://myanimelist.net/clubs.php?id=1&action=view&t=members' };
+    expect(classifyHtml(body, club)).toMatchObject({ kind: 'private', reason: 'restricted_club' });
+    expect(classifyHtml(body, metadata).kind).toBe('success');
+  });
+
   it('classifies missing profiles', () =>
     expect(classifyHtml('', { ...metadata, status: 404 }).kind).toBe('not_found'));
 

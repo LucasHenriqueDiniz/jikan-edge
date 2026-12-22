@@ -58,6 +58,8 @@ export function sourceError(result: Exclude<SourceResult<string>, { kind: 'succe
     suspicious: ['UPSTREAM_SUSPICIOUS', 502],
     upstream_error: ['UPSTREAM_UNAVAILABLE', 503],
   };
+  if (result.reason === 'restricted_club')
+    return new ServiceError('PRIVATE_CLUB', 403, 'This club restricts public access on MyAnimeList.');
   const [code, status] = mapping[result.kind];
   return new ServiceError(
     code,
@@ -227,11 +229,11 @@ function withinRevalidateWindow(expiresAt: string, ttl: number, now = Date.now()
 // resource whose refresh keeps failing.
 const FAILED_REFRESH_RECORD_SLACK_MS = 24 * 3_600_000;
 
-// MyAnimeList answering that the page is gone (account deleted or renamed) or hidden (profile made
-// private) is not an outage, and restarting the cron's clock for it would keep serving the old copy
+// MyAnimeList answering that the page is gone (account deleted or renamed) or hidden (profile or club
+// made private) is not an outage, and restarting the cron's clock for it would keep serving the old copy
 // for as long as anyone asks — against what /privacy promises for a profile its owner hid. The copy
 // is still served stale as before; it just goes on the schedule its last good fetch set.
-const GONE_OR_HIDDEN = new Set(['NOT_FOUND', 'PRIVATE_PROFILE']);
+const GONE_OR_HIDDEN = new Set(['NOT_FOUND', 'PRIVATE_PROFILE', 'PRIVATE_CLUB']);
 
 function isGoneOrHidden(error: unknown): boolean {
   return error instanceof ServiceError && GONE_OR_HIDDEN.has(error.code);
