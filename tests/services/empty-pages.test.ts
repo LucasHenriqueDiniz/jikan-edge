@@ -342,6 +342,29 @@ describe('seasons', () => {
     expect(result.data).toHaveLength(2);
     expect(result.data.every((entry) => !entry.continuing)).toBe(true);
   });
+
+  // `/anime/season/2030/winter` answers 303 to `/anime/season`, measured 2026-12-22.
+  it('answers an empty list for a season MAL redirects to the current one', async () => {
+    const { source, calls } = serving(sections, { finalUrl: 'https://myanimelist.net/anime/season' });
+    const result = await new AnimeService(store(), source, config).seasonByYear('2030', 'winter', true, 'r');
+    expect(calls[0].url).toBe('https://myanimelist.net/anime/season/2030/winter');
+    expect(result.data).toEqual([]);
+  });
+
+  it('serves a season MAL has a page for', async () => {
+    const { source } = serving(sections, { finalUrl: 'https://myanimelist.net/anime/season/2026/fall' });
+    const result = await new AnimeService(store(), source, config).seasonByYear('2026', 'fall', true, 'r');
+    expect(result.data).toHaveLength(3);
+  });
+
+  it('keeps the error when the redirect lands on a page that is not a season page', async () => {
+    const { source } = serving(`<html><body>${' '.repeat(600)}</body></html>`, {
+      finalUrl: 'https://myanimelist.net/login.php',
+    });
+    await expect(
+      new AnimeService(store(), source, config).seasonByYear('2030', 'winter', true, 'r'),
+    ).rejects.toMatchObject({ code: 'UPSTREAM_SUSPICIOUS' });
+  });
 });
 
 // Titles MAL has nothing listed for. Each page is a 200 with the section's heading and a notice, and

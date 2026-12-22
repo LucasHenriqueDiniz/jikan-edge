@@ -118,4 +118,6 @@ export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v1';
 // now has a value. Schedules read the same card parser and bump alongside it.
 //
 // v3: `continuing` on every season entry.
-export const SEASON_PARSER_VERSION = 'season-html-v3';
+//
+// v4: a season MyAnimeList has not opened was cached with the current season's titles.
+export const SEASON_PARSER_VERSION = 'season-html-v4';

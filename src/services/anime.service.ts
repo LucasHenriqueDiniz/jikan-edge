@@ -92,6 +92,7 @@ import {
   type CacheDeps,
   isPastLastPage,
   landedOnAnotherPage,
+  landedOnAnotherPath,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -610,8 +611,11 @@ export class AnimeService {
       SEASON_PARSER_VERSION,
       () => this.catalog.get<SeasonEntry[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(seasonByYearUrl(year, season), ['seasonal-anime']);
+        const url = seasonByYearUrl(year, season);
+        const source = await this.source.getHtml(url, ['seasonal-anime']);
+        // After the kind check: a redirect to a page that is not a season page stays an error.
         if (source.kind !== 'success') throw sourceError(source);
+        if (landedOnAnotherPath(source, url)) return storeEmptyPage(this.catalog, cacheKey, SEASON_PARSER_VERSION);
         const value = parseSeasonNow(source.value);
         const fetchedAt = new Date().toISOString();
         await this.catalog.put(cacheKey, value, fetchedAt, SEASON_PARSER_VERSION);

@@ -6,6 +6,18 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-22
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **A season MyAnimeList has not opened yet answers an empty list.** MyAnimeList redirects such a
+  season to the current one, and `/v1/seasons/{year}/{season}` served the current season's titles
+  as if they were the ones asked for. It now answers `200` with `data: []`, like the other lists
+  with nothing to show, so a client walking the seasons forward reaches an end.
+  *Before:* `GET /v1/seasons/2030/winter` → the 94 titles of Winter 2027. *After:* `data: []`.
+
 ## 2026-12-21
 
 Published version: `f77bb2ad`.

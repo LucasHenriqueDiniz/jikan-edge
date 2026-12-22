@@ -114,6 +114,18 @@ export function landedOnAnotherPage(result: SourceResult<string>, page: number):
 }
 
 /**
+ * Whether a fetch ended on a page with another path than the one asked for.
+ *
+ * MAL has no page for a season it has not opened and answers 303 to `/anime/season`, the current one.
+ * That page carries every marker a season page does, so `/v1/seasons/2030/winter` served the current
+ * season's titles as Winter 2030, and cached them under that key.
+ */
+export function landedOnAnotherPath(result: SourceResult<string>, requestedUrl: string): boolean {
+  if (!result.metadata.finalUrl) return false;
+  return new URL(result.metadata.finalUrl).pathname !== new URL(requestedUrl).pathname;
+}
+
+/**
  * Keeps work alive after the response is sent. On Workers this is `ExecutionContext.waitUntil`; the
  * runtime is free to tear the isolate down once a response is returned, so a promise that is merely
  * left unawaited may never finish. Optional throughout: without it every refresh runs inline, which
