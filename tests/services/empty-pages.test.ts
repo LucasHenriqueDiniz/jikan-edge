@@ -4,6 +4,7 @@ import { D1CatalogStore } from '../../src/adapters/d1-catalog-store';
 import type { CatalogSource, SourceMetadata, SourceResult } from '../../src/ports/driven/catalog-source.port';
 import { AnimeService } from '../../src/services/anime.service';
 import { CharacterService } from '../../src/services/character.service';
+import { ClubService } from '../../src/services/club.service';
 import { MangaService } from '../../src/services/manga.service';
 import { PersonService } from '../../src/services/person.service';
 import { ReviewService } from '../../src/services/review.service';
@@ -77,6 +78,16 @@ describe('searches that match nothing', () => {
     const service = new SearchService(store(), badRequest.source, config);
     expect((await service.users('xinil', 100, 'r')).data).toEqual([]);
     await expect(service.users('xinil', 1, 'r')).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+// The search page repeats the query, and "just a moment" is also the title of a challenge page.
+describe('a search for the words of a challenge page', () => {
+  it('answers the titles found', async () => {
+    const results = readFileSync('tests/fixtures/search/manga-just-a-moment-real.html', 'utf8');
+    const { source } = serving(`<html><head>${results}</head></html>`);
+    const result = await new SearchService(store(), source, config).manga('just a moment', 1, {}, 'r');
+    expect(result.data).toHaveLength(2);
   });
 });
 
@@ -367,6 +378,27 @@ describe('seasons', () => {
   });
 });
 
+// Club 95005, 2026-12-22: the club page is a 418 and the members page a 200, each with a notice. They
+// answered 503 and 502, as if MyAnimeList were down.
+describe('a club closed to the public', () => {
+  const page = (name: string) =>
+    `<html><body>${readFileSync(`tests/fixtures/clubs/${name}.html`, 'utf8')}${' '.repeat(600)}</body></html>`;
+  const closed = { code: 'PRIVATE_CLUB', status: 403, message: expect.stringContaining('restricts public access') };
+
+  it('is a 403 that says so, on the club, its staff and its relations', async () => {
+    const { source } = serving(page('detail-restricted-real'), { status: 418 });
+    const clubs = new ClubService(store(), source, config);
+    await expect(clubs.detail('95005', 'r')).rejects.toMatchObject(closed);
+    await expect(clubs.staff('95005', 'r')).rejects.toMatchObject(closed);
+    await expect(clubs.relations('95005', 'r')).rejects.toMatchObject(closed);
+  });
+
+  it('is the same 403 on its members', async () => {
+    const { source } = serving(page('members-restricted-real'));
+    await expect(new ClubService(store(), source, config).members('95005', 1, 'r')).rejects.toMatchObject(closed);
+  });
+});
+
 // Titles MAL has nothing listed for. Each page is a 200 with the section's heading and a notice, and
 // each answered 502 until 2026-11-05: the required marker came from the rows (or, on the detail page,
 // the Genre label), so it was missing exactly when the list was empty. 53.6k of the day's requests.
@@ -426,6 +458,36 @@ describe('a title MAL has nothing listed for', () => {
   it('does not read the detail page as a news page', async () => {
     await expect(anime(fixture('anime/detail-real.html')).news('1', 'r')).rejects.toMatchObject({
       code: 'UPSTREAM_SUSPICIOUS',
+      status: 502,
+    });
+  });
+
+  // No manga without a picture was found; its page has the heading the anime and character pages have.
+  it('answers empty pictures, on anime, manga, characters and people', async () => {
+    const empty = page(fixture('pictures/anime-empty-real.html'));
+    expect((await anime(empty).pictures('23189', 'r')).data).toEqual([]);
+    expect((await manga(empty).pictures('1', 'r')).data).toEqual([]);
+    const character = serving(page(fixture('pictures/character-empty-real.html')));
+    expect((await new CharacterService(store(), character.source, config).pictures('272102', 'r')).data).toEqual([]);
+    const person = serving(page(fixture('pictures/person-empty-real.html')));
+    expect((await new PersonService(store(), person.source, config).pictures('22537', 'r')).data).toEqual([]);
+  });
+
+  it('still reads the pictures of a person who has them', async () => {
+    const { source } = serving(page(fixture('pictures/person-pics-real.html')));
+    const result = await new PersonService(store(), source, config).pictures('118', 'r');
+    expect(result.data).toEqual([
+      {
+        imageUrl: 'https://cdn.myanimelist.net/images/voiceactors/3/44026.jpg',
+        thumbnailUrl: 'https://cdn.myanimelist.net/images/voiceactors/3/44026.jpg',
+      },
+    ]);
+  });
+
+  it('does not read a detail page as a pictures page', async () => {
+    await expect(anime(fixture('anime/detail-real.html')).pictures('1', 'r')).rejects.toMatchObject({ status: 502 });
+    const person = serving(page(fixture('people/detail-seki-real.html')));
+    await expect(new PersonService(store(), person.source, config).pictures('1', 'r')).rejects.toMatchObject({
       status: 502,
     });
   });

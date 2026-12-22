@@ -17,6 +17,7 @@ import { parseTopCharacters } from '../parsers/top-characters.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
 import { characterDetailUrl, picturesUrl, topCharactersUrl } from '../source/mal-urls';
+import { PICTURES_PAGE_MARKERS } from '../source/page-markers';
 import {
   type CacheDeps,
   ServiceError,
@@ -217,7 +218,7 @@ export class CharacterService {
       PICTURES_PARSER_VERSION,
       () => this.catalog.get<Picture[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(picturesUrl('character', malId), ['js-picture-gallery']);
+        const source = await this.source.getHtml(picturesUrl('character', malId), PICTURES_PAGE_MARKERS.entry);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parsePictures(source.value);
         const fetchedAt = new Date().toISOString();

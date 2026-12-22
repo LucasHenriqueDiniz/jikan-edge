@@ -86,6 +86,7 @@ import {
   EPISODES_PAGE_MARKERS,
   FORUM_PAGE_MARKERS,
   NEWS_PAGE_MARKERS,
+  PICTURES_PAGE_MARKERS,
   RECOMMENDATIONS_PAGE_MARKERS,
 } from '../source/page-markers';
 import {
@@ -336,7 +337,7 @@ export class AnimeService {
       rawId,
       'pictures',
       picturesUrl('anime', malId),
-      ['js-picture-gallery'],
+      PICTURES_PAGE_MARKERS.entry,
       PICTURES_PARSER_VERSION,
       parsePictures,
       requestId,

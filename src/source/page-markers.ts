@@ -37,3 +37,13 @@ export const FORUM_PAGE_MARKERS = ['class="page-forum"'];
 // from the rows: an empty news page carries no "no news" notice at all, so every title without news
 // answered 502 — 135 of the 140 502s on 2026-11-18, one client polling nine such titles.
 export const NEWS_PAGE_MARKERS = ['<h2 class="mb8">News</h2>'];
+
+// What each pictures page carries with pictures and without. The marker it replaced,
+// `js-picture-gallery`, is the class of each picture, so every entry with none answered 502. A person
+// with no pictures has no section heading; the "add a picture" link is there either way, and not on
+// the person's own page (measured 2026-12-22 on anime 23189, characters 272102, manga 120000/185007
+// and people 118/22537; no manga without a picture was found to check).
+export const PICTURES_PAGE_MARKERS = {
+  entry: ['Pictures</h2>'],
+  person: ['go=voiceactor&do=addpic'],
+};
