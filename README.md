@@ -91,6 +91,19 @@ v4's published OpenAPI spec, plus one Jikan does not have (`/v1/people/{id}/news
 
 The full route table with source pages, cache TTLs and per-route notes lives in [`docs/routes.md`](docs/routes.md).
 
+### User data: what still updates
+
+> [!IMPORTANT]
+> Since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. Favorites and most other user data cannot be updated while the block lasts, and MyAnimeList's official API does not offer them for other users. Anime lists, manga lists and statistics still update.
+
+| Routes under `/v1/users/{user}` | Now |
+| --- | --- |
+| `/animelist`, `/mangalist` | Updating, from MyAnimeList's official API |
+| `/statistics` | Updating, counted from those two lists. The rewatch, day and volume counters are `null` |
+| `/favorites`, the profile itself, `/full`, `/about`, `/userupdates`, `/friends`, `/clubs`, `/reviews`, `/recommendations` | Not updating. A user already cached gets the last copy, with `meta.stale: true` and `X-Stale-Reason: source-blocked`; any other user gets `502 UPSTREAM_SUSPICIOUS`, and retrying does not help |
+
+The user search (`/v1/users?q=`) still updates, except when the search leads to a single user: MyAnimeList then redirects to the blocked profile page. Everything outside `/v1/users` is unaffected. Measurements are in [`docs/routes.md`](docs/routes.md#myanimelist-challenges-profile-and-list-pages-fetched-from-cloudflare-2026-12-07).
+
 ## Using the API
 
 ### Response envelope
@@ -169,6 +182,7 @@ the season routes).
 | --- | --- |
 | `X-Cache-Status` | `hit`, `miss`, `stale`, `local` (random routes, drawn from D1), `rate_limited`, `error` (any error response), `unknown` |
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
+| `X-Stale-Reason` | `source-blocked` on a stale copy that could not be refreshed because MyAnimeList blocks its page — see [what still updates](#user-data-what-still-updates). Absent otherwise |
 | `X-Statistics-Source` | `lists` on `/v1/users/:username/statistics` when the profile page could not refresh and the statistics were counted from the anime and manga lists instead. `rewatched`, `reread`, `daysWatched`, `daysRead` and `volumesRead` are `null` in that answer. Absent when they come from the profile |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
 | `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |
@@ -185,7 +199,7 @@ the season routes).
 | `429` | `RATE_LIMITED`, `UPSTREAM_RATE_LIMITED` | You hit this API's limiter; or MyAnimeList rate-limited the Worker |
 | `500` | `INTERNAL_ERROR` | A bug. The `requestId` is in the logs |
 | `501` | `LIST_TOO_LARGE` | A user list exceeds the 6,000 entries one refresh reads. Refused rather than truncated silently |
-| `502` | `UPSTREAM_SUSPICIOUS` | The page came back, but did not look like the page it should be. Never overwrites good cached data |
+| `502` | `UPSTREAM_SUSPICIOUS` | The page came back, but did not look like the page it should be, or MyAnimeList blocked it (the message says which). Never overwrites good cached data |
 | `503` | `UPSTREAM_UNAVAILABLE`, `REFRESH_IN_PROGRESS`, `CACHE_WRITE_FAILED`, `DATABASE_UNAVAILABLE`, `DATABASE_NOT_CONFIGURED`, `DATABASE_NOT_MIGRATED` | Transient upstream failure, a concurrent refresh that had not finished after 5 s of waiting (honour `Retry-After`), the database stayed overloaded through 12 s of retries or failed internally (honour `Retry-After`), or (self-hosters) a D1 binding that is missing or un-migrated |
 | `504` | `UPSTREAM_TIMEOUT` | MyAnimeList did not answer within the source timeout |
 

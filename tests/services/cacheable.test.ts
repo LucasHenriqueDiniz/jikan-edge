@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CacheEntry } from '../../src/ports/driven/catalog-store.port';
 import {
   CHALLENGED,
+  profileBlocked,
   isOversizeRow,
   ServiceError,
   sourceError,
@@ -729,9 +730,25 @@ describe('sourceError', () => {
 
   // Since 2026-12-07 every profile page fetched from Cloudflare is a bot challenge. Same code and status as
   // any suspicious page, so no caller breaks; the message says what actually happened.
-  it('says a challenged page was a bot challenge, keeping UPSTREAM_SUSPICIOUS and 502', () => {
-    const error = sourceError({ kind: 'suspicious', reason: 'challenge_or_login', metadata });
-    expect(error).toMatchObject({ code: 'UPSTREAM_SUSPICIOUS', status: 502, message: CHALLENGED });
+  it('says a challenged profile page is blocked, keeping UPSTREAM_SUSPICIOUS and 502', () => {
+    const challenged = { kind: 'suspicious', reason: 'challenge_or_login' } as const;
+    const blocked = { code: 'UPSTREAM_SUSPICIOUS', status: 502, sourceBlocked: true };
+    expect(sourceError({ ...challenged, metadata })).toMatchObject({
+      ...blocked,
+      message: profileBlocked('this data'),
+    });
+    // `/v1/users?q=` for an exact name: MyAnimeList redirects the search to that user's profile.
+    const redirected = { ...metadata, url: 'https://myanimelist.net/users.php?q=x', finalUrl: metadata.url };
+    expect(sourceError({ ...challenged, metadata: redirected }).message).toBe(profileBlocked('this data'));
+  });
+
+  it('says a bot challenge on any other page is one, without calling it a profile', () => {
+    const list = { ...metadata, url: 'https://myanimelist.net/animelist/x?status=7' };
+    expect(sourceError({ kind: 'suspicious', reason: 'challenge_or_login', metadata: list })).toMatchObject({
+      code: 'UPSTREAM_SUSPICIOUS',
+      status: 502,
+      message: CHALLENGED,
+    });
   });
 
   it('keeps the generic message for any other suspicious page', () => {

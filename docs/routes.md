@@ -520,7 +520,7 @@ Why the overloads stopped is not settled. They stopped as the retention drained 
 
 ## MyAnimeList challenges profile and list pages fetched from Cloudflare (2026-12-07)
 
-Every `/v1/users/:username/*` route that reads a profile or list page has failed to refresh since about 2026-12-07 16:00 UTC: the profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`, `animelist` and `mangalist`. The last refreshes seen in production were Xinil's favorites and updates, at 15:55 UTC that day. A cached user is served stale with `refreshFailed: true`; a user nobody cached answers `502 UPSTREAM_SUSPICIOUS`. `/v1/users?q=` (`users.php`) and every catalog route still refresh.
+Every `/v1/users/:username/*` route that reads a profile or list page has failed to refresh since about 2026-12-07 16:00 UTC: the profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`, `animelist` and `mangalist`. The last refreshes seen in production were Xinil's favorites and updates, at 15:55 UTC that day; one other user's favorites did refresh later, on 2026-12-10 at 03:07 UTC (seen 2026-12-22). A cached user is served stale with `refreshFailed: true`; a user nobody cached answers `502 UPSTREAM_SUSPICIOUS`. `/v1/users?q=` (`users.php`) and every catalog route still refresh.
 
 **What MyAnimeList sends.** Measured on 2026-12-13 from a Worker on Cloudflare's network (`wrangler dev --remote`, colo POA), with this API's user agent:
 
@@ -609,6 +609,19 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 **The user search does not reach the profile.** `/v1/users?q=` for `xinil`, `abcde` and `naruto` answered `200`; for `ZeroCrystal`, `nekomata1037` and `zerocrysta`, `502`. A query that matches one user exactly, or leaves only one result, makes MyAnimeList redirect to that user's profile page, which is challenged. So the search cannot stand in for the profile of the user asked for (`docs/plans/profile-without-page/slice-02-profile-basics-from-search.md`).
 
 **The challenge says its name.** The profile, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
+
+**The message says what a caller can do about it (2026-12-22).** For a page under `/profile/` (`metadata.finalUrl`, so a user search redirected to a profile counts too), `sourceError` now says since when MyAnimeList blocks these pages, that its official API does not offer the data for other users, and that a retry does not help while the block lasts (`profileBlocked`; the favorites route names favorites). `statistics` has its own message, because the lists are a second source. `CHALLENGED` stays for every other challenged page, such as the list pages. Code and status do not change.
+
+**A stale copy says why (2026-12-22).** When the refresh failed on a challenge, the response carries `X-Stale-Reason: source-blocked`. It is a header, like `X-Statistics-Source`, so `meta` keeps its shape. It is not sent when the copy is stale for any other reason, or while another request is refreshing.
+
+**What the official API has beyond its documentation, measured without a client id (2026-12-22).** Without one, a route that exists answers `403` and a route that does not answers `404`:
+
+| Route under `https://api.myanimelist.net` | Answer |
+| --- | --- |
+| `/v2/users/{name}/favorites`, `/v2/users/@me/favorites` and variations | `404`: there is no favorites route |
+| `/v2/characters/{id}`, `/v2/people/{id}`, `/v2/anime/{id}/characters` | `403`: they exist, and are not in the public documentation |
+
+So favorites have no source but the profile page. The undocumented routes are not used here: nothing says they will stay or what they answer.
 
 **"Just a moment" and "access denied" do not count on a page MAL wrote (2026-12-22).** The validator looked for the two phrases anywhere in the page, and MAL's search page repeats the query, so `/v1/manga?q=just a moment` was refused as a challenge. A page whose `<title>` ends in `- MyAnimeList.net` is no longer checked for them; every page fetched that day had such a title, and a block page does not. `cf-chl`, `challenge-platform` and `window.gokuProps =` still count anywhere.
 

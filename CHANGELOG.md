@@ -17,6 +17,13 @@ Published version: to be confirmed.
   now share them, the way requests from one IPv4 address do. Servers that share a /64, as some
   hosting providers arrange it, share the limit too. Nothing changes over IPv4.
 
+- **The API says which user data cannot be updated, and why.** Since 2026-12-07 MyAnimeList blocks
+  profile pages requested from Cloudflare's network, where this API runs, and its official API does
+  not offer favorites, friends or the rest of a profile for other users. For a user nobody has cached,
+  the `502 UPSTREAM_SUSPICIOUS` of those routes now says so, and that retrying does not help while the
+  block lasts. A cached copy the block keeps from refreshing carries a new response header,
+  `X-Stale-Reason: source-blocked`. Codes, statuses and response bodies are otherwise the same. Anime
+  lists, manga lists and statistics still update; the README lists what does and what does not.
 - **A club closed to the public answers `403 PRIVATE_CLUB`.** MyAnimeList says plainly that such a
   club restricts public access, and `/v1/clubs/{id}`, `/staff` and `/relations` answered `503`,
   `/members` `502`, as if MyAnimeList were down. The four now answer the same `403`, with a message

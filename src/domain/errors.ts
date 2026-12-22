@@ -17,15 +17,18 @@ export type ServiceErrorStatus = 400 | 403 | 404 | 429 | 501 | 502 | 503 | 504 |
 export class ServiceError extends Error {
   /** Seconds the caller should wait before trying again, sent as `Retry-After` when present. */
   public readonly retryAfterSeconds?: number;
+  /** The source answered with a bot challenge, so nothing changes until it stops doing that. */
+  public readonly sourceBlocked: boolean;
 
   constructor(
     public readonly code: string,
     public readonly status: ServiceErrorStatus,
     message: string,
-    options?: { retryAfterSeconds?: number },
+    options?: { retryAfterSeconds?: number; sourceBlocked?: boolean },
   ) {
     super(message);
     this.retryAfterSeconds = options?.retryAfterSeconds;
+    this.sourceBlocked = options?.sourceBlocked ?? false;
   }
 }
 

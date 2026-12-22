@@ -8,9 +8,11 @@
 | `GET /v1/users/:username/animelist?page=1&limit=100` | Anime list paginated over D1 |
 | `GET /v1/users/:username/mangalist?page=1&limit=100` | Manga list paginated over D1 |
 
+> **User data: what still updates.** Since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. `animelist`, `mangalist` and `statistics` still update, from MyAnimeList's official API. `favorites`, the profile, `full`, `about`, `userupdates`, `friends`, `clubs`, `reviews` and `recommendations` do not: the official API does not offer them for other users. A cached user gets the last copy, with `meta.stale: true` and `X-Stale-Reason: source-blocked`; any other user gets `502 UPSTREAM_SUSPICIOUS`, and retrying does not help while the block lasts.
+
 Every resource response returns `{ data, meta }`. Errors return `{ error: { code, message, requestId } }` with 404, 403, 429, 501, 502, 503 or 504 depending on how the source was classified — the 501 is `LIST_TOO_LARGE`, the only code that does not come from the source: it signals that the list exceeds the 6,000 entries the API reads in one refresh.
 
-The two lists are read from MyAnimeList's official API (`api.myanimelist.net`) when the deployment has a MyAnimeList client id (the `MAL_CLIENT_ID` secret), and from the list pages without one or when the API fails; the response is the same either way. The profile and statistics stay on the profile page, because the API serves only the signed-in user's own profile. Since 2026-12-07 MyAnimeList answers its profile and list pages, fetched from Cloudflare, with a bot challenge, so what comes from those pages is served from cache (`meta.stale: true`) or answers `502`. Detail in [`routes.md`](routes.md).
+The two lists are read from MyAnimeList's official API (`api.myanimelist.net`) when the deployment has a MyAnimeList client id (the `MAL_CLIENT_ID` secret), and from the list pages without one or when the API fails; the response is the same either way. The profile stays on the profile page, because the API serves only the signed-in user's own profile; statistics are counted from the two lists when that page cannot be read. Detail in [`routes.md`](routes.md).
 
 `limit` (default 100, maximum 300) **exists only on these two routes**, which paginate over D1. Elsewhere it is a 400 `UNSUPPORTED_PARAMETER`: the response there is a MAL page, and slicing it would give a different result from what the same `limit` means in Jikan.
 

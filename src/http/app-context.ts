@@ -36,8 +36,12 @@ export function background(c: AppContext): WaitUntil | undefined {
 //
 // stale-while-revalidate lets a shared cache keep serving during a refresh, which matches how this
 // API already behaves internally and spares callers the multi-second upstream wait.
-export function cacheHeader(c: AppContext, result: Freshness & { cached: boolean }): void {
+//
+// `X-Stale-Reason` says why a stale copy could not be refreshed when the reason is a block at
+// MyAnimeList, which no retry gets past. A header, like `X-Statistics-Source`, so `meta` keeps its shape.
+export function cacheHeader(c: AppContext, result: Freshness & { cached: boolean; sourceBlocked?: boolean }): void {
   c.header('X-Cache-Status', result.stale ? 'stale' : result.cached ? 'hit' : 'miss');
+  if (result.stale && result.sourceBlocked) c.header('X-Stale-Reason', 'source-blocked');
   const cacheControl = cacheControlFor(result);
   if (cacheControl) c.header('Cache-Control', cacheControl);
 }
