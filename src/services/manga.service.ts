@@ -19,8 +19,8 @@ import { parseGenreTaxonomy } from '../parsers/genre-taxonomy.parser';
 import { parseTopManga } from '../parsers/top-manga.parser';
 import { parseMagazines } from '../parsers/magazines.parser';
 import { parseCharacters } from '../parsers/characters-staff.parser';
-import { TITLE_USERUPDATES_PARSER_VERSION, type TitleUserUpdate } from '../domain/title-userupdates';
-import { parseTitleUserUpdates } from '../parsers/title-userupdates.parser';
+import { TITLE_USERUPDATES_PARSER_VERSION, type MangaUserUpdate, withMangaCounters } from '../domain/title-userupdates';
+import { parseMangaUserUpdates } from '../parsers/title-userupdates.parser';
 import { parseStatistics } from '../parsers/statistics.parser';
 import { parsePictures } from '../parsers/pictures.parser';
 import { parseNews } from '../parsers/news.parser';
@@ -274,18 +274,23 @@ export class MangaService {
     );
   }
 
-  userUpdates(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<TitleUserUpdate>>> {
+  async userUpdates(
+    rawId: string,
+    page: number,
+    requestId: string,
+  ): Promise<ServiceResponse<ListPage<MangaUserUpdate>>> {
     const malId = this.validateMalId(rawId);
-    return this.perMangaResource(
+    const result = await this.perMangaResource<ListPage<MangaUserUpdate>>(
       rawId,
       `userupdates:page:${page}`,
       titleUserUpdatesUrl('manga', malId, page),
       ['Summary Stats'],
       TITLE_USERUPDATES_PARSER_VERSION,
-      (html) => listPage(html, 'userUpdates', page, parseTitleUserUpdates(html)),
+      (html) => listPage(html, 'userUpdates', page, parseMangaUserUpdates(html)),
       requestId,
       page > 1 ? async () => ({ items: await this.emptyIfTitleExists(malId), hasNextPage: false }) : undefined,
     );
+    return { ...result, data: { ...result.data, items: result.data.items.map(withMangaCounters) } };
   }
 
   /**

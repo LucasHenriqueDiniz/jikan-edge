@@ -120,7 +120,7 @@ describe('a list MyAnimeList pages', () => {
       url: `${MAL}/manga/2/x/stats`,
       html: stats('manga-page-1-real.html'),
       key: 'catalog:manga:2:userupdates:page:1',
-      first: { username: 'ExampleUser', status: 'Reading' },
+      first: { username: 'ExampleUser', status: 'Reading', progress: 1, volumesRead: 1, chaptersRead: 43 },
       pagination: { page: 1, limit: 75, count: 2, total: null, hasNextPage: true },
     },
     {

@@ -42,7 +42,7 @@ import { parseTitleReviews } from '../parsers/title-reviews.parser';
 import { parseSeasonNow } from '../parsers/season-now.parser';
 import { parseTitleVideos } from '../parsers/videos.parser';
 import { isMissingEpisode, parseEpisodeDetail } from '../parsers/episode-detail.parser';
-import { parseTitleUserUpdates } from '../parsers/title-userupdates.parser';
+import { parseAnimeUserUpdates } from '../parsers/title-userupdates.parser';
 import {
   SEASON_ARCHIVE_PARSER_VERSION,
   parseSeasonArchive,
@@ -532,7 +532,7 @@ export class AnimeService {
       titleUserUpdatesUrl('anime', malId, page),
       ['Summary Stats'],
       TITLE_USERUPDATES_PARSER_VERSION,
-      (html) => listPage(html, 'userUpdates', page, parseTitleUserUpdates(html)),
+      (html) => listPage(html, 'userUpdates', page, parseAnimeUserUpdates(html)),
       requestId,
       page > 1 ? async () => ({ items: await this.emptyIfTitleExists(malId), hasNextPage: false }) : undefined,
     );

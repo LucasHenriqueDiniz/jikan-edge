@@ -439,7 +439,7 @@ pnpm install</pre>
       { p: '/v1/manga/:id/recommendations', ex: '/v1/manga/2/recommendations', d: 'User recommendations for this title.' },
       { p: '/v1/manga/:id/reviews?page=', ex: '/v1/manga/2/reviews', d: 'Reviews, native MAL pagination.' },
       { p: '/v1/manga/:id/moreinfo', ex: '/v1/manga/2/moreinfo', d: 'Curated free-text notes (usually null).' },
-      { p: '/v1/manga/:id/userupdates?page=', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates, 75 per page.' }
+      { p: '/v1/manga/:id/userupdates?page=', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates, 75 per page. <code>volumesRead</code> and <code>chaptersRead</code>, each with its total, say what was read; <code>progress</code> is whichever of the two has a number, volumes first.' }
     ]},
     { id: 'g-characters', title: 'Characters', note: 'The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.', routes: [
       { p: '/v1/characters?q=&page=', ex: '/v1/characters?q=spike', d: 'Search characters (real server-side filtering, 50 per page).' },

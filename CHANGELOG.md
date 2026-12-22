@@ -11,7 +11,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 Published versions: `090b4f98` (a season not opened yet); `15f77518` (the IPv6 rate limit);
 `593f5073` (pictures, private clubs, and the search for a block page's words); `c7efc2e6` (what the
 profile block stops); `0ff8884d` (season scores and dates); `859e728b` (the lists, rankings, episode
-labels, images and accents); `506b93e0` (`page` on six lists, and the parameter checks).
+labels, images and accents); `506b93e0` (`page` on six lists, and the parameter checks);
+to be confirmed (manga user updates).
 
 ### Changed
 
@@ -54,6 +55,9 @@ labels, images and accents); `506b93e0` (`page` on six lists, and the parameter 
   and `order_by` accepted the word `constructor`. All of them now answer `400 INVALID_FILTER`.
   *Before:* `GET /v1/anime?q=naruto&start_date=2020-02-30` → 34 results, from 2002 on. *After:*
   `400`, `"start_date" is not a real date.`
+- **An anime's user updates have the total when nothing was watched.** MyAnimeList writes `- / 26` for
+  such a member, and `/v1/anime/{id}/userupdates` answered `total: null`, as if the number of episodes
+  were not known. *After:* `"progress": null, "total": 26`.
 - **Pictures routes answer an empty list when there are no pictures.** An anime, manga, character or
   person with none added on MyAnimeList answered `502 UPSTREAM_SUSPICIOUS` on every request. It now
   answers `200` with `data: []`, and is cached like any other list.
@@ -120,6 +124,11 @@ labels, images and accents); `506b93e0` (`page` on six lists, and the parameter 
   `data` is the first page, as before. `/v1/users/{user}/friends` still returns the first 100 friends
   only, and the docs now say so.
   *Before:* `GET /v1/anime/21/videos/episodes?page=2` → `400`. *After:* episodes 1027 to 1066.
+- **Volumes and chapters, apart, in a manga's user updates.** In `/v1/manga/{id}/userupdates`,
+  `progress` is the volumes read when there is a number for them and the chapters otherwise, and
+  nothing said which. Each entry now also has `volumesRead`, `volumesTotal`, `chaptersRead` and
+  `chaptersTotal`. `progress` and `total` have the same values as before.
+  *Before:* `"progress": 43`. *After:* also `"volumesRead": 43, "chaptersRead": 386`.
 - **`filler` and `recap` on a single episode.** `/v1/anime/{id}/episodes/{episode}` has the two
   booleans the episode list already had, with the same meaning. *Before:* neither field.
   *After:* `GET /v1/anime/20/episodes/26` → `filler: false`, `recap: true`.
