@@ -8,7 +8,10 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-22
 
-Published version: to be confirmed.
+Published versions: `090b4f98` (a season not opened yet); `15f77518` (the IPv6 rate limit);
+`593f5073` (pictures, private clubs, and the search for a block page's words); `c7efc2e6` (what the
+profile block stops); `0ff8884d` (season scores and dates); `859e728b` (the lists, rankings, episode
+labels, images and accents); `506b93e0` (`page` on six lists, and the parameter checks).
 
 ### Changed
 
