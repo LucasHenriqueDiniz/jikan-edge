@@ -67,7 +67,9 @@ function startDateOf(raw: string | null): string | null {
   const [, year, month, day] = match;
   if (month === '00') return year;
   const date = day === '00' ? `${year}-${month}` : `${year}-${month}-${day}`;
-  return Number.isNaN(Date.parse(date)) ? null : date;
+  // Parsing alone would let 2027-02-30 through: JavaScript reads it as March 2.
+  const parsed = new Date(date);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date) ? date : null;
 }
 
 function parseCard(chunk: string): AnimeListEntry | null {

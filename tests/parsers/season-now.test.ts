@@ -44,7 +44,7 @@ describe('values MyAnimeList does not know', () => {
   });
 
   it('gives no date for one that is not on the calendar', () => {
-    const invented = parseSeasonNow(upcoming.replace('20271000', '20271300').replace('20270000', '20271399'));
+    const invented = parseSeasonNow(upcoming.replace('20271000', '20271300').replace('20270000', '20270230'));
     expect(invented.map((entry) => entry.startDate)).toEqual([null, null, null]);
   });
 });
