@@ -31,7 +31,7 @@ Published version: to be confirmed.
   *Before:* `GET /v1/anime/23189/pictures` → `502`. *After:* `data: []`.
 - **A search for "just a moment" or "access denied" is no longer taken for a bot challenge.** The
   search page repeats the query, and those are also the words of a block page, so the search answered
-  `502 UPSTREAM_SUSPICIOUS`. They now count only as the title of the page.
+  `502 UPSTREAM_SUSPICIOUS`. They no longer count on a page MyAnimeList wrote.
   *Before:* `GET /v1/manga?q=just%20a%20moment` → `502`. *After:* the 2 titles MyAnimeList finds.
 - **A season MyAnimeList has not opened yet answers an empty list.** MyAnimeList redirects such a
   season to the current one, and `/v1/seasons/{year}/{season}` served the current season's titles

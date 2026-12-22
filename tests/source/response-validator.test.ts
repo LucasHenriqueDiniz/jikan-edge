@@ -32,12 +32,13 @@ describe('response validator', () => {
     });
   });
 
-  it('reads the block phrases in the title only, and not in a title MyAnimeList wrote', () => {
+  it('reads the block phrases anywhere but on a page with a title MyAnimeList wrote', () => {
     const page = (title: string, body = '') =>
       `<html><head><title>\n${title}\n</title></head><body>${body}${' '.repeat(600)}</body></html>`;
     const kind = (body: string) => classifyHtml(body, metadata).kind;
     expect(kind(page('Access denied | myanimelist.net used Cloudflare to restrict access'))).toBe('suspicious');
     expect(kind(page('Just a moment...'))).toBe('suspicious');
+    expect(kind(page('Error', '<h1>Access Denied</h1>'))).toBe('suspicious');
     expect(kind(page('Search Manga - MyAnimeList.net', 'value="just a moment" Access Denied'))).toBe('success');
     expect(kind(page('Just a Moment | Manga - MyAnimeList.net'))).toBe('success');
   });

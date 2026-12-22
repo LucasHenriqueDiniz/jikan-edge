@@ -6,12 +6,11 @@ import type { SourceMetadata, SourceResult } from './source-types';
 // drift. `AwsWafIntegration` alone would not do: the same SDK can sit on an ordinary page.
 const suspiciousMarkers = [/cf-chl/i, /challenge-platform/i, /window\.gokuProps\s*=/];
 
-// The two phrases a block page has as its title. They are ordinary words anywhere else: a search for
-// "just a moment" repeats the query in the page, and was refused as a challenge. Every title
-// MyAnimeList writes ends in its own name, which keeps an entry called "Just a Moment" readable.
-function hasBlockTitle(body: string): boolean {
-  const title = body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '';
-  return /access denied|just a moment/i.test(title) && !/- MyAnimeList\.net\s*$/i.test(title);
+// Two phrases of block pages that are also ordinary words: a search for "just a moment" repeats the
+// query in the page, and was refused as a challenge. They do not count on a page whose title ends in
+// `- MyAnimeList.net`, as MyAnimeList's own titles do and a block page's does not.
+function saysBlocked(body: string): boolean {
+  return /access denied|just a moment/i.test(body) && !/<title[^>]*>[^<]*- MyAnimeList\.net\s*<\/title>/i.test(body);
 }
 
 // A club closed to the public. Its page is a `418` and its members page a `200`, each with one of
@@ -41,7 +40,7 @@ export function classifyHtml(
   if (!metadata.contentType?.toLowerCase().includes('text/html'))
     return { kind: 'suspicious', reason: 'unexpected_content_type', metadata };
   if (body.trim().length < 512) return { kind: 'suspicious', reason: 'document_too_small', metadata };
-  if (hasBlockTitle(body) || suspiciousMarkers.some((marker) => marker.test(body)))
+  if (saysBlocked(body) || suspiciousMarkers.some((marker) => marker.test(body)))
     return { kind: 'suspicious', reason: 'challenge_or_login', metadata };
   // MAL's "no such id" page for characters comes back as a 200 — `<h1 class="h1">Invalid</h1>` over
   // `<div class="badresult">Invalid ID provided.</div>` — where the other entities answer 404. Left to
