@@ -152,6 +152,30 @@ describe('AnimeService built from ports alone', () => {
     expect(calls).toEqual([]);
   });
 
+  it('serves a stale episode stored before filler and recap with both fields', async () => {
+    const key = 'catalog:anime:20:episode:26';
+    const entry: CacheEntry = {
+      resourceKey: key,
+      expiresAt: '2026-12-01T00:00:00.000Z',
+      fetchedAt: '2026-11-30T00:00:00.000Z',
+      sourceStatus: 'success',
+      parserVersion: 'episode-detail-html-v3',
+    };
+    const { store } = inMemoryStore({
+      cacheEntries: [entry],
+      catalogLists: { [key]: { malId: 20, episode: 26, title: 'Live from the Forest of Death! Recap' } },
+    });
+    const { source } = countingSource(async () => ({
+      kind: 'timeout',
+      metadata: { url: '', status: null, contentType: null, durationMs: 1, sizeBytes: 0 },
+    }));
+
+    const result = await new AnimeService(store, source, config).episodeDetail('20', '26', 'req-1');
+
+    expect(result.stale).toBe(true);
+    expect(result.data).toMatchObject({ title: 'Live from the Forest of Death!', filler: false, recap: true });
+  });
+
   it('applies the genre filter to what the store returned', async () => {
     const genres: GenreTaxonomyEntry[] = [
       { malId: 1, name: 'Action', url: 'https://myanimelist.net/anime/genre/1/Action', count: 5_000, type: 'genres' },

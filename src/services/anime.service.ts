@@ -14,7 +14,7 @@ import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
 import { ANIME_FULL_PARSER_VERSION, type AnimeFull } from '../domain/anime-full';
 import type { AnimeThemeSongs } from '../domain/anime-theme';
 import { VIDEOS_PARSER_VERSION, type EpisodeVideoEntry, type TitleVideos } from '../domain/videos';
-import { EPISODE_DETAIL_PARSER_VERSION, type EpisodeDetail } from '../domain/episode-detail';
+import { EPISODE_DETAIL_PARSER_VERSION, type EpisodeDetail, withTypeFlags } from '../domain/episode-detail';
 import { TITLE_USERUPDATES_PARSER_VERSION, type TitleUserUpdate } from '../domain/title-userupdates';
 import { CHARACTERS_STAFF_PARSER_VERSION, type CharacterRole, type StaffMember } from '../domain/characters-staff';
 import { STATISTICS_PARSER_VERSION, type EntryStatistics } from '../domain/statistics';
@@ -485,12 +485,12 @@ export class AnimeService {
     return { ...result, data: result.data.episodes };
   }
 
-  episodeDetail(rawId: string, rawEpisode: string, requestId: string): Promise<ServiceResponse<EpisodeDetail>> {
+  async episodeDetail(rawId: string, rawEpisode: string, requestId: string): Promise<ServiceResponse<EpisodeDetail>> {
     const malId = this.validateMalId(rawId);
     const episode = Number.parseInt(rawEpisode, 10);
     if (!Number.isInteger(episode) || episode <= 0 || String(episode) !== rawEpisode)
       throw new ServiceError('INVALID_EPISODE', 400, 'Episode number is invalid.');
-    return this.perAnimeResource(
+    const result = await this.perAnimeResource(
       rawId,
       `episode:${episode}`,
       episodeDetailUrl(malId, episode),
@@ -502,6 +502,7 @@ export class AnimeService {
       },
       requestId,
     );
+    return { ...result, data: withTypeFlags(result.data) };
   }
 
   userUpdates(rawId: string, requestId: string): Promise<ServiceResponse<TitleUserUpdate[]>> {

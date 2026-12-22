@@ -28,13 +28,15 @@ function parseSide(side: string): { malId: number; title: string; imageUrl: stri
 }
 
 function parseCard(chunk: string): RecommendationEntry | null {
-  // Each side runs from its own anchor to the next one, or to the end of the card. A fixed length
-  // dropped every card with a long title: MAL prints the name four times before the `<strong>`.
+  // Each side runs from its own anchor to what follows it: the other anchor, then the comment. A fixed
+  // length dropped every card with a long title, since MAL prints the name four times before the
+  // `<strong>`, and with no end at all the last card would read on into the rest of the page.
   const firstAt = chunk.search(/id="#raArea1_\d+"/i);
   const secondAt = chunk.search(/id="#raArea2_\d+"/i);
   if (firstAt === -1 || secondAt === -1) return null;
   const first = parseSide(chunk.slice(firstAt, secondAt));
-  const second = parseSide(chunk.slice(secondAt));
+  const commentAt = chunk.indexOf('recommendations-user-recs-text', secondAt);
+  const second = parseSide(chunk.slice(secondAt, commentAt === -1 ? undefined : commentAt));
   const content = decodeHtml(chunk.match(/recommendations-user-recs-text[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? '') || null;
   const username = chunk.match(/rec by <a href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? null;
   const candidate = {

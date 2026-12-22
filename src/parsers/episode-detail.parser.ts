@@ -15,7 +15,7 @@ export const schema = z.object({
 });
 
 // Inside the heading, after the title: `Usopp vs. Daddy…<span class="ml8 icon-episode-type-bg">Filler</span>`.
-const TYPE_LABEL = /<span[^>]*icon-episode-type-bg[^>]*>\s*([^<]*?)\s*<\/span>/i;
+const TYPE_LABEL = /<span[^>]*icon-episode-type-bg[^>]*>\s*([^<]*?)\s*<\/span>/gi;
 
 function extractSynopsis(html: string): string | null {
   const marker = '<h2 class="fw-b">Synopsis</h2>';
@@ -37,17 +37,17 @@ export function isMissingEpisode(html: string): boolean {
 export function parseEpisodeDetail(html: string, malId: number, episode: number): EpisodeDetail {
   const heading =
     html.match(/<h2 class="fs18 lh11"[^>]*>\s*<span class="fw-n">#\d+\s*-\s*<\/span>([\s\S]*?)<\/h2>/i)?.[1] ?? '';
-  const label = heading.match(TYPE_LABEL)?.[1].toLowerCase();
+  const labels = [...heading.matchAll(TYPE_LABEL)].map((match) => match[1].toLowerCase());
   const detail: EpisodeDetail = {
     malId,
     episode,
-    title: decodeHtml(heading.replace(TYPE_LABEL, '')) || null,
+    title: decodeHtml(heading.replaceAll(TYPE_LABEL, '')) || null,
     titleAlternative: capture(html, /<p class="fn-grey2"[^>]*>\s*([\s\S]*?)\s*<\/p>/i),
     duration: capture(html, /<span class="fw-b">Duration:\s*<\/span>([^<]*)/i),
     aired: capture(html, /<span class="fw-b">Aired:\s*<\/span>([^<]*)/i),
     synopsis: extractSynopsis(html),
-    filler: label === 'filler',
-    recap: label === 'recap',
+    filler: labels.includes('filler'),
+    recap: labels.includes('recap'),
   };
   const validated = schema.safeParse(detail);
   if (!validated.success) throw new ParserError('invalid_episode_detail');

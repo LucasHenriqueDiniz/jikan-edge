@@ -38,4 +38,14 @@ describe('a Recap or Filler episode', () => {
       recap: false,
     });
   });
+
+  it('gets both flags when it has both labels', () => {
+    const label = /<span[^>]*icon-episode-type-bg[^>]*>Filler<\/span>/;
+    const both = heading('filler').replace(label, (filler) => filler + filler.replace('Filler', 'Recap'));
+    expect(parseEpisodeDetail(both, 21, 50)).toMatchObject({
+      title: 'Usopp vs. Daddy the Parent! Showdown at High!',
+      filler: true,
+      recap: true,
+    });
+  });
 });

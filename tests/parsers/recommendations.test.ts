@@ -43,6 +43,12 @@ describe('a recommendation with a very long title', () => {
     const withoutFirstTitle = card.replace('<strong>Kono Subarashii Sekai ni Shukufuku wo!</strong>', '');
     expect(parseRecommendations(withoutFirstTitle, true)).toEqual([]);
   });
+
+  it('does not take the second title from whatever follows the card', () => {
+    const withoutSecondTitle = card.replace(/<strong>Tsuihou[^<]*<\/strong>/, '');
+    expect(withoutSecondTitle).not.toBe(card);
+    expect(parseRecommendations(`${withoutSecondTitle}<strong>Footer</strong>`, true)).toEqual([]);
+  });
 });
 
 // The recommendation pages embed MAL's thumbnail (`…/142748t.jpg`); the rest of this API serves the

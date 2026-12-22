@@ -92,8 +92,8 @@ Published version: to be confirmed.
   *After:* `…/images/anime/1895/142748.jpg` (62 KB).
 - **Accented letters are decoded wherever MyAnimeList writes them as HTML entities.** *Before:*
   `GET /v1/people/118/voices` → `characterName: "Geb&auml;ude-B&auml;ude"`. *After:*
-  `"Gebäude-Bäude"`. Voice roles are fetched again at once; any other route with such a letter
-  changes when its cached copy expires.
+  `"Gebäude-Bäude"`. The voice roles, here and in `/v1/people/{id}/full`, are fetched again at
+  once; any other route with such a letter changes when its cached copy expires.
 
 ### Added
 
