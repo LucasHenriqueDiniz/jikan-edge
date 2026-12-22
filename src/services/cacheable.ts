@@ -21,6 +21,8 @@ export interface ServiceResponse<T> {
   refreshFailed: boolean;
   fetchedAt: string;
   ttlSeconds?: number;
+  /** The refresh failed because MyAnimeList blocks the page (`sourceError`). Only with `refreshFailed`. */
+  sourceBlocked?: boolean;
 }
 
 /**
@@ -49,7 +51,11 @@ export function isOversizeRow(error: unknown): boolean {
   return `${error.message} ${cause}`.includes('SQLITE_TOOBIG');
 }
 
-export function sourceError(result: Exclude<SourceResult<string>, { kind: 'success' }>): ServiceError {
+/** `data` names what the page holds, for the message of a blocked profile page (`profileBlocked`). */
+export function sourceError(
+  result: Exclude<SourceResult<string>, { kind: 'success' }>,
+  data = 'this data',
+): ServiceError {
   const mapping: Record<string, [string, ServiceErrorStatus]> = {
     not_found: ['NOT_FOUND', 404],
     private: ['PRIVATE_PROFILE', 403],
@@ -61,18 +67,29 @@ export function sourceError(result: Exclude<SourceResult<string>, { kind: 'succe
   if (result.reason === 'restricted_club')
     return new ServiceError('PRIVATE_CLUB', 403, 'This club restricts public access on MyAnimeList.');
   const [code, status] = mapping[result.kind];
-  return new ServiceError(
-    code,
-    status,
-    result.reason === 'challenge_or_login' ? CHALLENGED : 'Unable to refresh this resource.',
-  );
+  if (result.reason !== 'challenge_or_login') return new ServiceError(code, status, 'Unable to refresh this resource.');
+  // Where the fetch landed, not what was asked for: a user search that matches one user is redirected
+  // to that profile.
+  const { finalUrl, url } = result.metadata;
+  const { pathname } = new URL(finalUrl ?? url);
+  return new ServiceError(code, status, pathname.startsWith('/profile/') ? profileBlocked(data) : CHALLENGED, {
+    // The pages under the lasting block. A challenge on any other page is a passing one, worth retrying.
+    sourceBlocked: /^\/(?:profile|animelist|mangalist)\//.test(pathname),
+  });
 }
 
 /**
- * The message for a page MyAnimeList answered with a bot challenge or a login page. Since 2026-12-07 it
- * does this for every profile page fetched from Cloudflare (`docs/routes.md`), and the code alone,
- * `UPSTREAM_SUSPICIOUS`, read like a page this API had misread. Same code and status, so no caller
- * breaks; only the words say what happened.
+ * The message for a profile page MyAnimeList answered with a bot challenge, which it has done for every
+ * one fetched from Cloudflare since 2026-12-07 (`docs/routes.md`). It tells a caller the three things
+ * the code cannot: that this is a block and not a passing failure, that there is no other source, and
+ * that a retry is wasted. Same code and status as before, so no caller breaks.
+ */
+export const profileBlocked = (data: string): string =>
+  `MyAnimeList has blocked profile pages for this server since 2026-12-07, and no copy of this one is cached. MyAnimeList's official API does not offer ${data} for other users, so there is no other source. Retrying will not help while the block lasts.`;
+
+/**
+ * The message for any other page answered with a bot challenge or a login page: the code alone,
+ * `UPSTREAM_SUSPICIOUS`, reads like a page this API had misread.
  */
 export const CHALLENGED =
   'MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.';
@@ -432,6 +449,7 @@ export async function withCache<T>(
         refreshFailed: true,
         fetchedAt: cache.fetchedAt,
         ttlSeconds: ttl,
+        ...(error instanceof ServiceError && error.sourceBlocked ? { sourceBlocked: true } : {}),
       };
     }
     throw error;
