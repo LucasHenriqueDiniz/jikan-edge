@@ -201,6 +201,16 @@ describe('a page past the end', () => {
   });
 });
 
+// Two real rows whose class no longer matches, with the link to the next page still there.
+it('refuses a page with no rows and another behind it', async () => {
+  const changed = stats('anime-page-2-real.html').replaceAll('image-member', 'renamed');
+  served[`${MAL}/anime/21/x/stats?show=75`] = changed;
+  const { status, body } = await get('/v1/anime/21/userupdates?page=2');
+  expect(status).toBe(502);
+  expect(body.error?.code).toBe('UPSTREAM_SUSPICIOUS');
+  expect(boundValues).not.toContain('[]');
+});
+
 it('keeps /v1/anime/:id/videos as it was, with no page', async () => {
   served[`${MAL}/anime/21/x/video`] = videos('one-piece-page-2-real.html');
   const { status, body } = await get('/v1/anime/21/videos');
