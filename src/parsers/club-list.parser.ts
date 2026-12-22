@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ClubListEntry } from '../domain/club-list';
-import { decodeHtml, imageFrom, ParserError } from './html';
+import { decodeHtml, imageFrom, numeric, ParserError } from './html';
 
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
@@ -18,13 +18,12 @@ export function parseClubList(html: string): ClubListEntry[] {
     const title = decodeHtml(block.match(/class="fw-b">([^<]+)<\/a>/i)?.[1] ?? '');
     const imageUrl = imageFrom(block);
     const description = decodeHtml(block.match(/class="pt4 pb4 word-break">([^<]*)<\/div>/i)?.[1] ?? '') || null;
-    const membersMatch = block.match(/<td class="ac">\s*(\d+)\s*<\/td>/i);
     const candidate = {
       malId: Number(idMatch[1]),
       title,
       imageUrl,
       description,
-      members: membersMatch ? Number(membersMatch[1]) : null,
+      members: numeric(block.match(/<td class="ac">\s*([\d,]+)\s*<\/td>/i)?.[1] ?? null),
     };
     const parsed = entrySchema.safeParse(candidate);
     if (parsed.success) clubs.push(parsed.data);

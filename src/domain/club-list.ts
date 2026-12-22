@@ -6,4 +6,5 @@ export interface ClubListEntry {
   members: number | null;
 }
 
-export const CLUB_LIST_PARSER_VERSION = 'club-list-html-v2';
+// v3: `members` was null for every club with 1,000 members or more.
+export const CLUB_LIST_PARSER_VERSION = 'club-list-html-v3';

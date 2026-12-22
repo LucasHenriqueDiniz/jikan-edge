@@ -30,6 +30,10 @@ Published version: to be confirmed.
   short also said there was no next page, so a client following `hasNextPage` stopped there.
   *Before:* `GET /v1/recommendations/anime?page=2` → `count: 98`, `hasNextPage: false`.
   *After:* `count: 100`, `hasNextPage: true`.
+- **The club list has the member count of its biggest clubs.** MyAnimeList prints a count of 1,000 or
+  more with a comma, and `/v1/clubs` answered `members: null` for every such club, 18 of the 50 on
+  the first page. *Before:* `GET /v1/clubs` → *Detective Conan* with `members: null`.
+  *After:* `members: 1558`.
 
 ## 2026-12-21
 
