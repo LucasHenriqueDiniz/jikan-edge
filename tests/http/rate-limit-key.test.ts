@@ -23,12 +23,17 @@ describe('rateLimitKey', () => {
     expect(rateLimitKey('2001:db8:a1:2::1')).not.toBe(rateLimitKey('2001:db8:a1:3::1'));
   });
 
-  it.each(['1:2:3', '1::2::3', '2001:db8::xyz', '1:2:3:4:5:6:7:8:9', '1:2:3:4::5:6:7:8', '::ffff:999.0.113.7', '::ffff:1.999.1.1'])(
-    'counts %s, which is not an address, as written',
-    (address) => {
-      expect(rateLimitKey(address)).toBe(address);
-    },
-  );
+  it.each([
+    '1:2:3',
+    '1::2::3',
+    '2001:db8::xyz',
+    '1:2:3:4:5:6:7:8:9',
+    '1:2:3:4::5:6:7:8',
+    '::ffff:999.0.113.7',
+    '::ffff:1.999.1.1',
+  ])('counts %s, which is not an address, as written', (address) => {
+    expect(rateLimitKey(address)).toBe(address);
+  });
 });
 
 describe('the rate limiter', () => {
