@@ -9,4 +9,5 @@ export interface RecommendationEntry {
   username: string | null;
 }
 
-export const RECOMMENDATION_PARSER_VERSION = 'recommendation-html-v2';
+// v3: entries with a very long title were dropped.
+export const RECOMMENDATION_PARSER_VERSION = 'recommendation-html-v3';

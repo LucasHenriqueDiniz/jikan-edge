@@ -13,20 +13,22 @@ export const entrySchema = z.object({
   username: z.string().nullable(),
 });
 
-function extractSide(chunk: string, side: 1 | 2): { malId: number; title: string; imageUrl: string | null } | null {
-  const idMatch = chunk.match(new RegExp(`id="#raArea${side}_(\\d+)"`, 'i'));
-  if (!idMatch || idMatch.index === undefined) return null;
-  const malId = Number(idMatch[1]);
-  const window = chunk.slice(idMatch.index, idMatch.index + 1_500);
-  const imageUrl = imageFrom(window);
-  const title = decodeHtml(window.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? '');
-  return { malId, title, imageUrl };
+function parseSide(side: string): { malId: number; title: string; imageUrl: string | null } {
+  return {
+    malId: Number(side.match(/^id="#raArea\d_(\d+)"/i)?.[1]),
+    title: decodeHtml(side.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? ''),
+    imageUrl: imageFrom(side),
+  };
 }
 
 function parseCard(chunk: string): RecommendationEntry | null {
-  const first = extractSide(chunk, 1);
-  const second = extractSide(chunk, 2);
-  if (!first || !second) return null;
+  // Each side runs from its own anchor to the next one, or to the end of the card. A fixed length
+  // dropped every card with a long title: MAL prints the name four times before the `<strong>`.
+  const firstAt = chunk.search(/id="#raArea1_\d+"/i);
+  const secondAt = chunk.search(/id="#raArea2_\d+"/i);
+  if (firstAt === -1 || secondAt === -1) return null;
+  const first = parseSide(chunk.slice(firstAt, secondAt));
+  const second = parseSide(chunk.slice(secondAt));
   const content = decodeHtml(chunk.match(/recommendations-user-recs-text[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? '') || null;
   const username = chunk.match(/rec by <a href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? null;
   const candidate = {

@@ -24,6 +24,12 @@ Published version: to be confirmed.
   as if they were the ones asked for. It now answers `200` with `data: []`, like the other lists
   with nothing to show, so a client walking the seasons forward reaches an end.
   *Before:* `GET /v1/seasons/2030/winter` → the 94 titles of Winter 2027. *After:* `data: []`.
+- **The recommendation feeds no longer drop titles with very long names.** An entry whose title is very
+  long was left out of `/v1/recommendations/anime`, `/v1/recommendations/manga` and
+  `/v1/users/{user}/recommendations`, with no sign of it. On the two global feeds a page one entry
+  short also said there was no next page, so a client following `hasNextPage` stopped there.
+  *Before:* `GET /v1/recommendations/anime?page=2` → `count: 98`, `hasNextPage: false`.
+  *After:* `count: 100`, `hasNextPage: true`.
 
 ## 2026-12-21
 
