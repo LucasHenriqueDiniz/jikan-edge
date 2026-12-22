@@ -19,3 +19,17 @@ describe('top anime parser', () => {
     expect(entries[1]).toMatchObject({ malId: 1, title: 'Cowboy Bebop', score: 8.75 });
   });
 });
+
+// The row of 60022 (One Piece Fan Letter) in `topanime.php`, fetched on 2026-12-22: `TV Special (1 eps)`.
+describe('a type with two words', () => {
+  const row = readFileSync('tests/fixtures/anime/top-anime-tv-special-real.html', 'utf8');
+
+  it('is read whole', () => {
+    expect(parseTopAnime(row)[0]).toMatchObject({ malId: 60022, type: 'TV Special', episodes: 1 });
+  });
+
+  it('is still read when no count follows it', () => {
+    const withoutCount = row.replace(/TV Special \([^)]*\)/, 'TV Special');
+    expect(parseTopAnime(withoutCount)[0]).toMatchObject({ malId: 60022, type: 'TV Special', episodes: null });
+  });
+});

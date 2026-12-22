@@ -5546,6 +5546,12 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "filler": {
+                          "type": "boolean"
+                        },
+                        "recap": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -5555,7 +5561,9 @@
                         "titleAlternative",
                         "duration",
                         "aired",
-                        "synopsis"
+                        "synopsis",
+                        "filler",
+                        "recap"
                       ]
                     },
                     "meta": {

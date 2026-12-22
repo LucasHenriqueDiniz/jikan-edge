@@ -45,3 +45,14 @@ describe('person media parser', () => {
     ]);
   });
 });
+
+// The row of character 197312 on `/people/118`, fetched on 2026-12-22. MAL writes its name with named
+// entities, and the anime's title, on the same row, with the letters themselves.
+describe('an accented name written with entities', () => {
+  it('is decoded', () => {
+    const [role] = parsePersonVoiceActingRoles(
+      readFileSync('tests/fixtures/people/voices-accented-name-real.html', 'utf8'),
+    );
+    expect(role).toMatchObject({ animeTitle: 'Gebäude Bäude', characterId: 197312, characterName: 'Gebäude-Bäude' });
+  });
+});

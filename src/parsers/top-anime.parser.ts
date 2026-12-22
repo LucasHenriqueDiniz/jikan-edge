@@ -34,7 +34,7 @@ function rowInformation(row: string): {
   const [typeEpisodes, startDate, membersText] = segments;
   const episodesMatch = typeEpisodes?.match(/\((\d+)/);
   return {
-    type: typeEpisodes?.match(/^(\S+)/)?.[1] ?? null,
+    type: typeEpisodes?.match(/^([^(]+?)\s*(?:\(|$)/)?.[1] ?? null,
     episodes: episodesMatch ? Number(episodesMatch[1]) : null,
     startDate: startDate || null,
     members: numeric(membersText?.match(/([\d,]+)/)?.[1] ?? null),

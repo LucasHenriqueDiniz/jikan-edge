@@ -8,4 +8,6 @@ export interface PersonFull extends PersonDetail {
 }
 
 // v3: carries the person-html-v3 detail fields (see PERSON_PARSER_VERSION).
-export const PERSON_FULL_PARSER_VERSION = 'person-full-html-v3';
+//
+// v4: carries the person-media-html-v3 roles (see PERSON_MEDIA_PARSER_VERSION).
+export const PERSON_FULL_PARSER_VERSION = 'person-full-html-v4';

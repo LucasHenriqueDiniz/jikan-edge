@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseProducersList } from '../../src/parsers/producers-list.parser';
 import { parseSeasonArchive } from '../../src/parsers/season-archive.parser';
@@ -27,6 +28,13 @@ describe('producers list parser', () => {
     });
   });
 
+  // No producer has parentheses in its name today; 41 magazines do, in the same markup.
+  it('reads a name with parentheses, and a count with a thousands separator', () => {
+    const link = '<a href="/anime/producer/9001/Example_Studio" class="genre-name-link">Example (Studio) (1,234)</a>';
+    const producers = parseProducersList(buildDirectory(400) + link);
+    expect(producers.at(-1)).toMatchObject({ malId: 9001, name: 'Example (Studio)', count: 1_234 });
+  });
+
   it('rejects an implausibly short directory', () => {
     expect(() => parseProducersList(buildDirectory(10))).toThrow('invalid_producer_list');
   });
@@ -47,6 +55,22 @@ describe('season archive parser', () => {
     expect(archive[0]).toEqual({ year: 2026, seasons: ['winter', 'spring', 'summer', 'fall'] });
     expect(archive.length).toBe(40);
     expect(archive[0].year).toBeGreaterThan(archive[1].year);
+  });
+
+  // The breadcrumb, the season tabs and the first two years of `/anime/season/archive`, fetched on
+  // 2026-12-22. The current season's link is `/anime/season`, with the season only in its text; the
+  // breadcrumb's "Seasonal Anime" has the same href.
+  it('includes the current season, whose link names no season', () => {
+    const real = readFileSync('tests/fixtures/anime/season-archive-current-real.html', 'utf8');
+    const archive = parseSeasonArchive(real + buildArchive(40));
+    expect(archive[0]).toEqual({ year: 2027, seasons: ['winter', 'spring', 'summer'] });
+    expect(archive[1]).toEqual({ year: 2026, seasons: ['winter', 'spring', 'summer', 'fall'] });
+    expect(archive).toHaveLength(41);
+  });
+
+  it('lists the current season once when it has a link of its own too', () => {
+    const current = '<a href="https://myanimelist.net/anime/season">\n  Winter 2026\n</a>';
+    expect(parseSeasonArchive(current + buildArchive(40))).toEqual(parseSeasonArchive(buildArchive(40)));
   });
 
   it('rejects an implausibly short archive', () => {
@@ -111,6 +135,8 @@ describe('episode detail parser', () => {
       duration: '00:24:00',
       aired: 'Oct 24, 1998(JST)',
       synopsis: 'In a flashback, Spike Spiegel is shown waiting near a church.',
+      filler: false,
+      recap: false,
     });
   });
 });

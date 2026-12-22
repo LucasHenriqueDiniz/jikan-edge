@@ -47,6 +47,19 @@ describe('decodeHtml — entities beyond the original table', () => {
     expect(decodeHtml('wait&hellip; &rsquo;tis fine')).toBe('wait… ’tis fine');
   });
 
+  // HTML's names for U+00C0 to U+00FF, in code point order. `times` and `divide` sit among the letters.
+  it('decodes every accented letter of Latin-1, in both cases', () => {
+    const upper =
+      'Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig';
+    const lower =
+      'agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml';
+    const names = `${upper} ${lower}`.split(' ');
+    expect(names).toHaveLength(64);
+    names.forEach((name, index) => {
+      if (name !== 'divide') expect(decodeHtml(`&${name};`)).toBe(String.fromCodePoint(0xc0 + index));
+    });
+  });
+
   it('leaves an entity it does not know alone instead of guessing', () => {
     expect(decodeHtml('three &frac34; parts')).toBe('three &frac34; parts');
   });

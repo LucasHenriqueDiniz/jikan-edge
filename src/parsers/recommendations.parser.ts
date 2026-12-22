@@ -13,20 +13,30 @@ export const entrySchema = z.object({
   username: z.string().nullable(),
 });
 
-function extractSide(chunk: string, side: 1 | 2): { malId: number; title: string; imageUrl: string | null } | null {
-  const idMatch = chunk.match(new RegExp(`id="#raArea${side}_(\\d+)"`, 'i'));
-  if (!idMatch || idMatch.index === undefined) return null;
-  const malId = Number(idMatch[1]);
-  const window = chunk.slice(idMatch.index, idMatch.index + 1_500);
-  const imageUrl = imageFrom(window);
-  const title = decodeHtml(window.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? '');
-  return { malId, title, imageUrl };
+// This page embeds MAL's small copy, the original's name plus a `t`: `148976t.jpg` for `148976.jpg`.
+// Not in `originalImage`, which every route goes through and where the `t` could mean something else.
+function withoutThumbnailSuffix(url: string | null): string | null {
+  return url?.replace(/(\/\d+)t(\.(?:jpg|webp))$/i, '$1$2') ?? null;
+}
+
+function parseSide(side: string): { malId: number; title: string; imageUrl: string | null } {
+  return {
+    malId: Number(side.match(/^id="#raArea\d_(\d+)"/i)?.[1]),
+    title: decodeHtml(side.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? ''),
+    imageUrl: withoutThumbnailSuffix(imageFrom(side)),
+  };
 }
 
 function parseCard(chunk: string): RecommendationEntry | null {
-  const first = extractSide(chunk, 1);
-  const second = extractSide(chunk, 2);
-  if (!first || !second) return null;
+  // Each side runs from its own anchor to what follows it: the other anchor, then the comment. A fixed
+  // length dropped every card with a long title, since MAL prints the name four times before the
+  // `<strong>`, and with no end at all the last card would read on into the rest of the page.
+  const firstAt = chunk.search(/id="#raArea1_\d+"/i);
+  const secondAt = chunk.search(/id="#raArea2_\d+"/i);
+  if (firstAt === -1 || secondAt === -1) return null;
+  const first = parseSide(chunk.slice(firstAt, secondAt));
+  const commentAt = chunk.indexOf('recommendations-user-recs-text', secondAt);
+  const second = parseSide(chunk.slice(secondAt, commentAt === -1 ? undefined : commentAt));
   const content = decodeHtml(chunk.match(/recommendations-user-recs-text[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? '') || null;
   const username = chunk.match(/rec by <a href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? null;
   const candidate = {

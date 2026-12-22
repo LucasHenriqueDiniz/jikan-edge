@@ -52,6 +52,54 @@ Published version: to be confirmed.
   as if they were the ones asked for. It now answers `200` with `data: []`, like the other lists
   with nothing to show, so a client walking the seasons forward reaches an end.
   *Before:* `GET /v1/seasons/2030/winter` → the 94 titles of Winter 2027. *After:* `data: []`.
+- **The recommendation feeds no longer drop titles with very long names.** An entry whose title is very
+  long was left out of `/v1/recommendations/anime`, `/v1/recommendations/manga` and
+  `/v1/users/{user}/recommendations`, with no sign of it. On the two global feeds a page one entry
+  short also said there was no next page, so a client following `hasNextPage` stopped there.
+  *Before:* `GET /v1/recommendations/anime?page=2` → `count: 98`, `hasNextPage: false`.
+  *After:* `count: 100`, `hasNextPage: true`.
+- **The club list has the member count of its biggest clubs.** MyAnimeList prints a count of 1,000 or
+  more with a comma, and `/v1/clubs` answered `members: null` for every such club, 18 of the 50 on
+  the first page. *Before:* `GET /v1/clubs` → *Detective Conan* with `members: null`.
+  *After:* `members: 1558`.
+- **Search results have their synopsis when it is short.** `/v1/anime` and `/v1/manga` answered
+  `synopsis: null` for any title whose synopsis MyAnimeList prints whole, about 200 characters or
+  less, as if it had none. When such a title was the last on the page, its synopsis had the rest of
+  its row at the end instead. Longer synopses do not change, and a title without one is still `null`.
+  *Before:* `GET /v1/anime?q=naruto` → *Road of Naruto* with `synopsis: null`.
+  *After:* `"In celebration of 20 years of Naruto, …"`.
+- **The rankings give the whole type.** `/v1/top/anime` and `/v1/top/manga` cut a type of two words to
+  the first one: a light novel was `"Light"`, and a TV special was `"TV"`, which is a different type.
+  They are now `"Light Novel"` and `"TV Special"`, the words the detail routes use.
+  *Before:* `GET /v1/top/anime` → 60022 (*One Piece Fan Letter*) with `type: "TV"`.
+  *After:* `type: "TV Special"`.
+- **The magazine list has the magazines with parentheses in their names.** `/v1/magazines` left out 41
+  of the 1,503 in MyAnimeList's directory, *Shounen Jump (Weekly)* and *Shounen Magazine (Weekly)*
+  among them, so their ids could not be found for the `magazines` filter of the manga search.
+  *Before:* `GET /v1/magazines?q=shounen%20jump` → 4 magazines, without *Shounen Jump (Weekly)*.
+  *After:* 6, with it (id 83) and *Shounen Jump (Monthly)* (id 129).
+- **The season list includes the current season.** `/v1/seasons` left out the one season MyAnimeList
+  shows as current. *Before:* `GET /v1/seasons` → `{"year":2027,"seasons":["spring","summer"]}`
+  first. *After:* `{"year":2027,"seasons":["winter","spring","summer"]}`.
+- **An episode's title no longer ends in "Recap" or "Filler".** MyAnimeList prints that label next to
+  the title, and `/v1/anime/{id}/episodes/{episode}` read both as the title. The label is now in the
+  `recap` and `filler` fields, below. *Before:* `GET /v1/anime/20/episodes/26` →
+  `title: "Special Report: Live from the Forest of Death! Recap"`. *After:*
+  `title: "Special Report: Live from the Forest of Death!"`.
+- **Images in the recommendation feeds are the full-size ones.** `imageUrl` and `recommendedImageUrl`
+  were MyAnimeList's thumbnails in the same two feeds and in `/v1/users/{user}/recommendations`.
+  *Before:* `GET /v1/recommendations/anime` → `…/images/anime/1895/142748t.jpg` (4 KB).
+  *After:* `…/images/anime/1895/142748.jpg` (62 KB).
+- **Accented letters are decoded wherever MyAnimeList writes them as HTML entities.** *Before:*
+  `GET /v1/people/118/voices` → `characterName: "Geb&auml;ude-B&auml;ude"`. *After:*
+  `"Gebäude-Bäude"`. The voice roles, here and in `/v1/people/{id}/full`, are fetched again at
+  once; any other route with such a letter changes when its cached copy expires.
+
+### Added
+
+- **`filler` and `recap` on a single episode.** `/v1/anime/{id}/episodes/{episode}` has the two
+  booleans the episode list already had, with the same meaning. *Before:* neither field.
+  *After:* `GET /v1/anime/20/episodes/26` → `filler: false`, `recap: true`.
 
 ## 2026-12-21
 
