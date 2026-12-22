@@ -17,8 +17,22 @@ Published version: to be confirmed.
   now share them, the way requests from one IPv4 address do. Servers that share a /64, as some
   hosting providers arrange it, share the limit too. Nothing changes over IPv4.
 
+- **A club closed to the public answers `403 PRIVATE_CLUB`.** MyAnimeList says plainly that such a
+  club restricts public access, and `/v1/clubs/{id}`, `/staff` and `/relations` answered `503`,
+  `/members` `502`, as if MyAnimeList were down. The four now answer the same `403`, with a message
+  that says so.
+  *Before:* `GET /v1/clubs/95005` → `503 UPSTREAM_UNAVAILABLE`. *After:* `403 PRIVATE_CLUB`.
+
 ### Fixed
 
+- **Pictures routes answer an empty list when there are no pictures.** An anime, manga, character or
+  person with none added on MyAnimeList answered `502 UPSTREAM_SUSPICIOUS` on every request. It now
+  answers `200` with `data: []`, and is cached like any other list.
+  *Before:* `GET /v1/anime/23189/pictures` → `502`. *After:* `data: []`.
+- **A search for "just a moment" or "access denied" is no longer taken for a bot challenge.** The
+  search page repeats the query, and those are also the words of a block page, so the search answered
+  `502 UPSTREAM_SUSPICIOUS`. They no longer count on a page MyAnimeList wrote.
+  *Before:* `GET /v1/manga?q=just%20a%20moment` → `502`. *After:* the 2 titles MyAnimeList finds.
 - **A season MyAnimeList has not opened yet answers an empty list.** MyAnimeList redirects such a
   season to the current one, and `/v1/seasons/{year}/{season}` served the current season's titles
   as if they were the ones asked for. It now answers `200` with `data: []`, like the other lists

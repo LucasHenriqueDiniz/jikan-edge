@@ -19,7 +19,7 @@ import { parseTopPeople } from '../parsers/top-people.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
 import { newsUrl, personDetailUrl, picturesUrl, topPeopleUrl } from '../source/mal-urls';
-import { NEWS_PAGE_MARKERS } from '../source/page-markers';
+import { NEWS_PAGE_MARKERS, PICTURES_PAGE_MARKERS } from '../source/page-markers';
 import {
   type CacheDeps,
   ServiceError,
@@ -210,7 +210,7 @@ export class PersonService {
       PICTURES_PARSER_VERSION,
       () => this.catalog.get<Picture[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(picturesUrl('people', malId), ['js-picture-gallery']);
+        const source = await this.source.getHtml(picturesUrl('people', malId), PICTURES_PAGE_MARKERS.person);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parsePictures(source.value);
         const fetchedAt = new Date().toISOString();

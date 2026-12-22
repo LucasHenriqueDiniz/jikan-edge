@@ -180,7 +180,7 @@ the season routes).
 | HTTP | Codes | When |
 | --- | --- | --- |
 | `400` | `UNKNOWN_PARAMETER`, `UNSUPPORTED_PARAMETER`, `INVALID_PAGE`, `INVALID_LIMIT`, `INVALID_QUERY`, `INVALID_FILTER`, `INVALID_ANIME_ID` / `INVALID_MANGA_ID` / `INVALID_CHARACTER_ID` / `INVALID_PERSON_ID` / `INVALID_PRODUCER_ID` / `INVALID_CLUB_ID` / `INVALID_USERNAME`, `INVALID_EPISODE`, `INVALID_SEASON`, `INVALID_SEASON_YEAR` | The request is malformed. Nothing was fetched |
-| `403` | `PRIVATE_PROFILE` | The MyAnimeList profile or list is not public |
+| `403` | `PRIVATE_PROFILE`, `PRIVATE_CLUB` | The MyAnimeList profile or list, or the club, is not public |
 | `404` | `NOT_FOUND`, `NO_LOCAL_ENTRIES` | No such entry upstream; or `/v1/random/*` with an empty local catalog |
 | `429` | `RATE_LIMITED`, `UPSTREAM_RATE_LIMITED` | You hit this API's limiter; or MyAnimeList rate-limited the Worker |
 | `500` | `INTERNAL_ERROR` | A bug. The `requestId` is in the logs |
