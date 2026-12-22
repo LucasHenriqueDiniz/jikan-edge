@@ -127,8 +127,8 @@ Errors are `{ "error": { code, message, requestId } }`. Quote the `requestId` wh
 ```
 
 - `page` accepts **1–1000**. Anything else is `400 INVALID_PAGE` rather than being silently clamped to 1.
-- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 50 (search, top, clubs, global reviews), 100 (recommendations, episodes), 36 (club members), 24 (user search), 20 (per-title reviews).
-- `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` is derived from page fullness instead.
+- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 100 (recommendations, episodes), 75 (a title's user updates), 50 (search, top, clubs, global reviews), 40 (episode videos), 36 (club members), 30 (news, promos), 24 (user search), 20 (per-title reviews).
+- `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` comes from MyAnimeList's own link to the next page on the episode videos, news, promos and a title's user updates, and from page fullness elsewhere.
 - `limit` is accepted **as input** only on `/v1/users/{user}/animelist` and `/mangalist` (default 100, max 300), which paginate over D1 rather than over an upstream page.
 
 ### Search filters
@@ -274,6 +274,7 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 ### Known limitations on served routes
 
 - `GET /anime/{id}/streaming` may return `[]` in production even when data exists: streaming availability is geo-dependent and MAL resolves Cloudflare's network to a different region.
+- `GET /users/{user}/friends` returns MyAnimeList's first page only, up to 100 friends. Its next pages could not be checked: MyAnimeList has blocked that page for this API since 2026-12-07.
 - `GET /random/*` draws only from locally cached entries rather than the full MAL database (no mass ID scanning, by policy). Empty local catalog → `404 NO_LOCAL_ENTRIES`.
 
 ## Self-hosting

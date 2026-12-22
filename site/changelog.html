@@ -187,6 +187,7 @@ footer a { color: var(--paper-dim); }
 </ul>
 <h3 class="group-label added">Added</h3>
 <ul>
+<li><strong>Six lists that stopped at MyAnimeList's first page take <code>page</code>.</strong> They are <code>/v1/anime/{id}/videos/episodes</code>, <code>/v1/anime/{id}/news</code>, <code>/v1/manga/{id}/news</code>, <code>/v1/watch/promos</code>, <code>/v1/anime/{id}/userupdates</code> and <code>/v1/manga/{id}/userupdates</code>. They had no way to ask for the rest and no sign that there was more. They now carry <code>meta.pagination</code>, where <code>hasNextPage</code> is what MyAnimeList's own page says, and a page past the end is <code>200</code> with <code>data: []</code>. Without <code>page</code>, <code>data</code> is the first page, as before. <code>/v1/users/{user}/friends</code> still returns the first 100 friends only, and the docs now say so. <em>Before:</em> <code>GET /v1/anime/21/videos/episodes?page=2</code> → <code>400</code>. <em>After:</em> episodes 1027 to 1066.</li>
 <li><strong><code>filler</code> and <code>recap</code> on a single episode.</strong> <code>/v1/anime/{id}/episodes/{episode}</code> has the two booleans the episode list already had, with the same meaning. <em>Before:</em> neither field. <em>After:</em> <code>GET /v1/anime/20/episodes/26</code> → <code>filler: false</code>, <code>recap: true</code>.</li>
 </ul>
 </section>

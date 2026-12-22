@@ -97,6 +97,14 @@ Published version: to be confirmed.
 
 ### Added
 
+- **Six lists that stopped at MyAnimeList's first page take `page`.** They are
+  `/v1/anime/{id}/videos/episodes`, `/v1/anime/{id}/news`, `/v1/manga/{id}/news`, `/v1/watch/promos`,
+  `/v1/anime/{id}/userupdates` and `/v1/manga/{id}/userupdates`. They had no way to ask for the rest
+  and no sign that there was more. They now carry `meta.pagination`, where `hasNextPage` is what
+  MyAnimeList's own page says, and a page past the end is `200` with `data: []`. Without `page`,
+  `data` is the first page, as before. `/v1/users/{user}/friends` still returns the first 100 friends
+  only, and the docs now say so.
+  *Before:* `GET /v1/anime/21/videos/episodes?page=2` → `400`. *After:* episodes 1027 to 1066.
 - **`filler` and `recap` on a single episode.** `/v1/anime/{id}/episodes/{episode}` has the two
   booleans the episode list already had, with the same meaning. *Before:* neither field.
   *After:* `GET /v1/anime/20/episodes/26` → `filler: false`, `recap: true`.

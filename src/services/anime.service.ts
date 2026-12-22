@@ -20,6 +20,7 @@ import { CHARACTERS_STAFF_PARSER_VERSION, type CharacterRole, type StaffMember }
 import { STATISTICS_PARSER_VERSION, type EntryStatistics } from '../domain/statistics';
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
 import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
+import type { ListPage } from '../domain/pagination';
 import { FORUM_PARSER_VERSION, type ForumThread } from '../domain/forum';
 import { EPISODES_PARSER_VERSION, type Episode } from '../domain/episode';
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
@@ -33,6 +34,7 @@ import { parseStatistics } from '../parsers/statistics.parser';
 import { parsePictures } from '../parsers/pictures.parser';
 import { parseNews } from '../parsers/news.parser';
 import { parseForum } from '../parsers/forum.parser';
+import { listPage } from '../parsers/next-page';
 import { parseEpisodes } from '../parsers/episodes.parser';
 import { parseMoreInfo } from '../parsers/more-info.parser';
 import { parseTitleRecommendations } from '../parsers/title-recommendations.parser';
@@ -72,6 +74,7 @@ import {
   seasonNowUrl,
   seasonUpcomingUrl,
   statisticsUrl,
+  titleUserUpdatesUrl,
   titleRecommendationsUrl,
   titleReviewsUrl,
   TOP_ANIME_FILTERS,
@@ -344,15 +347,15 @@ export class AnimeService {
     );
   }
 
-  news(rawId: string, requestId: string): Promise<ServiceResponse<NewsItem[]>> {
+  news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
     const malId = this.validateMalId(rawId);
     return this.perAnimeResource(
       rawId,
-      'news',
-      newsUrl('anime', malId),
+      `news:page:${page}`,
+      newsUrl('anime', malId, page),
       NEWS_PAGE_MARKERS,
       NEWS_PARSER_VERSION,
-      parseNews,
+      (html) => listPage(html, 'news', page, parseNews(html)),
       requestId,
     );
   }
@@ -384,11 +387,13 @@ export class AnimeService {
       EPISODES_PARSER_VERSION,
       (html) => parseEpisodes(html, pastFirst),
       requestId,
-      () => this.noEpisodePage(malId),
+      () => this.emptyIfTitleExists(malId),
     );
   }
 
   /**
+   * An empty list for a page MAL answers 404 where the title may still exist, or MAL's own error.
+   *
    * MAL answers 404 for the episode page of a title with a single episode — a movie, an OVA, a
    * special — and the same 404 for an id with no title at all: the two pages are identical, down to
    * the visible text (measured 2026-11-16, ids 28851 and 99999999). Only the title's own page tells
@@ -397,8 +402,10 @@ export class AnimeService {
    * Before, the 404 reached the caller as NOT_FOUND and was not cached, so every request for a
    * movie's episodes fetched MAL again — ~500 an hour from browsers on 2026-11-16, 0.8–1.7 s each.
    * An empty list is what a list route answers when there is nothing to list, and it is cached.
+   *
+   * Past the last row of the user updates MAL answers 404 as well (measured 2026-12-22).
    */
-  private async noEpisodePage(malId: number): Promise<Episode[]> {
+  private async emptyIfTitleExists(malId: number): Promise<never[]> {
     if (await this.anime.get(malId)) return [];
     const title = await this.source.getHtml(animeDetailUrl(malId), DETAIL_PAGE_MARKERS);
     if (title.kind !== 'success') throw sourceError(title);
@@ -480,9 +487,21 @@ export class AnimeService {
     );
   }
 
-  async videosEpisodes(rawId: string, requestId: string): Promise<ServiceResponse<EpisodeVideoEntry[]>> {
-    const result = await this.videos(rawId, requestId);
-    return { ...result, data: result.data.episodes };
+  videosEpisodes(
+    rawId: string,
+    page: number,
+    requestId: string,
+  ): Promise<ServiceResponse<ListPage<EpisodeVideoEntry>>> {
+    const malId = this.validateMalId(rawId);
+    return this.perAnimeResource(
+      rawId,
+      `videos:episodes:page:${page}`,
+      videosUrl(malId, page),
+      ['id="content"'],
+      VIDEOS_PARSER_VERSION,
+      (html) => listPage(html, 'episodeVideos', page, parseTitleVideos(html).episodes),
+      requestId,
+    );
   }
 
   async episodeDetail(rawId: string, rawEpisode: string, requestId: string): Promise<ServiceResponse<EpisodeDetail>> {
@@ -505,16 +524,17 @@ export class AnimeService {
     return { ...result, data: withTypeFlags(result.data) };
   }
 
-  userUpdates(rawId: string, requestId: string): Promise<ServiceResponse<TitleUserUpdate[]>> {
+  userUpdates(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<TitleUserUpdate>>> {
     const malId = this.validateMalId(rawId);
     return this.perAnimeResource(
       rawId,
-      'userupdates',
-      statisticsUrl('anime', malId),
+      `userupdates:page:${page}`,
+      titleUserUpdatesUrl('anime', malId, page),
       ['Summary Stats'],
       TITLE_USERUPDATES_PARSER_VERSION,
-      parseTitleUserUpdates,
+      (html) => listPage(html, 'userUpdates', page, parseTitleUserUpdates(html)),
       requestId,
+      page > 1 ? async () => ({ items: await this.emptyIfTitleExists(malId), hasNextPage: false }) : undefined,
     );
   }
 

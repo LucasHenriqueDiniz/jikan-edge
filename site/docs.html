@@ -411,10 +411,10 @@ pnpm install</pre>
       { p: '/v1/anime/:id/episodes', ex: '/v1/anime/21/episodes?page=2', d: 'Episode list, 100 per page (<code>?page=</code>), each flagged <code>filler</code>/<code>recap</code>.' },
       { p: '/v1/anime/:id/episodes/:episode', ex: '/v1/anime/1/episodes/1', d: 'Single episode: title, alt title, duration, aired date, synopsis, and the <code>filler</code>/<code>recap</code> flags.' },
       { p: '/v1/anime/:id/videos', ex: '/v1/anime/1/videos', d: 'Trailers/PVs, music videos and episode videos.' },
-      { p: '/v1/anime/:id/videos/episodes', ex: '/v1/anime/1/videos/episodes', d: 'Episode videos only (projection of videos).' },
+      { p: '/v1/anime/:id/videos/episodes?page=', ex: '/v1/anime/21/videos/episodes?page=2', d: 'Episode videos only, newest first, 40 per page.' },
       { p: '/v1/anime/:id/pictures', ex: '/v1/anime/1/pictures', d: 'Picture gallery.' },
       { p: '/v1/anime/:id/statistics', ex: '/v1/anime/1/statistics', d: 'Watching/completed/dropped counts and score distribution.' },
-      { p: '/v1/anime/:id/news', ex: '/v1/anime/1/news', d: 'News entries for the title.' },
+      { p: '/v1/anime/:id/news?page=', ex: '/v1/anime/1/news', d: 'News entries for the title, 30 per page.' },
       { p: '/v1/anime/:id/forum', ex: '/v1/anime/1/forum', d: 'Forum topics for the title.' },
       { p: '/v1/anime/:id/relations', ex: '/v1/anime/1/relations', d: 'Related entries (flat list). Derived from detail — no extra fetch.' },
       { p: '/v1/anime/:id/themes', ex: '/v1/anime/1/themes', d: 'Opening/ending theme songs (projection of full).' },
@@ -423,7 +423,7 @@ pnpm install</pre>
       { p: '/v1/anime/:id/recommendations', ex: '/v1/anime/1/recommendations', d: 'User recommendations for this title (single MAL page, no pagination).' },
       { p: '/v1/anime/:id/reviews?page=', ex: '/v1/anime/1/reviews', d: 'Reviews, native MAL pagination.' },
       { p: '/v1/anime/:id/moreinfo', ex: '/v1/anime/1/moreinfo', d: 'Curated free-text notes. Most titles have none — returns { "text": null }, not an error.' },
-      { p: '/v1/anime/:id/userupdates', ex: '/v1/anime/1/userupdates', d: 'Recent member list updates (from the public stats page).' }
+      { p: '/v1/anime/:id/userupdates?page=', ex: '/v1/anime/1/userupdates', d: 'Recent member list updates (from the public stats page), 75 per page.' }
     ]},
     { id: 'g-manga', title: 'Manga', note: 'Search behaves like anime search (same filters, minus <code>rating</code>; <code>type</code> accepts manga/novel/lightnovel/oneshot/doujin/manhwa/manhua; <code>status</code> also takes hiatus/discontinued; <code>order_by</code> uses volumes instead of episodes). <code>full</code> is a pure alias of detail — the MAL manga page already contains everything (no openings/streaming concept for manga).', routes: [
       { p: '/v1/manga?q=&page=', ex: '/v1/manga?q=berserk', d: 'Search manga — text query, filters, or both.' },
@@ -432,14 +432,14 @@ pnpm install</pre>
       { p: '/v1/manga/:id/characters', ex: '/v1/manga/2/characters', d: 'Characters.' },
       { p: '/v1/manga/:id/pictures', ex: '/v1/manga/2/pictures', d: 'Picture gallery.' },
       { p: '/v1/manga/:id/statistics', ex: '/v1/manga/2/statistics', d: 'Reading/completed/dropped counts and score distribution.' },
-      { p: '/v1/manga/:id/news', ex: '/v1/manga/2/news', d: 'News entries.' },
+      { p: '/v1/manga/:id/news?page=', ex: '/v1/manga/2/news', d: 'News entries, 30 per page.' },
       { p: '/v1/manga/:id/forum', ex: '/v1/manga/2/forum', d: 'Forum topics.' },
       { p: '/v1/manga/:id/relations', ex: '/v1/manga/2/relations', d: 'Related entries. Derived from detail.' },
       { p: '/v1/manga/:id/external', ex: '/v1/manga/2/external', d: 'External links. Derived from detail.' },
       { p: '/v1/manga/:id/recommendations', ex: '/v1/manga/2/recommendations', d: 'User recommendations for this title.' },
       { p: '/v1/manga/:id/reviews?page=', ex: '/v1/manga/2/reviews', d: 'Reviews, native MAL pagination.' },
       { p: '/v1/manga/:id/moreinfo', ex: '/v1/manga/2/moreinfo', d: 'Curated free-text notes (usually null).' },
-      { p: '/v1/manga/:id/userupdates', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates.' }
+      { p: '/v1/manga/:id/userupdates?page=', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates, 75 per page.' }
     ]},
     { id: 'g-characters', title: 'Characters', note: 'The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.', routes: [
       { p: '/v1/characters?q=&page=', ex: '/v1/characters?q=spike', d: 'Search characters (real server-side filtering, 50 per page).' },
@@ -468,7 +468,7 @@ pnpm install</pre>
       { p: '/v1/users/:username/statistics', ex: '/v1/users/Xinil/statistics', d: 'Anime/manga statistics.' },
       { p: '/v1/users/:username/favorites', ex: '/v1/users/Xinil/favorites', d: 'Favorite anime, manga, characters, people.' },
       { p: '/v1/users/:username/userupdates', ex: '/v1/users/Xinil/userupdates', d: 'Recent list updates (public "Last Updates" section).' },
-      { p: '/v1/users/:username/friends', ex: '/v1/users/Xinil/friends', d: 'Friends list.' },
+      { p: '/v1/users/:username/friends', ex: '/v1/users/Xinil/friends', d: 'Friends list: MAL\'s first page only, up to 100.' },
       { p: '/v1/users/:username/clubs', ex: '/v1/users/Xinil/clubs', d: 'Club memberships.' },
       { p: '/v1/users/:username/reviews', ex: '/v1/users/Xinil/reviews', d: 'Reviews written by the user.' },
       { p: '/v1/users/:username/recommendations', ex: '/v1/users/Xinil/recommendations', d: 'Recommendations made by the user.' },
@@ -508,10 +508,10 @@ pnpm install</pre>
     { id: 'g-magazines', title: 'Magazines', note: '<code>q</code> filters locally over the cached full directory (same pattern as producers).', routes: [
       { p: '/v1/magazines?q=', ex: '/v1/magazines?q=jump', d: 'Magazine directory with optional name filter.' }
     ]},
-    { id: 'g-watch', title: 'Watch', note: 'Anime only — MAL has no manga video pages. First page only (most recent/popular).', routes: [
+    { id: 'g-watch', title: 'Watch', note: 'Anime only — MAL has no manga video pages. <code>promos</code> has pages of 30; the other three are the first page only.', routes: [
       { p: '/v1/watch/episodes', ex: '/v1/watch/episodes', d: 'Recently added episodes.' },
       { p: '/v1/watch/episodes/popular', ex: '/v1/watch/episodes/popular', d: 'Popular episodes.' },
-      { p: '/v1/watch/promos', ex: '/v1/watch/promos', d: 'Recently added promotional videos.' },
+      { p: '/v1/watch/promos?page=', ex: '/v1/watch/promos', d: 'Recently added promotional videos.' },
       { p: '/v1/watch/promos/popular', ex: '/v1/watch/promos/popular', d: 'Popular promotional videos.' }
     ]},
     { id: 'g-reviews', title: 'Reviews & Recommendations (global)', note: 'Site-wide feeds, most recent first. Reviews paginate 50 per page (native <code>p=</code>); recommendations 100 per page (native <code>show=</code>).', routes: [

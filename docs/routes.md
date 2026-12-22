@@ -15,7 +15,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/users/:username/mangalist?page=&limit=` | `https://api.myanimelist.net/v2/users/:username/mangalist` when the Worker has `MAL_CLIENT_ID`; `https://myanimelist.net/mangalist/:username` otherwise, as above | `user_media_list_entries`, `cache_entries` | 2 h |
 | GET | `/v1/users/:username/full` | combines profile + statistics + favorites + updates (same profile page) | the same as its components | 6 h |
 | GET | `/v1/users/:username/about` | field derived from the profile (no new fetch) | `users`, `cache_entries` | 6 h |
-| GET | `/v1/users/:username/friends` | `https://myanimelist.net/profile/:username/friends` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/users/:username/friends` | `https://myanimelist.net/profile/:username/friends` (its first page only, 100 friends) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/clubs` | `https://myanimelist.net/profile/:username/clubs` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/reviews` | `https://myanimelist.net/profile/:username/reviews` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/recommendations` | `https://myanimelist.net/profile/:username/recommendations` | `catalog_lists`, `cache_entries` | 6 h |
@@ -35,13 +35,13 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/anime/:id/staff` | same characters route (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/statistics` | `https://myanimelist.net/anime/:id/x/stats` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/pictures` | `https://myanimelist.net/anime/:id/x/pics` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/anime/:id/news` | `https://myanimelist.net/anime/:id/x/news` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/anime/:id/news?page=` | `https://myanimelist.net/anime/:id/x/news?p=page` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/forum` | `https://myanimelist.net/anime/:id/x/forum` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/episodes?page=` | `https://myanimelist.net/anime/:id/x/episode?offset=(page-1)*100` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/episodes/:episode` | `https://myanimelist.net/anime/:id/x/episode/:episode` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/videos` | `https://myanimelist.net/anime/:id/x/video` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/anime/:id/videos/episodes` | same videos route (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/anime/:id/userupdates` | `https://myanimelist.net/anime/:id/x/stats` (the same statistics page) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/anime/:id/videos/episodes?page=` | `https://myanimelist.net/anime/:id/x/video?p=page` (the page `videos` reads) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/anime/:id/userupdates?page=` | `https://myanimelist.net/anime/:id/x/stats?show=(page-1)*75` (the same statistics page) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/themes` | field derived from `/v1/anime/:id/full` (no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/recommendations` | `https://myanimelist.net/anime/:id/x/userrecs` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/reviews?page=` | `https://myanimelist.net/anime/:id/x/reviews` | `catalog_lists`, `cache_entries` | 6 h |
@@ -60,12 +60,12 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/manga/:id/characters` | `https://myanimelist.net/manga/:id/x/characters` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/statistics` | `https://myanimelist.net/manga/:id/x/stats` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/pictures` | `https://myanimelist.net/manga/:id/x/pics` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/manga/:id/news` | `https://myanimelist.net/manga/:id/x/news` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/manga/:id/news?page=` | `https://myanimelist.net/manga/:id/x/news?p=page` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/forum` | `https://myanimelist.net/manga/:id/x/forum` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/recommendations` | `https://myanimelist.net/manga/:id/x/userrecs` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/reviews?page=` | `https://myanimelist.net/manga/:id/x/reviews` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/moreinfo` | `https://myanimelist.net/manga/:id/x/moreinfo` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/manga/:id/userupdates` | `https://myanimelist.net/manga/:id/x/stats` (the same statistics page) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/manga/:id/userupdates?page=` | `https://myanimelist.net/manga/:id/x/stats?show=(page-1)*75` (the same statistics page) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/genres/manga?filter=` | `https://myanimelist.net/manga.php?cat=genre` (the search page's "Content Filter" block) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/top/manga?page=` | `https://myanimelist.net/topmanga.php` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/top/people?page=` | `https://myanimelist.net/people.php` (native `limit=` pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
@@ -96,7 +96,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/people/:id/news` | `https://myanimelist.net/people/:id/x/news` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/watch/episodes` | `https://myanimelist.net/watch/episode` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/watch/episodes/popular` | `https://myanimelist.net/watch/episode/popular` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/watch/promos` | `https://myanimelist.net/watch/promotion` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/watch/promos?page=` | `https://myanimelist.net/watch/promotion?p=page` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/watch/promos/popular` | `https://myanimelist.net/watch/promotion/popular` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/recommendations/anime` | `https://myanimelist.net/recommendations.php?s=recentrecs&t=anime` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/recommendations/manga` | `https://myanimelist.net/recommendations.php?s=recentrecs&t=manga` | `catalog_lists`, `cache_entries` | 6 h |
@@ -341,7 +341,7 @@ Through the app on the preview D1 (`wrangler dev --remote`, 20 calls per route):
 
 No contract change: same routes, same body, same `404 NO_LOCAL_ENTRIES`, still `no-store`. Left: the 7-day `d1QueriesAdaptiveGroups` check of the new statements once the build is live (`docs/plans/random-without-table-scan/slice-01-sampled-ids.md`).
 
-**Final parity batch (2026-07-26)**: `GET /v1/producers?q=` (the real directory of ~895 producers at `/anime/producer`, the same format as the magazine directory, with `q` applied locally over the cache), `GET /v1/seasons` (the season archive at `/anime/season/archive`, grouped by descending year), `GET /v1/anime/:id/videos` (the `/x/video` page with three distinct sections: Trailers/PVs, Music Videos and episode videos), `GET /v1/anime/:id/videos/episodes` (a projection of the same page), `GET /v1/anime/:id/episodes/:episode` (the real individual episode page: title, alternative title, duration, air date and synopsis), `GET /v1/anime/:id/themes` (a projection of the `themeSongs` field already extracted by `full` — no new fetch), and `GET /v1/clubs/:id/relations` (the Anime/Manga/Character Relations sections of the club's own page — the same fetch as the detail, separate cache).
+**Final parity batch (2026-07-26)**: `GET /v1/producers?q=` (the real directory of ~895 producers at `/anime/producer`, the same format as the magazine directory, with `q` applied locally over the cache), `GET /v1/seasons` (the season archive at `/anime/season/archive`, grouped by descending year), `GET /v1/anime/:id/videos` (the `/x/video` page with three distinct sections: Trailers/PVs, Music Videos and episode videos), `GET /v1/anime/:id/videos/episodes` (the episodes of the same page, paginated since 2026-12-22), `GET /v1/anime/:id/episodes/:episode` (the real individual episode page: title, alternative title, duration, air date and synopsis), `GET /v1/anime/:id/themes` (a projection of the `themeSongs` field already extracted by `full` — no new fetch), and `GET /v1/clubs/:id/relations` (the Anime/Manga/Character Relations sections of the club's own page — the same fetch as the detail, separate cache).
 
 **Fixes of 2026-12-22 — the current season, and an episode's label.** In the archive, the current season's link is `/anime/season`, with the season only in its text (`Winter 2027`), so `/v1/seasons` left it out: 442 seasons before, 443 after. If MAL ever links it by year and season as well, it is still listed once. In an episode page, `Recap` or `Filler` is a `<span>` inside the heading, and it came out at the end of `title`; `/v1/anime/:id/episodes/:episode` now has it as `filler` and `recap`, booleans with the same meaning as in the episode list (checked on 20/26 and 21/50). An episode cached before this and served stale gets the two fields from the label its title still ends in (`withTypeFlags`), so the shape holds without a migration that would scan the production tables.
 
@@ -642,6 +642,27 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 So favorites have no source but the profile page. The undocumented routes are not used here: nothing says they will stay or what they answer.
 
 **"Just a moment" and "access denied" do not count on a page MAL wrote (2026-12-22).** The validator looked for the two phrases anywhere in the page, and MAL's search page repeats the query, so `/v1/manga?q=just a moment` was refused as a challenge. A page whose `<title>` ends in `- MyAnimeList.net` is no longer checked for them; every page fetched that day had such a title, and a block page does not. `cf-chl`, `challenge-platform` and `window.gokuProps =` still count anywhere.
+
+## Lists that stopped at the first page (2026-12-22)
+
+Until this date `/v1/anime/:id/videos/episodes`, `/v1/anime|manga/:id/news`, `/v1/watch/promos` and `/v1/anime|manga/:id/userupdates` returned MAL's first page, said nothing about the rest, and refused `page` as if it were a typo. They take `page` now, one MAL page per request, and carry `meta.pagination`.
+
+| Route | MAL's parameter | Rows per page | Link to the next page | Past the end |
+| --- | --- | --- | --- | --- |
+| `videos/episodes` | `?p=2` | 40 | `More` | 200, "No episode video has been added to this title." |
+| `news` | `?p=2` | 30 | `More News` | 200, the heading and no rows |
+| `watch/promos` | `?p=2` | 30 | `More` | 404 |
+| `userupdates` | `?show=75`, counted in rows | 75 | `Next Page` | 404 |
+
+**Measured on 2026-12-22**, on the first and second pages and past the end. One Piece (21) has 28 pages of episode videos, the last with 25. Berserk (manga 2), which had 25 news items on 2026-11-18, has an empty page 2, and the page of 13 items in the fixture of manga 4632 has no `More News` link. Manga 120000 has 30 updates, no `Next Page` link, and a 404 at `show=75`. Pages 1 and 2 of the videos, the news and the promos share no item. None of these redirects to page 1. Not measured: the last page of the promos, and a last page that is exactly full.
+
+**`hasNextPage` is MAL's own link, not the page's size** (`src/parsers/next-page.ts`). Each of these pages links the next one only while there is one, so a row the parser skips does not end the list early. The other paginated routes still derive it from the size.
+
+**A 404 on `userupdates` can be the end of the list or an id with no title**, so past page 1 the title's own page decides between `200 []` and `404`, as for the episodes (see "Single-episode titles have no episode page").
+
+**Cache.** The keys carry `:page:N` on every page, and the stored value is `{ items, hasNextPage }`. The old keys (`…:news`, `…:userupdates`, `catalog:watch:promos:recent`) are no longer read, and the retention cron deletes them. `/v1/anime/:id/videos` is unchanged and keeps its own key, so MAL's first video page is fetched once for each of the two routes.
+
+**`/v1/users/:username/friends` still stops at the first page**, 100 friends. MAL has more under `?p=`, but the page has been behind its challenge since 2026-12-07, so what it does past the first page could not be measured. `/v1/people/:id/news`, `/v1/watch/episodes` and the two `popular` lists also return one page.
 
 ## Health and configuration errors
 

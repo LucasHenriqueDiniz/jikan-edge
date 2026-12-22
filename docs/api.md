@@ -16,7 +16,7 @@ The two lists are read from MyAnimeList's official API (`api.myanimelist.net`) w
 
 `limit` (default 100, maximum 300) **exists only on these two routes**, which paginate over D1. Elsewhere it is a 400 `UNSUPPORTED_PARAMETER`: the response there is a MAL page, and slicing it would give a different result from what the same `limit` means in Jikan.
 
-`page` runs from 1 to 1000, and an invalid value is a 400 `INVALID_PAGE` — it is no longer silently corrected. Every paginated route carries `meta.pagination` with `{ page, limit, count, total, hasNextPage }`; `total` is a number only here, where the count comes from the local database.
+`page` runs from 1 to 1000, and an invalid value is a 400 `INVALID_PAGE` — it is no longer silently corrected. Every paginated route carries `meta.pagination` with `{ page, limit, count, total, hasNextPage }`; `total` is a number only here, where the count comes from the local database. `/v1/users/:username/friends` is not paginated: it returns MAL's first page, up to 100 friends.
 
 A parameter the route does not declare is a 400: `UNKNOWN_PARAMETER` if the name does not exist anywhere, `UNSUPPORTED_PARAMETER` if it exists in Jikan v4 and this API does not honor it — in that case the message says why and points at the substitute.
 
