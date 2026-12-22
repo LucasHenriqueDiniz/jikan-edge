@@ -53,4 +53,6 @@ export const MANGA_PARSER_VERSION = 'manga-html-v3';
 
 // Same reasoning as TOP_ANIME_PARSER_VERSION: the top list is a different shape from the detail,
 // and sharing one version coupled their invalidation for no reason.
-export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v1';
+//
+// v2: `type` was cut to its first word ("Light Novel" came out as "Light").
+export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v2';

@@ -40,6 +40,11 @@ Published version: to be confirmed.
   its row at the end instead. Longer synopses do not change, and a title without one is still `null`.
   *Before:* `GET /v1/anime?q=naruto` → *Road of Naruto* with `synopsis: null`.
   *After:* `"In celebration of 20 years of Naruto, …"`.
+- **The rankings give the whole type.** `/v1/top/anime` and `/v1/top/manga` cut a type of two words to
+  the first one: a light novel was `"Light"`, and a TV special was `"TV"`, which is a different type.
+  They are now `"Light Novel"` and `"TV Special"`, the words the detail routes use.
+  *Before:* `GET /v1/top/anime` → 60022 (*One Piece Fan Letter*) with `type: "TV"`.
+  *After:* `type: "TV Special"`.
 
 ## 2026-12-21
 

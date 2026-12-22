@@ -34,7 +34,7 @@ function rowInformation(row: string): {
   const [typeVolumes, startDate, membersText] = segments;
   const volumesMatch = typeVolumes?.match(/\((\d+)/);
   return {
-    type: typeVolumes?.match(/^(\S+)/)?.[1] ?? null,
+    type: typeVolumes?.match(/^([^(]+?)\s*(?:\(|$)/)?.[1] ?? null,
     volumes: volumesMatch ? Number(volumesMatch[1]) : null,
     startDate: startDate || null,
     members: numeric(membersText?.match(/([\d,]+)/)?.[1] ?? null),

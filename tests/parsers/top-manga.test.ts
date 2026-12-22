@@ -19,3 +19,18 @@ describe('top manga parser', () => {
     expect(entries[1]).toMatchObject({ malId: 656, title: 'Vagabond', score: 9.24, volumes: 37 });
   });
 });
+
+// The row of 23751 (Monogatari Series: Second Season) in `topmanga.php`, fetched on 2026-12-22:
+// `Light Novel (6 vols)`.
+describe('a type with two words', () => {
+  const row = readFileSync('tests/fixtures/manga/top-manga-light-novel-real.html', 'utf8');
+
+  it('is read whole', () => {
+    expect(parseTopManga(row)[0]).toMatchObject({ malId: 23751, type: 'Light Novel', volumes: 6 });
+  });
+
+  it('is still read when no count follows it', () => {
+    const withoutCount = row.replace(/Light Novel \([^)]*\)/, 'Light Novel');
+    expect(parseTopManga(withoutCount)[0]).toMatchObject({ malId: 23751, type: 'Light Novel', volumes: null });
+  });
+});
