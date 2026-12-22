@@ -408,7 +408,7 @@ pnpm install</pre>
       { p: '/v1/anime/:id/characters', ex: '/v1/anime/1/characters', d: 'Characters with voice actors.' },
       { p: '/v1/anime/:id/staff', ex: '/v1/anime/1/staff', d: 'Staff with positions. Derived from the characters page — no extra upstream fetch.' },
       { p: '/v1/anime/:id/episodes', ex: '/v1/anime/21/episodes?page=2', d: 'Episode list, 100 per page (<code>?page=</code>), each flagged <code>filler</code>/<code>recap</code>.' },
-      { p: '/v1/anime/:id/episodes/:episode', ex: '/v1/anime/1/episodes/1', d: 'Single episode: title, alt title, duration, aired date, synopsis.' },
+      { p: '/v1/anime/:id/episodes/:episode', ex: '/v1/anime/1/episodes/1', d: 'Single episode: title, alt title, duration, aired date, synopsis, and the <code>filler</code>/<code>recap</code> flags.' },
       { p: '/v1/anime/:id/videos', ex: '/v1/anime/1/videos', d: 'Trailers/PVs, music videos and episode videos.' },
       { p: '/v1/anime/:id/videos/episodes', ex: '/v1/anime/1/videos/episodes', d: 'Episode videos only (projection of videos).' },
       { p: '/v1/anime/:id/pictures', ex: '/v1/anime/1/pictures', d: 'Picture gallery.' },

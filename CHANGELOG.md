@@ -50,6 +50,28 @@ Published version: to be confirmed.
   among them, so their ids could not be found for the `magazines` filter of the manga search.
   *Before:* `GET /v1/magazines?q=shounen%20jump` → 4 magazines, without *Shounen Jump (Weekly)*.
   *After:* 6, with it (id 83) and *Shounen Jump (Monthly)* (id 129).
+- **The season list includes the current season.** `/v1/seasons` left out the one season MyAnimeList
+  shows as current. *Before:* `GET /v1/seasons` → `{"year":2027,"seasons":["spring","summer"]}`
+  first. *After:* `{"year":2027,"seasons":["winter","spring","summer"]}`.
+- **An episode's title no longer ends in "Recap" or "Filler".** MyAnimeList prints that label next to
+  the title, and `/v1/anime/{id}/episodes/{episode}` read both as the title. The label is now in the
+  `recap` and `filler` fields, below. *Before:* `GET /v1/anime/20/episodes/26` →
+  `title: "Special Report: Live from the Forest of Death! Recap"`. *After:*
+  `title: "Special Report: Live from the Forest of Death!"`.
+- **Images in the recommendation feeds are the full-size ones.** `imageUrl` and `recommendedImageUrl`
+  were MyAnimeList's thumbnails in the same two feeds and in `/v1/users/{user}/recommendations`.
+  *Before:* `GET /v1/recommendations/anime` → `…/images/anime/1895/142748t.jpg` (4 KB).
+  *After:* `…/images/anime/1895/142748.jpg` (62 KB).
+- **Accented letters are decoded wherever MyAnimeList writes them as HTML entities.** *Before:*
+  `GET /v1/people/118/voices` → `characterName: "Geb&auml;ude-B&auml;ude"`. *After:*
+  `"Gebäude-Bäude"`. Voice roles are fetched again at once; any other route with such a letter
+  changes when its cached copy expires.
+
+### Added
+
+- **`filler` and `recap` on a single episode.** `/v1/anime/{id}/episodes/{episode}` has the two
+  booleans the episode list already had, with the same meaning. *Before:* neither field.
+  *After:* `GET /v1/anime/20/episodes/26` → `filler: false`, `recap: true`.
 
 ## 2026-12-21
 

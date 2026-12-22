@@ -13,11 +13,17 @@ export const entrySchema = z.object({
   username: z.string().nullable(),
 });
 
+// This page embeds MAL's small copy, the original's name plus a `t`: `148976t.jpg` for `148976.jpg`.
+// Not in `originalImage`, which every route goes through and where the `t` could mean something else.
+function withoutThumbnailSuffix(url: string | null): string | null {
+  return url?.replace(/(\/\d+)t(\.(?:jpg|webp))$/i, '$1$2') ?? null;
+}
+
 function parseSide(side: string): { malId: number; title: string; imageUrl: string | null } {
   return {
     malId: Number(side.match(/^id="#raArea\d_(\d+)"/i)?.[1]),
     title: decodeHtml(side.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? ''),
-    imageUrl: imageFrom(side),
+    imageUrl: withoutThumbnailSuffix(imageFrom(side)),
   };
 }
 

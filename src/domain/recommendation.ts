@@ -9,5 +9,5 @@ export interface RecommendationEntry {
   username: string | null;
 }
 
-// v3: entries with a very long title were dropped.
+// v3: entries with a very long title were dropped, and `imageUrl` was MAL's thumbnail.
 export const RECOMMENDATION_PARSER_VERSION = 'recommendation-html-v3';

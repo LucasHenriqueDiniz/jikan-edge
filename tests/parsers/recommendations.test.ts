@@ -44,3 +44,21 @@ describe('a recommendation with a very long title', () => {
     expect(parseRecommendations(withoutFirstTitle, true)).toEqual([]);
   });
 });
+
+// The recommendation pages embed MAL's thumbnail (`…/142748t.jpg`); the rest of this API serves the
+// original.
+describe('recommendation images', () => {
+  const card = readFileSync('tests/fixtures/recommendations/anime-long-title-real.html', 'utf8');
+
+  it('are the original, not the thumbnail', () => {
+    expect(parseRecommendations(card)[0]).toMatchObject({
+      imageUrl: 'https://cdn.myanimelist.net/images/anime/1895/142748.jpg',
+      recommendedImageUrl: 'https://cdn.myanimelist.net/images/anime/1963/160339.jpg',
+    });
+  });
+
+  it('are the original in webp too', () => {
+    const [entry] = parseRecommendations(card.replaceAll('.jpg', '.webp'));
+    expect(entry.imageUrl).toBe('https://cdn.myanimelist.net/images/anime/1895/142748.webp');
+  });
+});

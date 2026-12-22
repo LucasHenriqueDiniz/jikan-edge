@@ -4,7 +4,8 @@ import { ParserError } from './html';
 
 export type { SeasonArchiveEntry };
 
-export const SEASON_ARCHIVE_PARSER_VERSION = 'season-archive-html-v2';
+// v3: the season MAL shows as current was missing.
+export const SEASON_ARCHIVE_PARSER_VERSION = 'season-archive-html-v3';
 
 const SEASON_ORDER = ['winter', 'spring', 'summer', 'fall'];
 export const entrySchema = z.object({
@@ -12,18 +13,24 @@ export const entrySchema = z.object({
   seasons: z.array(z.string()).min(1),
 });
 
+const SEASON_LINK =
+  /href="https:\/\/myanimelist\.net\/anime\/season\/(?<year>\d{4})\/(?<season>winter|spring|summer|fall)"/gi;
+// The current season's link is `/anime/season`, so only its text says which one it is. The breadcrumb
+// has the same href, around "Seasonal Anime".
+const CURRENT_SEASON_LINK =
+  /href="https:\/\/myanimelist\.net\/anime\/season"[^>]*>\s*(?<season>winter|spring|summer|fall)\s+(?<year>\d{4})\s*<\/a>/gi;
+
 export function parseSeasonArchive(html: string): SeasonArchiveEntry[] {
   const byYear = new Map<number, Set<string>>();
-  for (const match of html.matchAll(
-    /href="https:\/\/myanimelist\.net\/anime\/season\/(\d{4})\/(winter|spring|summer|fall)"/gi,
-  )) {
-    const year = Number(match[1]);
+  for (const match of [...html.matchAll(SEASON_LINK), ...html.matchAll(CURRENT_SEASON_LINK)]) {
+    const { year: yearText, season } = match.groups as { year: string; season: string };
+    const year = Number(yearText);
     let seasons = byYear.get(year);
     if (!seasons) {
       seasons = new Set();
       byYear.set(year, seasons);
     }
-    seasons.add(match[2].toLowerCase());
+    seasons.add(season.toLowerCase());
   }
   const list = [...byYear.entries()]
     .map(([year, seasons]) => ({ year, seasons: SEASON_ORDER.filter((season) => seasons.has(season)) }))

@@ -22,4 +22,5 @@ export interface VoiceActingRole {
   characterImageUrl: string | null;
 }
 
-export const PERSON_MEDIA_PARSER_VERSION = 'person-media-html-v2';
+// v3: accented letters MAL writes as named entities (`Geb&auml;ude`) are decoded.
+export const PERSON_MEDIA_PARSER_VERSION = 'person-media-html-v3';
