@@ -244,6 +244,7 @@ footer a { color: var(--paper-dim); }
             <ul>
               <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code>, <code>local</code> (random routes), <code>rate_limited</code>, <code>error</code>, <code>unknown</code> (no cache behind the route, such as <code>/health</code>)</li>
               <li><code>X-Request-Id</code> — per-request UUID</li>
+              <li><code>X-Stale-Reason</code> — <code>source-blocked</code> when the refresh failed because MyAnimeList blocks the page (see <a href="#g-users">Users</a>)</li>
               <li><code>X-Worker-Version</code> — deployed version</li>
               <li><code>Retry-After</code> — on <code>429</code>, and on a <code>503</code> worth retrying</li>
               <li><code>ETag</code> — on a <code>200</code> from <code>/v1</code>, except <code>/v1/random/*</code> (never cacheable); send it back as <code>If-None-Match</code> and an unchanged resource answers <code>304</code></li>
@@ -459,7 +460,7 @@ pnpm install</pre>
       { p: '/v1/people/:id/pictures', ex: '/v1/people/1/pictures', d: 'Picture gallery.' },
       { p: '/v1/people/:id/news', ex: '/v1/people/1/news', d: 'News entries.' }
     ]},
-    { id: 'g-users', title: 'Users', note: 'Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.', routes: [
+    { id: 'g-users', title: 'Users', note: '<b>What still updates:</b> since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare\'s network, where this API runs. <code>animelist</code>, <code>mangalist</code> and <code>statistics</code> still update, from MyAnimeList\'s official API. <b>Favorites, the profile, full, about, userupdates, friends, clubs, reviews and recommendations do not</b>: the official API does not offer them for other users. A route already cached for that user answers with the last copy, <code>meta.stale: true</code>; any other answers <code>502 UPSTREAM_SUSPICIOUS</code>, and retrying does not help while the block lasts.</p><p class="note">Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.', routes: [
       { p: '/v1/users?q=&page=', ex: '/v1/users?q=xinil', d: 'Search users (24 per page). No match is <code>200</code> with an empty list.' },
       { p: '/v1/users/:username', ex: '/v1/users/Xinil', d: 'Public profile.' },
       { p: '/v1/users/:username/full', ex: '/v1/users/Xinil/full', d: 'Profile + statistics + favorites + updates combined.' },

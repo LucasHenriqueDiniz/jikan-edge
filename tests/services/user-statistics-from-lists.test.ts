@@ -7,7 +7,7 @@ import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
 import type { UserListSource } from '../../src/ports/driven/user-list-source.port';
 import { ServiceError } from '../../src/services/cacheable';
-import { PRIVATE_LIST_STATISTICS, UserService } from '../../src/services/user.service';
+import { PRIVATE_LIST_STATISTICS, statisticsBlocked, UserService } from '../../src/services/user.service';
 
 // `/statistics` while MyAnimeList challenges the profile page (since 2026-12-07): counted from the lists
 // the official API returns, and only then. Built from the ports alone.
@@ -259,6 +259,24 @@ describe('statistics while the profile page is challenged', () => {
     const error = await service.statistics('tester', 'req').catch((caught: unknown) => caught);
     expect(error).toMatchObject({ code: 'PRIVATE_PROFILE', status: 403 });
     expect((error as ServiceError).message).not.toMatch(/block|challenge/i);
+  });
+
+  it('say the profile is blocked and the lists failed, when neither answered and nothing is cached', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { store } = inMemoryStore();
+    const blocked: CatalogSource = {
+      async getHtml(url) {
+        return { kind: 'suspicious', reason: 'challenge_or_login', metadata: { ...metadata, url, status: 202 } };
+      },
+    };
+    const service = new UserService(store, blocked, config, undefined, api('upstream_error').source);
+
+    await expect(service.statistics('tester', 'req')).rejects.toMatchObject({
+      code: 'UPSTREAM_SUSPICIOUS',
+      status: 502,
+      message: statisticsBlocked(true),
+    });
   });
 
   it('answer 404 NOT_FOUND for a user the API does not know', async () => {

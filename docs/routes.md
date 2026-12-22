@@ -188,6 +188,8 @@ Pagination added 2026-07-27: `reviews/anime|manga?page=` (MAL's native `p=` para
 
 **A season MyAnimeList has not opened answers `200` with `data: []` (2026-12-22).** MAL has no page for it and answers `303` to `/anime/season` (checked on `2027/fall` and `2030/winter`; `2027/winter`, `spring` and `summer` answered `200`). The client follows the redirect, and the current season's page carries the same marker, so its 94 titles were served and cached as the season asked for. `seasonByYear` now compares `metadata.finalUrl` with the path it asked for (`landedOnAnotherPath`). A redirect to a page that is not a season page still fails on the marker. `SEASON_PARSER_VERSION` → `season-html-v4`.
 
+**`score` and `startDate` on the season cards (2026-12-22).** The two are read from hidden fields MAL keeps for sorting the cards in the browser, where a value it does not have is written as zeros. An unscored title came out as `score: 0` (all 434 of `/anime/season/later`, 34 of `/anime/season/schedule`) and dates as `"20271000"` or `"00000000"`. `score` is now `null` there, and `startDate` is written the way search writes it: `2027-01-13`, `2027-10` when MAL has no day (7 of the upcoming titles), `2027` when it has no month (143), `null` when it has nothing (284). It applies to `seasons/now`, `seasons/upcoming`, `seasons/:year/:season` and `schedules`. The rankings keep MAL's own text (`Sep 2023 - Mar 2024`), which is a period, not a date. Fixture: `tests/fixtures/anime/season-upcoming-real.html`. `SEASON_PARSER_VERSION` → `season-html-v5` and `SCHEDULE_PARSER_VERSION` → `schedule-html-v5`.
+
 **Fix of 2026-08-27 — `type` was `null` on every season entry.** The 891 entries of `seasons/now`, `seasons/upcoming` and `seasons/:year/:season`, plus the 130 of `schedules`, promised a field the parser filled with a literal `null` (`type: null` written in the code). The data was always on the page: each card carries its own medium in its class list, next to the `js-anime-type-all` they all have — `class="... js-seasonal-anime js-anime-type-all js-anime-type-5"`.
 
 **The obvious anchor would be the wrong one.** The season page groups the cards under `<div class="anime-header">TV (New)</div>`, `ONA`, `Movie` and so on, and reading the header looks equivalent — but the `schedules` page reuses exactly the same cards under **weekday** headers, so there the header would say "Monday". The card's own class is the only source that works on both.
@@ -536,7 +538,7 @@ Why the overloads stopped is not settled. They stopped as the retention drained 
 
 ## MyAnimeList challenges profile and list pages fetched from Cloudflare (2026-12-07)
 
-Every `/v1/users/:username/*` route that reads a profile or list page has failed to refresh since about 2026-12-07 16:00 UTC: the profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`, `animelist` and `mangalist`. The last refreshes seen in production were Xinil's favorites and updates, at 15:55 UTC that day. A cached user is served stale with `refreshFailed: true`; a user nobody cached answers `502 UPSTREAM_SUSPICIOUS`. `/v1/users?q=` (`users.php`) and every catalog route still refresh.
+Every `/v1/users/:username/*` route that reads a profile or list page has failed to refresh since about 2026-12-07 16:00 UTC: the profile, `statistics`, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews`, `recommendations`, `animelist` and `mangalist`. The last refreshes seen in production were Xinil's favorites and updates, at 15:55 UTC that day; one other user's favorites did refresh later, on 2026-12-10 at 03:07 UTC (seen 2026-12-22). A cached user is served stale with `refreshFailed: true`; a user nobody cached answers `502 UPSTREAM_SUSPICIOUS`. `/v1/users?q=` (`users.php`) and every catalog route still refresh.
 
 **What MyAnimeList sends.** Measured on 2026-12-13 from a Worker on Cloudflare's network (`wrangler dev --remote`, colo POA), with this API's user agent:
 
@@ -625,6 +627,19 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 **The user search does not reach the profile.** `/v1/users?q=` for `xinil`, `abcde` and `naruto` answered `200`; for `ZeroCrystal`, `nekomata1037` and `zerocrysta`, `502`. A query that matches one user exactly, or leaves only one result, makes MyAnimeList redirect to that user's profile page, which is challenged. So the search cannot stand in for the profile of the user asked for (`docs/plans/profile-without-page/slice-02-profile-basics-from-search.md`).
 
 **The challenge says its name.** The profile, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
+
+**The message says what a caller can do about it (2026-12-22).** For a page under `/profile/` (`metadata.finalUrl`, so a user search redirected to a profile counts too), `sourceError` now says since when MyAnimeList blocks these pages, that its official API does not offer the data for other users, and that a retry does not help while the block lasts (`profileBlocked`; the favorites route names favorites). `statistics` has its own message, because the lists are a second source. `CHALLENGED` stays for every other challenged page, such as the list pages. Code and status do not change.
+
+**A stale copy says why (2026-12-22).** When the refresh failed on a challenged profile or list page, the response carries `X-Stale-Reason: source-blocked`. It is a header, like `X-Statistics-Source`, so `meta` keeps its shape. It is not sent when the copy is stale for any other reason, or while another request is refreshing.
+
+**What the official API has beyond its documentation, measured without a client id (2026-12-22).** Without one, a route that exists answers `403` and a route that does not answers `404`:
+
+| Route under `https://api.myanimelist.net` | Answer |
+| --- | --- |
+| `/v2/users/{name}/favorites`, `/v2/users/@me/favorites` and variations | `404`: there is no favorites route |
+| `/v2/characters/{id}`, `/v2/people/{id}`, `/v2/anime/{id}/characters` | `403`: they exist, and are not in the public documentation |
+
+So favorites have no source but the profile page. The undocumented routes are not used here: nothing says they will stay or what they answer.
 
 **"Just a moment" and "access denied" do not count on a page MAL wrote (2026-12-22).** The validator looked for the two phrases anywhere in the page, and MAL's search page repeats the query, so `/v1/manga?q=just a moment` was refused as a challenge. A page whose `<title>` ends in `- MyAnimeList.net` is no longer checked for them; every page fetched that day had such a title, and a block page does not. `cf-chl`, `challenge-platform` and `window.gokuProps =` still count anywhere.
 

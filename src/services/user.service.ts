@@ -80,6 +80,17 @@ interface UserFullProfile {
 export const PRIVATE_LIST_STATISTICS =
   "This user's anime or manga list is private, so its statistics cannot be counted from it, and the profile page that shows them could not be read.";
 
+/**
+ * The message when the profile page is blocked and the lists did not answer either. Unlike the rest of
+ * the profile, statistics have that second source, so it does not say a retry is wasted.
+ */
+export const statisticsBlocked = (hasOfficialLists: boolean): string =>
+  `MyAnimeList has blocked profile pages for this server since 2026-12-07, no copy of these statistics is cached, and ${
+    hasOfficialLists
+      ? "they could not be counted from the user's anime and manga lists."
+      : 'this deployment has no MyAnimeList client id to count them from the lists.'
+  }`;
+
 export class UserService {
   private readonly deps: CacheDeps;
   private readonly users: CatalogStore['users'];
@@ -169,6 +180,10 @@ export class UserService {
     } catch (error) {
       const derived = await this.statisticsFromLists(username, key, requestId, true);
       if (derived) return derived;
+      if (error instanceof ServiceError && error.sourceBlocked)
+        throw new ServiceError(error.code, error.status, statisticsBlocked(Boolean(this.officialLists)), {
+          sourceBlocked: true,
+        });
       throw error;
     }
     if (profileResult.stale) {
@@ -183,6 +198,7 @@ export class UserService {
       cached: profileResult.cached,
       stale: profileResult.stale,
       refreshFailed: profileResult.refreshFailed,
+      sourceBlocked: profileResult.sourceBlocked,
       fetchedAt: profileResult.fetchedAt,
       // The statistics are written by the profile refresh, so they share its freshness. Left out, the
       // route had no TTL to announce and answered with no Cache-Control at all.
@@ -228,6 +244,7 @@ export class UserService {
       cached: anime.cached && manga.cached,
       stale: anime.stale || manga.stale,
       refreshFailed: anime.refreshFailed || manga.refreshFailed,
+      sourceBlocked: anime.sourceBlocked || manga.sourceBlocked,
       fetchedAt,
       ttlSeconds: ttlUntilFirstExpiry(fetchedAt, [anime, manga]),
       derivedFrom: 'lists',
@@ -244,7 +261,7 @@ export class UserService {
       () => this.favorites.get(key),
       async () => {
         const source = await this.source.getHtml(profileUrl(username), ['Favorites']);
-        if (source.kind !== 'success') throw sourceError(source);
+        if (source.kind !== 'success') throw sourceError(source, 'favorites');
         const value = parseUserFavorites(source.value);
         const fetchedAt = new Date().toISOString();
         await this.favorites.put(key, value, fetchedAt, FAVORITES_PARSER_VERSION);
@@ -292,6 +309,8 @@ export class UserService {
       stale: profile.stale || statistics.stale || favorites.stale || updates.stale,
       refreshFailed:
         profile.refreshFailed || statistics.refreshFailed || favorites.refreshFailed || updates.refreshFailed,
+      sourceBlocked:
+        profile.sourceBlocked || statistics.sourceBlocked || favorites.sourceBlocked || updates.sourceBlocked,
       fetchedAt: profile.fetchedAt,
       ttlSeconds: ttlUntilFirstExpiry(profile.fetchedAt, [profile, statistics, favorites, updates]),
     };

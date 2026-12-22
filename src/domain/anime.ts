@@ -122,4 +122,6 @@ export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v2';
 // v3: `continuing` on every season entry.
 //
 // v4: a season MyAnimeList has not opened was cached with the current season's titles.
-export const SEASON_PARSER_VERSION = 'season-html-v4';
+//
+// v5: an unknown `score` is null instead of 0, and `startDate` is a date instead of MAL's sort key.
+export const SEASON_PARSER_VERSION = 'season-html-v5';

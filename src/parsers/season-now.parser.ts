@@ -57,6 +57,21 @@ function cardChunks(html: string): string[] {
   return html.split(CARD_MARKER).slice(1);
 }
 
+// The hidden `js-score` and `js-start_date` fields exist for MAL's own sorting in the browser, so they
+// always hold a number: `0` is an unscored title, and a date part MAL does not know is written as
+// zeros. Neither is a value. The date comes out the way search writes it: `2027-01-13`, `2027-10`
+// without the day, `2027` without the month, null when nothing is known.
+function startDateOf(raw: string | null): string | null {
+  const match = raw?.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!match || match[1] === '0000') return null;
+  const [, year, month, day] = match;
+  if (month === '00') return year;
+  const date = day === '00' ? `${year}-${month}` : `${year}-${month}-${day}`;
+  // Parsing alone would let 2027-02-30 through: JavaScript reads it as March 2.
+  const parsed = new Date(date);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date) ? date : null;
+}
+
 function parseCard(chunk: string): AnimeListEntry | null {
   const link = chunk.match(
     /<a href="https:\/\/myanimelist\.net\/anime\/(\d+)\/[^"]*" class="link-title">([^<]+)<\/a>/i,
@@ -66,10 +81,10 @@ function parseCard(chunk: string): AnimeListEntry | null {
     malId: Number(link[1]),
     title: decodeHtml(link[2]),
     imageUrl: imageFrom(chunk),
-    score: numeric(chunk.match(/class="js-score">([\d.]+)<\/span>/i)?.[1] ?? null),
+    score: numeric(chunk.match(/class="js-score">([\d.]+)<\/span>/i)?.[1] ?? null) || null,
     type: typeOf(chunk),
     episodes: numeric(chunk.match(/<span>(\d+)\s*eps?<\/span>/i)?.[1] ?? null),
-    startDate: chunk.match(/class="js-start_date">(\d+)<\/span>/i)?.[1] ?? null,
+    startDate: startDateOf(chunk.match(/class="js-start_date">(\d+)<\/span>/i)?.[1] ?? null),
     members: numeric(chunk.match(/class="js-members">(\d+)<\/span>/i)?.[1] ?? null),
   };
   const parsed = entrySchema.safeParse(candidate);
