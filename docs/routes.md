@@ -684,6 +684,8 @@ Hardened on 2026-07-27, before public announcement. Two limits per **global IP**
 - **Burst**: 30 requests / 10 s per IP (`API_BURST_LIMIT`).
 - **Sustained**: 60 requests / 60 s per IP (`API_RATE_LIMIT`).
 
+The key is the client's address: an IPv4 address as it is, an IPv6 client by its /64 network, an IPv4-mapped IPv6 address as the IPv4 one (`rateLimitKey`, 2026-12-22). People behind one /64 share a budget, as people behind one IPv4 address always did.
+
 It mirrors Jikan's own public policy (3 req/s, 60 req/min). Exceeded → 429 `RATE_LIMITED` with `Retry-After: 10` (burst) or `60` (sustained). Cloudflare's Rate Limiting API is colo-local and eventually consistent — the cut is not exact at the boundary (verified in production: a burst of 40 requests alternating across different routes produced 429s, confirming the key is global per IP and not per route), so treat the numbers as an operational target, not a rigid contract.
 
 ## Cache flow

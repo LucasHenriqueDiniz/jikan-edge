@@ -202,7 +202,7 @@ Two per-IP windows, enforced globally across all routes (mirroring Jikan's own p
 - **30 requests / 10 seconds** (burst)
 - **60 requests / minute** (sustained)
 
-Exceeding either returns `429` with a `Retry-After` header. The key is the client IP alone, not IP-plus-route — a per-route key would let one client multiply its budget by the number of routes.
+Exceeding either returns `429` with a `Retry-After` header. The key is the client IP alone (an IPv6 client counts as its /64 network), not IP-plus-route — a per-route key would let one client multiply its budget by the number of routes.
 
 ## Caching
 

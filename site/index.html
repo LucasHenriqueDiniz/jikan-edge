@@ -679,7 +679,7 @@ footer .stamp .kanji { color: var(--vermillion); }
       </div>
     </div>
     <div class="ratebox reveal">
-      <b>Rate limits</b> — two per-IP windows enforced globally across all routes, mirroring Jikan's own policy:
+      <b>Rate limits</b> — two per-IP windows (an IPv6 client counts as its /64 network) enforced globally across all routes, mirroring Jikan's own policy:
       <b>30&nbsp;req / 10&nbsp;s</b> burst and <b>60&nbsp;req / min</b> sustained. Exceeding either returns
       <code>429</code> with a <code>Retry-After</code> header.
     </div>
@@ -864,7 +864,7 @@ footer .stamp .kanji { color: var(--vermillion); }
     '   - manga search results carry volumes, not episodes.',
     '   - every entity carries url (the canonical MyAnimeList link).',
     '5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by',
-    '   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP).',
+    '   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).',
     '6. Query parameters are strict: anything the route does not accept returns 400 rather than being',
     '   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan',
     '   has it and this API does not, and the message says why. Refused on search: sfw, max_score,',
