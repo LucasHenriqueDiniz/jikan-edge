@@ -18,12 +18,34 @@ describe('season now parser', () => {
       title: 'Mushoku Tensei III: Isekai Ittara Honki Dasu',
       score: 8.78,
       members: 280213,
-      startDate: '20260706',
+      startDate: '2026-07-06',
     });
   });
   it('flags a snapshot missing the terminal marker as partial', () => {
     const result = parseSeasonNowSnapshot(html.replace('</html>', ''));
     expect(result.kind).toBe('partial');
+  });
+});
+
+// Three contiguous cards of the real `/anime/season/later` page (2026-12-22), one per way MAL leaves a
+// date unfinished. None of the three has a score, which the page writes as 0.
+describe('values MyAnimeList does not know', () => {
+  const upcoming = readFileSync('tests/fixtures/anime/season-upcoming-real.html', 'utf8');
+  const byId = new Map(parseSeasonNow(upcoming).map((entry) => [entry.malId, entry]));
+
+  it('gives an unscored title no score', () => {
+    expect([...byId.values()].map((entry) => entry.score)).toEqual([null, null, null]);
+  });
+
+  it('writes only the part of the date that is known', () => {
+    expect(byId.get(59068)?.startDate).toBe('2027-10');
+    expect(byId.get(59873)?.startDate).toBe('2027');
+    expect(byId.get(61006)?.startDate).toBeNull();
+  });
+
+  it('gives no date for one that is not on the calendar', () => {
+    const invented = parseSeasonNow(upcoming.replace('20271000', '20271300').replace('20270000', '20271399'));
+    expect(invented.map((entry) => entry.startDate)).toEqual([null, null, null]);
   });
 });
 

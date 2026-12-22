@@ -7,7 +7,7 @@ import { parseSeasonalEntries } from './season-now.parser';
 
 // v4: the shared seasonal card parser started emitting `type`, which was null on every entry here
 // too — the schedule reuses the same cards, one day heading at a time.
-export const SCHEDULE_PARSER_VERSION = 'schedule-html-v4';
+export const SCHEDULE_PARSER_VERSION = 'schedule-html-v5';
 
 export function parseScheduleByDay(html: string): ScheduleByDay {
   const result = Object.fromEntries(SCHEDULE_DAYS.map((day) => [day, []])) as unknown as ScheduleByDay;

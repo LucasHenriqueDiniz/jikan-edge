@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseScheduleByDay } from '../../src/parsers/schedule.parser';
 
-function card(malId: number, title: string, typeId = 1): string {
-  return `<div class="js-seasonal-anime js-anime-type-all js-anime-type-${typeId}"><h2 class="h2_anime_title"><a href="https://myanimelist.net/anime/${malId}/X" class="link-title">${title}</a></h2><span class="js-members">100</span><span class="js-score">8.00</span><span class="js-start_date">20260101</span><img data-src="https://cdn.myanimelist.net/x.jpg"></div>`;
+function card(malId: number, title: string, typeId = 1, score = '8.00', startDate = '20260101'): string {
+  return `<div class="js-seasonal-anime js-anime-type-all js-anime-type-${typeId}"><h2 class="h2_anime_title"><a href="https://myanimelist.net/anime/${malId}/X" class="link-title">${title}</a></h2><span class="js-members">100</span><span class="js-score">${score}</span><span class="js-start_date">${startDate}</span><img data-src="https://cdn.myanimelist.net/x.jpg"></div>`;
 }
 
 describe('schedule parser', () => {
@@ -17,6 +17,16 @@ describe('schedule parser', () => {
     expect(schedule.friday.map((entry) => entry.malId)).toEqual([2, 3]);
     expect(schedule.unknown.map((entry) => entry.malId)).toEqual([4]);
     expect(schedule.tuesday).toEqual([]);
+  });
+
+  it('gives null for the score and the date MyAnimeList does not have', () => {
+    const html = `<html><body>
+      <div class="anime-header">Monday</div>${card(1, 'Scored Show')}${card(2, 'New Show', 1, '0', '00000000')}
+    </body></html>`;
+    expect(parseScheduleByDay(html).monday).toMatchObject([
+      { malId: 1, score: 8, startDate: '2026-01-01' },
+      { malId: 2, score: null, startDate: null },
+    ]);
   });
 
   it('throws on a page with no schedule entries', () => {
