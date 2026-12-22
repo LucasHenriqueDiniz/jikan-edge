@@ -35,8 +35,24 @@ describe('genres and magazines', () => {
     expect(q.getAll('genre[]')).toEqual(['1', '46']);
   });
 
-  it('refuses a genre list that is not ids', async () => {
-    await expect(params({ genres: 'action' })).rejects.toThrow(/positive genre ids/);
+  // `1abc` and `1.5` used to be read as genre 1.
+  it.each(['action', '1abc', '1.5', '1e2', '-1', '0', '1,,2', '1,2x', '99999999999999999999'])(
+    'refuses %j as a genre list',
+    async (genres) => {
+      await expect(params({ genres })).rejects.toThrow(/positive genre ids/);
+    },
+  );
+
+  it('still takes a genre list with spaces after the commas', async () => {
+    expect((await params({ genres: '1, 46' })).getAll('genre[]')).toEqual(['1', '46']);
+  });
+
+  it('sends the one magazine id', async () => {
+    expect((await mangaParams({ magazines: '83' })).get('mid')).toBe('83');
+  });
+
+  it.each(['1abc', '1.5', 'jump', '0', '1,2'])('refuses %j as a magazine', async (magazines) => {
+    await expect(mangaParams({ magazines })).rejects.toThrow(/single positive magazine id/);
   });
 
   // The exclude flag was shipped earlier today and did not work: with gx=1 set, 16 of 18 results
@@ -77,6 +93,20 @@ describe('date filters', () => {
   it('refuses a date that could never exist', async () => {
     await expect(params({ startDate: '2015-13-01' })).rejects.toThrow(/not a real date/);
     await expect(params({ endDate: '2015-01-32' })).rejects.toThrow(/not a real date/);
+  });
+
+  // MAL drops a filter with an impossible date, so `start_date=2020-02-30` answered every result.
+  it.each(['2020-02-30', '2021-02-29', '2020-04-31', '2020-00-10', '2020-01-00'])(
+    'refuses %s, a day its month does not have',
+    async (value) => {
+      await expect(params({ startDate: value })).rejects.toThrow(/"start_date" is not a real date/);
+      await expect(params({ endDate: value })).rejects.toThrow(/"end_date" is not a real date/);
+    },
+  );
+
+  it('takes the last day of February in a leap year', async () => {
+    const q = await params({ startDate: '2020-02-29' });
+    expect([q.get('sm'), q.get('sd'), q.get('sy')]).toEqual(['2', '29', '2020']);
   });
 });
 
@@ -123,5 +153,16 @@ describe('type and status codes', () => {
 
   it('refuses them on anime, which has no such status', async () => {
     await expect(params({ status: 'hiatus' })).rejects.toThrow(/status/);
+  });
+
+  // Every JavaScript object answers to these names, so the lookup found something and the filter went to
+  // MAL as the text of a function. MAL ignored it and answered unfiltered.
+  it.each(['constructor', '__proto__'])('refuses %s, a name inherited by every object', async (name) => {
+    await expect(params({ type: name })).rejects.toThrow('Invalid "type"; allowed: tv, ');
+    await expect(params({ status: name })).rejects.toThrow('Invalid "status"; allowed: airing, ');
+    await expect(params({ rating: name })).rejects.toThrow('Invalid "rating"; allowed: g, ');
+    await expect(params({ orderBy: name })).rejects.toThrow('Invalid "order_by"; allowed: start_date, ');
+    await expect(mangaParams({ type: name })).rejects.toThrow('Invalid "type"; allowed: manga, ');
+    await expect(mangaParams({ status: name })).rejects.toThrow('Invalid "status"; allowed: airing, ');
   });
 });

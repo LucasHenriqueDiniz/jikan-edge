@@ -104,7 +104,9 @@ function decodeEntities(value: string): string {
   return value
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&([a-z][a-z0-9]*);/gi, (whole, name: string) => NAMED_ENTITIES[name] ?? whole);
+    .replace(/&([a-z][a-z0-9]*);/gi, (whole, name: string) =>
+      Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole,
+    );
 }
 
 export function decodeHtml(value: string): string {

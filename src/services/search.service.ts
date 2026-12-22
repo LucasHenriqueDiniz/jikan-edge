@@ -155,22 +155,42 @@ const ORDER_BY_MAP: Record<string, string> = {
   mal_id: '9',
 };
 
+// `Object.hasOwn`, because a plain object also answers to the names JavaScript gives every object:
+// `map['constructor']` is a function, and `?type=constructor` went to MAL as one, which ignored it.
+function codeFor(name: string, value: string, map: Record<string, string>): string {
+  const key = value.toLowerCase();
+  if (!Object.hasOwn(map, key))
+    throw new ServiceError('INVALID_FILTER', 400, `Invalid "${name}"; allowed: ${Object.keys(map).join(', ')}.`);
+  return map[key];
+}
+
+// Digits first: `Number.parseInt` reads `1abc` and `1.5` as 1. Null when it is not a positive id.
+function parseId(raw: string): number | null {
+  const text = raw.trim();
+  const id = Number(text);
+  return /^\d+$/.test(text) && id > 0 && Number.isSafeInteger(id) ? id : null;
+}
+
+// A day the month does not have rolls over to the next one (February 30 becomes March 1), so a date
+// is real when it comes back unchanged. MAL drops a filter with an impossible date without a word.
+function isRealDate(year: number, month: number, day: number): boolean {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFilters): [string, string][] {
   const extra: [string, string][] = [];
-  const fail = (name: string, allowed: string[]): never => {
-    throw new ServiceError('INVALID_FILTER', 400, `Invalid "${name}"; allowed: ${allowed.join(', ')}.`);
-  };
   if (filters.type) {
     const map = type === 'anime' ? ANIME_TYPE_MAP : MANGA_TYPE_MAP;
-    extra.push(['type', map[filters.type.toLowerCase()] ?? fail('type', Object.keys(map))]);
+    extra.push(['type', codeFor('type', filters.type, map)]);
   }
   if (filters.status) {
     const map = type === 'manga' ? { ...STATUS_MAP, ...MANGA_ONLY_STATUS_MAP } : STATUS_MAP;
-    extra.push(['status', map[filters.status.toLowerCase()] ?? fail('status', Object.keys(map))]);
+    extra.push(['status', codeFor('status', filters.status, map)]);
   }
   if (filters.rating) {
     if (type !== 'anime') throw new ServiceError('INVALID_FILTER', 400, '"rating" only applies to anime search.');
-    extra.push(['r', RATING_MAP[filters.rating.toLowerCase()] ?? fail('rating', Object.keys(RATING_MAP))]);
+    extra.push(['r', codeFor('rating', filters.rating, RATING_MAP)]);
   }
   // MAL's form has one score dropdown, and it is a minimum — so `score` and `min_score` are the
   // same knob under two names. Accepting both is for people porting from Jikan; setting both to
@@ -193,8 +213,8 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
   // `genre[]=49` returns 3, but the two together return 0 — an entry has to carry every id given.
   if (filters.genres) {
     for (const raw of filters.genres.split(',')) {
-      const genreId = Number.parseInt(raw.trim(), 10);
-      if (!Number.isInteger(genreId) || genreId <= 0)
+      const genreId = parseId(raw);
+      if (genreId === null)
         throw new ServiceError('INVALID_FILTER', 400, '"genres" must be comma-separated positive genre ids.');
       extra.push(['genre[]', String(genreId)]);
     }
@@ -203,15 +223,15 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
   // results, `mid=2` (Young Animal) narrows it to the 2 that actually run there.
   if (filters.magazines) {
     if (type !== 'manga') throw new ServiceError('INVALID_FILTER', 400, '"magazines" only applies to manga search.');
-    const ids = filters.magazines.split(',').map((raw) => Number.parseInt(raw.trim(), 10));
-    if (ids.length !== 1 || !Number.isInteger(ids[0]) || ids[0] <= 0) {
+    const magazineId = parseId(filters.magazines);
+    if (magazineId === null) {
       throw new ServiceError(
         'INVALID_FILTER',
         400,
         '"magazines" takes a single positive magazine id; MyAnimeList\'s search accepts one.',
       );
     }
-    extra.push(['mid', String(ids[0])]);
+    extra.push(['mid', String(magazineId)]);
   }
   // MAL's advanced search splits each bound into three selects — month, day, year, in that order:
   // `sm`/`sd`/`sy` for the start bound and `em`/`ed`/`ey` for the end one. Verified against the
@@ -228,7 +248,7 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!match) throw new ServiceError('INVALID_FILTER', 400, `"${name}" must be a date in YYYY-MM-DD form.`);
     const [, year, month, day] = match;
-    if (Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > 31) {
+    if (!isRealDate(Number(year), Number(month), Number(day))) {
       throw new ServiceError('INVALID_FILTER', 400, `"${name}" is not a real date.`);
     }
     extra.push([keys[0], String(Number(month))], [keys[1], String(Number(day))], [keys[2], year]);
@@ -239,7 +259,7 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
     extra.push(['letter', filters.letter.toUpperCase()]);
   }
   if (filters.orderBy) {
-    extra.push(['o', ORDER_BY_MAP[filters.orderBy.toLowerCase()] ?? fail('order_by', Object.keys(ORDER_BY_MAP))]);
+    extra.push(['o', codeFor('order_by', filters.orderBy, ORDER_BY_MAP)]);
     // `w` is the direction: 1 descending, 2 ascending. Confirmed against the live search —
     // `o=3&w=1` returns Gintama and Shingeki, `o=3&w=2` returns the bottom of the score table.
     extra.push(['w', filters.sort?.toLowerCase() === 'asc' ? '2' : '1']);

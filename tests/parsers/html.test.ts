@@ -64,6 +64,11 @@ describe('decodeHtml — entities beyond the original table', () => {
     expect(decodeHtml('three &frac34; parts')).toBe('three &frac34; parts');
   });
 
+  it('leaves the names every object inherits alone too', () => {
+    // `&constructor;` came out as the source of a JavaScript function.
+    expect(decodeHtml('&constructor; &valueOf;')).toBe('&constructor; &valueOf;');
+  });
+
   it('strips tags before decoding, so a literal &lt;b&gt; survives as text', () => {
     // Decoding first would turn this into a real <b> and the tag stripper would eat it.
     expect(decodeHtml('a &lt;b&gt; tag')).toBe('a <b> tag');

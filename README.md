@@ -172,9 +172,23 @@ Two codes, and the distinction is the point for anyone porting from Jikan:
 
 `UNKNOWN_PARAMETER` means the name exists nowhere — likely a typo. `UNSUPPORTED_PARAMETER` means it
 exists in Jikan v4 and this API does not honour it; the message says why. Jikan parameters in that
-second group: `limit` (outside the user lists), `sfw`, `max_score`, `producers`, `genres_exclude`,
-`unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`, `continuing` (outside
-the season routes).
+second group, on any route: `limit` (outside the user lists), `sfw`, `max_score`, `producers`,
+`genres_exclude`, `unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`,
+`continuing` (outside the season routes). And on the routes where Jikan has them:
+
+| Route | Refused |
+| --- | --- |
+| `/v1/top/anime` | `type`, `rating` |
+| `/v1/top/manga` | `type` |
+| `/v1/seasons/now`, `/v1/seasons/upcoming`, `/v1/seasons/:year/:season` | `filter`, `page` |
+| `/v1/schedules` | `page` |
+| `/v1/anime/:id/forum`, `/v1/manga/:id/forum` | `filter` |
+| `/v1/characters`, `/v1/people` | `order_by`, `sort`, `letter` |
+| `/v1/producers`, `/v1/magazines` | `page`, `order_by`, `sort`, `letter` |
+| `/v1/clubs` | `q`, `type`, `category`, `order_by`, `sort`, `letter` |
+| `/v1/users` | `gender`, `location`, `minAge`, `maxAge` |
+| `/v1/users/:username/animelist`, `/v1/users/:username/mangalist` | `status` |
+| `/v1/users/:username/friends`, `/v1/users/:username/clubs`, `/v1/users/:username/reviews`, `/v1/users/:username/recommendations` | `page` |
 
 ### Response headers
 

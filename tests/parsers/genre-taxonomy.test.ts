@@ -55,6 +55,14 @@ describe('genre taxonomy parser', () => {
     });
   });
 
+  // Looked up in a plain object, a heading with an inherited name was taken for a category.
+  it('skips a heading that is not a category', () => {
+    const heading = '<div class="category-type">constructor</div><input name="genre[]" value="999"><p>Other (1)</p>';
+    const start = animeHtml.indexOf('category-wrapper"') + 'category-wrapper">'.length;
+    const genres = parseGenreTaxonomy(animeHtml.slice(0, start) + heading + animeHtml.slice(start), 'anime');
+    expect(genres).toHaveLength(78);
+  });
+
   it('rejects a document that is missing a whole category', () => {
     const themesOnly = animeHtml.slice(0, animeHtml.indexOf('category-type">Themes'));
     expect(() => parseGenreTaxonomy(themesOnly, 'anime')).toThrow('incomplete_genre_taxonomy');

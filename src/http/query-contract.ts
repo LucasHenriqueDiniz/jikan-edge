@@ -151,7 +151,8 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/random/users': [],
 };
 
-// Parameters that exist in Jikan v4 but this API does not honour. Refused with a message that says
+// Parameters that exist in Jikan v4 but this API does not honour, on any route. The ones that are
+// refused on some routes only are in UNSUPPORTED_ON_ROUTE, below. Refused with a message that says
 // *why*, because someone porting from Jikan needs to tell "I typo'd the name" apart from "that
 // feature is not here" — and a bare UNKNOWN_PARAMETER cannot say which.
 export const UNSUPPORTED_PARAMS: Record<string, string> = {
@@ -183,4 +184,73 @@ export const UNSUPPORTED_PARAMS: Record<string, string> = {
   // Used to read "no equivalent switch on the public pages". The season page has one — the
   // "TV (Continuing)" block — and the season routes take it now.
   continuing: 'Only the season routes take it: /v1/seasons/now and /v1/seasons/:year/:season.',
+};
+
+const FIRST_PROFILE_PAGE = {
+  page: 'Not supported yet: this route returns only the first page of this list. MyAnimeList has blocked profile pages for this API since 2026-12-07, so the next ones could not be checked.',
+};
+const LIST_STATUS = {
+  status: 'Not supported yet: the list comes with every status, and each entry has its "status" to filter on.',
+};
+const FORUM_FILTER = {
+  filter: "Not supported: this route returns the topics on the title's MyAnimeList forum page, every kind together.",
+};
+const WHOLE_DIRECTORY = 'Not needed: the whole directory comes in one response, to sort or filter on your side.';
+const WHOLE_SEASON = {
+  filter: 'Not supported yet: the whole list comes in one response, and each entry has its "type" to filter on.',
+  page: 'Not needed: the whole list comes in one response.',
+};
+const NAME_SEARCH =
+  'Not supported yet: this route sends MyAnimeList only "q" and "page", and keeps the order it answers in.';
+const USER_SEARCH = 'Not supported yet: this route sends MyAnimeList only "q" and "page".';
+const CLUB_SEARCH =
+  "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.";
+
+// Jikan v4 parameters refused on the routes where Jikan has them, by Hono route pattern. The same name
+// elsewhere is a typo, or a parameter that works. Taken from Jikan's own OpenAPI file (jikan-rest,
+// storage/api-docs/api-docs.json, commit 23bcaca, read 2026-12-22), not from memory.
+export const UNSUPPORTED_ON_ROUTE: Record<string, Record<string, string>> = {
+  '/v1/users': { gender: USER_SEARCH, location: USER_SEARCH, minAge: USER_SEARCH, maxAge: USER_SEARCH },
+  '/v1/users/:username/friends': FIRST_PROFILE_PAGE,
+  '/v1/users/:username/clubs': FIRST_PROFILE_PAGE,
+  '/v1/users/:username/reviews': FIRST_PROFILE_PAGE,
+  '/v1/users/:username/recommendations': FIRST_PROFILE_PAGE,
+  '/v1/users/:username/animelist': LIST_STATUS,
+  '/v1/users/:username/mangalist': LIST_STATUS,
+  '/v1/anime/:id/forum': FORUM_FILTER,
+  '/v1/manga/:id/forum': FORUM_FILTER,
+  '/v1/characters': { order_by: NAME_SEARCH, sort: NAME_SEARCH, letter: NAME_SEARCH },
+  '/v1/people': { order_by: NAME_SEARCH, sort: NAME_SEARCH, letter: NAME_SEARCH },
+  '/v1/producers': {
+    page: WHOLE_DIRECTORY,
+    order_by: WHOLE_DIRECTORY,
+    sort: WHOLE_DIRECTORY,
+    letter: WHOLE_DIRECTORY,
+  },
+  '/v1/magazines': {
+    page: WHOLE_DIRECTORY,
+    order_by: WHOLE_DIRECTORY,
+    sort: WHOLE_DIRECTORY,
+    letter: WHOLE_DIRECTORY,
+  },
+  '/v1/clubs': {
+    q: CLUB_SEARCH,
+    type: CLUB_SEARCH,
+    category: CLUB_SEARCH,
+    order_by: CLUB_SEARCH,
+    sort: CLUB_SEARCH,
+    letter: CLUB_SEARCH,
+  },
+  '/v1/top/anime': {
+    type: 'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/anime takes "type", with "order_by" to sort by score.',
+    rating:
+      'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/anime takes "rating", with "order_by" to sort by score.',
+  },
+  '/v1/top/manga': {
+    type: 'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/manga takes "type", with "order_by" to sort by score.',
+  },
+  '/v1/seasons/now': WHOLE_SEASON,
+  '/v1/seasons/upcoming': WHOLE_SEASON,
+  '/v1/seasons/:year/:season': WHOLE_SEASON,
+  '/v1/schedules': { page: 'Not needed: the whole week comes in one response.' },
 };

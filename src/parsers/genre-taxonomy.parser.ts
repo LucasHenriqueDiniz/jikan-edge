@@ -41,8 +41,9 @@ export function parseGenreTaxonomy(html: string, type: 'anime' | 'manga'): Genre
   const headings = [...block.matchAll(HEADING_PATTERN)];
   const entries = new Map<number, GenreTaxonomyEntry>();
   for (const [index, heading] of headings.entries()) {
-    const kind = HEADINGS[decodeHtml(heading[1]).toLowerCase()];
-    if (!kind) continue;
+    const title = decodeHtml(heading[1]).toLowerCase();
+    if (!Object.hasOwn(HEADINGS, title)) continue;
+    const kind = HEADINGS[title];
     const from = (heading.index ?? 0) + heading[0].length;
     const section = block.slice(from, headings[index + 1]?.index ?? block.length);
     for (const match of section.matchAll(ENTRY_PATTERN)) {

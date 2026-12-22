@@ -1592,6 +1592,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not supported yet: this route returns only the first page of this list. MyAnimeList has blocked profile pages for this API since 2026-12-07, so the next ones could not be checked."
+        },
         "parameters": [
           {
             "schema": {
@@ -1679,6 +1682,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not supported yet: this route returns only the first page of this list. MyAnimeList has blocked profile pages for this API since 2026-12-07, so the next ones could not be checked."
+        },
         "parameters": [
           {
             "schema": {
@@ -1754,6 +1760,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not supported yet: this route returns only the first page of this list. MyAnimeList has blocked profile pages for this API since 2026-12-07, so the next ones could not be checked."
+        },
         "parameters": [
           {
             "schema": {
@@ -1958,6 +1967,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not supported yet: this route returns only the first page of this list. MyAnimeList has blocked profile pages for this API since 2026-12-07, so the next ones could not be checked."
+        },
         "parameters": [
           {
             "schema": {
@@ -2068,6 +2080,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "status": "Not supported yet: the list comes with every status, and each entry has its \"status\" to filter on."
+        },
         "parameters": [
           {
             "schema": {
@@ -2229,6 +2244,9 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "status": "Not supported yet: the list comes with every status, and each entry has its \"status\" to filter on."
+        },
         "parameters": [
           {
             "schema": {
@@ -2390,6 +2408,12 @@
         "tags": [
           "users"
         ],
+        "x-unsupported-parameters": {
+          "gender": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\".",
+          "location": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\".",
+          "minAge": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\".",
+          "maxAge": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\"."
+        },
         "parameters": [
           {
             "schema": {
@@ -4728,6 +4752,9 @@
         "tags": [
           "anime"
         ],
+        "x-unsupported-parameters": {
+          "filter": "Not supported: this route returns the topics on the title's MyAnimeList forum page, every kind together."
+        },
         "parameters": [
           {
             "schema": {
@@ -5997,6 +6024,10 @@
         "tags": [
           "top"
         ],
+        "x-unsupported-parameters": {
+          "type": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/anime takes \"type\", with \"order_by\" to sort by score.",
+          "rating": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/anime takes \"rating\", with \"order_by\" to sort by score."
+        },
         "parameters": [
           {
             "schema": {
@@ -6182,6 +6213,10 @@
         "tags": [
           "seasons"
         ],
+        "x-unsupported-parameters": {
+          "filter": "Not supported yet: the whole list comes in one response, and each entry has its \"type\" to filter on.",
+          "page": "Not needed: the whole list comes in one response."
+        },
         "parameters": [
           {
             "schema": {
@@ -6299,6 +6334,10 @@
         "tags": [
           "seasons"
         ],
+        "x-unsupported-parameters": {
+          "filter": "Not supported yet: the whole list comes in one response, and each entry has its \"type\" to filter on.",
+          "page": "Not needed: the whole list comes in one response."
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -6406,6 +6445,10 @@
         "tags": [
           "seasons"
         ],
+        "x-unsupported-parameters": {
+          "filter": "Not supported yet: the whole list comes in one response, and each entry has its \"type\" to filter on.",
+          "page": "Not needed: the whole list comes in one response."
+        },
         "parameters": [
           {
             "schema": {
@@ -6539,6 +6582,9 @@
         "tags": [
           "schedules"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not needed: the whole week comes in one response."
+        },
         "parameters": [
           {
             "schema": {
@@ -8964,6 +9010,9 @@
         "tags": [
           "manga"
         ],
+        "x-unsupported-parameters": {
+          "filter": "Not supported: this route returns the topics on the title's MyAnimeList forum page, every kind together."
+        },
         "parameters": [
           {
             "schema": {
@@ -9629,6 +9678,9 @@
         "tags": [
           "top"
         ],
+        "x-unsupported-parameters": {
+          "type": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/manga takes \"type\", with \"order_by\" to sort by score."
+        },
         "parameters": [
           {
             "schema": {
@@ -9750,6 +9802,12 @@
         "tags": [
           "magazines"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "order_by": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "sort": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "letter": "Not needed: the whole directory comes in one response, to sort or filter on your side."
+        },
         "parameters": [
           {
             "schema": {
@@ -9964,6 +10022,11 @@
         "tags": [
           "characters"
         ],
+        "x-unsupported-parameters": {
+          "order_by": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in.",
+          "sort": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in.",
+          "letter": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in."
+        },
         "parameters": [
           {
             "schema": {
@@ -10789,6 +10852,12 @@
         "tags": [
           "producers"
         ],
+        "x-unsupported-parameters": {
+          "page": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "order_by": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "sort": "Not needed: the whole directory comes in one response, to sort or filter on your side.",
+          "letter": "Not needed: the whole directory comes in one response, to sort or filter on your side."
+        },
         "parameters": [
           {
             "schema": {
@@ -11169,6 +11238,14 @@
         "tags": [
           "clubs"
         ],
+        "x-unsupported-parameters": {
+          "q": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.",
+          "type": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.",
+          "category": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.",
+          "order_by": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.",
+          "sort": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call.",
+          "letter": "Not supported: this route is MyAnimeList's club index, which ignores a search. Its real club search runs on an internal endpoint that this API does not call."
+        },
         "parameters": [
           {
             "schema": {
@@ -11779,6 +11856,11 @@
         "tags": [
           "people"
         ],
+        "x-unsupported-parameters": {
+          "order_by": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in.",
+          "sort": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in.",
+          "letter": "Not supported yet: this route sends MyAnimeList only \"q\" and \"page\", and keeps the order it answers in."
+        },
         "parameters": [
           {
             "schema": {

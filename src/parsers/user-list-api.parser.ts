@@ -79,7 +79,9 @@ function officialEntry(
 ): UserMediaListEntry | null {
   const node = record(record(item)?.node);
   const listStatus = record(record(item)?.list_status);
-  const status = typeof listStatus?.status === 'string' ? (STATUS_NAMES[mediaType][listStatus.status] ?? null) : null;
+  const names = STATUS_NAMES[mediaType];
+  const rawStatus = listStatus?.status;
+  const status = typeof rawStatus === 'string' && Object.hasOwn(names, rawStatus) ? names[rawStatus] : null;
   if (!node || !listStatus || status === null) return null;
   return {
     username,

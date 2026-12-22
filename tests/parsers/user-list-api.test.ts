@@ -108,6 +108,15 @@ describe('official API list items', () => {
     expect(parseOfficialList([], 'Xinil', 'anime', fetchedAt)).toEqual({ kind: 'complete', items: [] });
   });
 
+  it('takes a status it does not know for a missing one, inherited names included', () => {
+    for (const status of ['rewatching', 'constructor']) {
+      expect(parseOfficialList([item({ status })], 'Xinil', 'anime', fetchedAt)).toEqual({
+        kind: 'invalid',
+        reason: 'list_status_missing',
+      });
+    }
+  });
+
   // `fields=list_status` not honoured would otherwise store a list with every status, score and progress
   // blanked out, over a stored copy that has them.
   it('rejects the whole list when an entry comes without its list status', () => {
