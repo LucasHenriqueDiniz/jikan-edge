@@ -133,6 +133,7 @@ function read(item, result) {
   const body = result.body || {};
   // Pixels a second: about 580 for an instant answer, 340 at 150 ms, 125 at 900 ms, never under 100.
   item.style.setProperty('--speed', (100 + 480 * JK.pace(result.ms)).toFixed(0));
+  if (result.status === 429) { note.innerHTML = path + ' reached the rate limit of your connection. That is not a failure.'; return ['wait', 'Not checked', say]; }
   if (result.path === '/health') {
     const database = body.data && body.data.checks && body.data.checks.database;
     const fine = result.ok && database === 'ok';
@@ -140,7 +141,6 @@ function read(item, result) {
     if (result.version) $('#version').textContent = 'Version running now: ' + result.version.slice(0, 8) + '.';
     return [fine ? 'ok' : 'bad', fine ? 'Running' : result.ok ? 'Degraded' : 'No answer', say];
   }
-  if (result.status === 429) { note.innerHTML = path + ' reached the rate limit of your connection. That is not a failure.'; return ['wait', 'Not checked', say]; }
   if (!result.ok) { note.innerHTML = path + (result.status ? ' answered ' + result.status + ' ' + JK.esc((body.error || {}).code || '') + '.' : ' did not answer.'); return ['bad', 'No answer', say]; }
   const old = result.cache === 'stale';
   note.innerHTML = path + ' answered in ' + result.ms + ' ms' + (result.cache === 'miss' ? ', fetched from MyAnimeList just now.' : result.cache === 'local' ? ', from what is saved.' : ', with data from ' + JK.age(result.meta.fetchedAt) + ' ago.');
@@ -158,7 +158,7 @@ async function check() {
     await wait(120);
   }
   const total = items.length;
-  $('#verdict h2').textContent = bad === total ? 'The API is not answering you' : skipped === total ? 'Not checked: too many requests from your connection' : bad ? bad + (bad === 1 ? ' line has' : ' lines have') + ' a problem right now' : 'Running, except user profiles';
+  $('#verdict h2').textContent = bad === total ? 'The API is not answering you' : skipped === total ? 'Not checked: too many requests from your connection' : bad ? bad + (bad === 1 ? ' line has' : ' lines have') + ' a problem right now' : skipped ? 'Checked in part: too many requests from your connection' : 'Running, except user profiles';
   $('#verdict p').textContent = (total - bad - skipped) + ' of ' + total + ' answered' + (old ? ', ' + old + ' with an old copy' : '') + '. Checked at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', from your browser.';
   setTimeout(() => { again.disabled = false; }, 10000);
 }
