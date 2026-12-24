@@ -251,7 +251,8 @@ h3 { font-size: 19px; font-weight: 680; line-height: 1.25; letter-spacing: -.01e
   .hero .scene > .s-orb { left: 72%; top: auto; bottom: 440px; }
   .hero-text { padding: 34px 0 24px; }
   .board { padding: 14px 12px 12px; }
-  .board-req { flex-wrap: wrap; gap: 6px 10px; font-size: 13px; padding: 0 4px; }
+  .board-req { width: 100%; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; padding: 0 4px; }
+  .board-req .where { flex-basis: 100%; min-height: 21px; }
   .board-tabs { margin: 0 -12px; padding: 0 12px; width: calc(100% + 24px); }
   .board-tabs .pill { min-height: 44px; }
   .car.nose { padding-left: 84px; border-radius: 70px 20px 12px 36px; }

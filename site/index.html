@@ -377,12 +377,20 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, CALM ? 0 : ms)
 const answers = {};
 let shown = 0, turn = 0, busy = false, picked = false, resting = false, visible = true;
 
+// Only the covers that fit are asked for; the others wait until someone slides the train to them.
+const later = new IntersectionObserver((seen) => seen.forEach((entry) => {
+  if (!entry.isIntersecting) return;
+  later.unobserve(entry.target);
+  entry.target.src = entry.target.dataset.src;
+}), { root: box, rootMargin: '0px 140px' });
+
 function cars(entries, source) {
+  const fit = Math.ceil(box.clientWidth / 125);
   const window_ = (e, i) => {
     const to = '/v1/' + source.type + '/' + e.malId;
     const name = e.title || e.name || '';
     const tag = e.score ? '★ ' + e.score : e.favorites ? '♥ ' + JK.number(e.favorites) : '';
-    return `<a class="win" href="${esc(JK.BASE + to)}" data-run="${esc(to)}" title="GET ${esc(to)}"><span class="pane"><img src="${esc(image(e.imageUrl))}" alt="" width="225" height="318" referrerpolicy="no-referrer" style="--d:${Math.min(i, 9) * 55}ms">${source.ranked ? `<span class="rank">#${i + 1}</span>` : ''}${tag ? `<span class="score">${esc(tag)}</span>` : ''}</span><span class="name">${esc(name)}</span></a>`;
+    return `<a class="win" href="${esc(JK.BASE + to)}" data-run="${esc(to)}" title="GET ${esc(to)}"><span class="pane"><img ${i < fit ? '' : 'data-'}src="${esc(image(e.imageUrl))}" alt="" width="225" height="318" referrerpolicy="no-referrer" style="--d:${Math.min(i, 9) * 55}ms">${source.ranked ? `<span class="rank">#${i + 1}</span>` : ''}${tag ? `<span class="score">${esc(tag)}</span>` : ''}</span><span class="name">${esc(name)}</span></a>`;
   };
   let html = `<div class="car nose"><span class="cab" aria-hidden="true"><i class="glass"></i><i class="lamp"></i><b class="badge">${source.code}</b></span>${entries.slice(0, 2).map(window_).join('')}</div>`;
   for (let at = 2; at < entries.length; at += 3) html += '<div class="car">' + entries.slice(at, at + 3).map((e, i) => window_(e, at + i)).join('') + '</div>';
@@ -420,6 +428,7 @@ async function bring(index, first) {
     if (mine !== turn) return;
   }
   train.className = 'train';
+  $$('img[data-src]', train).forEach((img) => later.observe(img));
   busy = false;
 }
 bring(0, true);
