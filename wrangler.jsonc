@@ -9,8 +9,10 @@
   // Forking this? `npm run setup` empties this list — `wrangler deploy` fails outright on a custom
   // domain whose zone is not in your own account.
   "routes": [{ "pattern": "jikan.lucashdo.com", "custom_domain": true }],
-  // Static landing site at "/" — asset-first routing keeps /v1/* and /health on the Worker.
-  "assets": { "directory": "./site" },
+  // Static landing site at "/" — asset-first routing keeps /v1/* and /health on the Worker. The binding
+  // lets the Worker answer a browser on an unknown path with site/404.html (src/http/not-found.ts);
+  // `not_found_handling` would do it for every path the API does not know, and those answer JSON.
+  "assets": { "directory": "./site", "binding": "ASSETS" },
   // Every request logs one `operation_metric` line (route, status, cache, timing), and every warning and
   // error is kept. What is off is the automatic log of each invocation, 92% of the bytes (2.7 KB against
   // 0.24 KB, measured 2026-12-24): since 2026-12-01 Cloudflare bills logs by volume, and at this traffic

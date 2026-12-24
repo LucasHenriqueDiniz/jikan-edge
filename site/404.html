@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found — jikan-edge</title>
+<meta name="description" content="There is no page at this address.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status">Status</a>
+      <a href="/changelog">Changelog</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="sky band lost">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap sign-box">
+  <div class="sign">
+    <p class="kanji" lang="ja" aria-hidden="true">終点</p>
+    <h1>No page at this stop</h1>
+    <p id="why">Error 404. The address may have a typo, or the page may have moved.</p>
+    <div class="strip"><a href="/">← Home</a><b aria-hidden="true">404</b><a href="/docs">Docs →</a></div>
+  </div>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
+  </div>
+</footer>
+<script type="module">
+// The usual slip is a route without its /v1. Say where it lives.
+const { pathname, search } = location;
+const why = document.getElementById('why');
+if (/^\/(anime|manga|characters|people|users|seasons|schedules|top|genres|producers|clubs|magazines|watch|reviews|recommendations|random)(\/|$)/.test(pathname)) {
+  const link = document.createElement('a');
+  link.href = '/v1' + pathname + search;
+  link.textContent = '/v1' + pathname + search;
+  why.replaceChildren('Error 404. The routes of the API live under /v1. Were you looking for ', link, '?');
+}
+</script>
+</body>
+</html>

@@ -54,955 +54,432 @@
 }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-<style>
-:root {
-  --ink: #0b0e14;
-  --ink-2: #10141d;
-  --panel: #131826;
-  --line: #232a3a;
-  --paper: #e9e5d9;
-  --paper-dim: #9aa0ae;
-  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
-  --paper-faint: #7a8191;
-  --vermillion: #ff4b33;
-  --vermillion-soft: rgba(255, 75, 51, .12);
-  --gold: #d8b46a;
-  --teal: #6fd3c7;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --display: "Bricolage Grotesque", system-ui, sans-serif;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--display);
-  font-weight: 350;
-  line-height: 1.6;
-  overflow-x: hidden;
-}
-body::before {
-  content: "";
-  position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background-image:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 72px 72px;
-  opacity: .14;
-  mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
-}
-::selection { background: var(--vermillion); color: var(--ink); }
-a { color: inherit; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
-
-/* ---------- header ---------- */
-.topline { height: 3px; background: linear-gradient(90deg, var(--vermillion) 0%, var(--vermillion) 30%, var(--gold) 60%, transparent 100%); }
-header { padding: 20px 0; }
-header .wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
-.brand .kanji { color: var(--vermillion); font-size: 22px; line-height: 1; }
-.brand .name { font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
-.brand .name em { font-style: normal; color: var(--vermillion); }
-nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
-nav a {
-  text-decoration: none; color: var(--paper-dim); font-size: 14px;
-  padding: 6px 12px; border-radius: 999px; transition: color .15s, background .15s;
-}
-nav a:hover { color: var(--paper); background: var(--panel); }
-nav a.gh { color: var(--paper); border: 1px solid var(--line); }
-nav a.gh:hover { border-color: var(--vermillion); }
-
-/* ---------- hero ---------- */
-.hero { position: relative; padding: 72px 0 40px; }
-.hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
-@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
-.hero-show { position: relative; }
-.hs-req {
-  position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 10px;
-  font-family: var(--mono); font-size: 12.5px; color: var(--paper);
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 14px; margin-bottom: 18px;
-  box-shadow: 0 14px 40px -18px rgba(0,0,0,.8);
-}
-.hs-bar {
-  position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
-  background: linear-gradient(90deg, var(--vermillion), var(--gold));
-  border-radius: 2px; opacity: 1; transition: width .3s ease, opacity .5s ease;
-}
-.hs-req.loading .hs-bar { animation: loadbar 1.6s ease-out forwards; }
-@keyframes loadbar { 0% { width: 4%; } 40% { width: 55%; } 80% { width: 82%; } 100% { width: 92%; } }
-.hs-req.done .hs-bar { animation: none; width: 100%; opacity: 0; }
-.hs-req .method { color: var(--teal); font-weight: 500; }
-.hs-req .hs-time { color: var(--gold); font-size: 11.5px; }
-.hs-req .hc-live { margin-left: auto; }
-.hc-live {
-  font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--vermillion); display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--mono);
-}
-.hc-live i {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--vermillion); display: block;
-  animation: pulse 1.6s ease-in-out infinite;
-}
-@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
-.hs-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-@media (max-width: 900px) { .hs-cards { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
-@media (max-width: 640px) { .hs-cards { grid-template-columns: repeat(2, 1fr); } }
-.hs-skel {
-  aspect-ratio: 2 / 3; border-radius: 10px; border: 1px solid var(--line);
-  background: linear-gradient(110deg, var(--ink-2) 40%, var(--panel) 50%, var(--ink-2) 60%);
-  background-size: 220% 100%; animation: shimmer 1.4s linear infinite;
-}
-@keyframes shimmer { to { background-position: -120% 0; } }
-.hs-card {
-  position: relative; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
-  border: 1px solid var(--line); background: var(--ink-2);
-  box-shadow: 0 20px 50px -20px rgba(0,0,0,.8);
-  transition: transform .2s, border-color .2s;
-  opacity: 0; animation: cardIn .55s cubic-bezier(.2,.7,.3,1) forwards;
-}
-@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .hs-card { animation: none; opacity: 1; } }
-.hs-card:nth-child(odd) { transform: rotate(-.7deg) translateY(3px); }
-.hs-card:nth-child(even) { transform: rotate(.7deg) translateY(-3px); }
-.hs-card:hover { transform: translateY(-5px); border-color: var(--vermillion); z-index: 2; }
-.hs-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hs-card .hs-grad {
-  position: absolute; inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(11,14,20,.92) 100%);
-}
-.hs-card .hs-rank {
-  position: absolute; top: 8px; left: 8px;
-  font-family: var(--mono); font-size: 10.5px; font-weight: 500;
-  color: var(--ink); background: var(--vermillion); border-radius: 5px; padding: 2px 7px;
-}
-.hs-card .hs-score {
-  position: absolute; top: 8px; right: 8px;
-  font-family: var(--mono); font-size: 10.5px; color: var(--gold);
-  background: rgba(11,14,20,.85); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px;
-}
-.hs-card .hs-title {
-  position: absolute; left: 10px; right: 10px; bottom: 8px;
-  font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--paper);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.hero .kanji-bg {
-  position: absolute; right: -40px; top: -30px;
-  font-size: clamp(200px, 34vw, 420px); line-height: 1;
-  color: var(--panel); z-index: 0; user-select: none; pointer-events: none;
-  font-weight: 700;
-}
-.hero .wrap { position: relative; z-index: 1; }
-.eyebrow {
-  font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
-  color: var(--gold); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
-}
-.eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--gold); display: inline-block; }
-h1 {
-  font-size: clamp(40px, 7vw, 76px); font-weight: 750; line-height: 1.02;
-  letter-spacing: -.03em; max-width: 14ch;
-}
-h1 .accent { color: var(--vermillion); }
-.hero p.lede {
-  margin-top: 24px; max-width: 54ch; font-size: 18px; color: var(--paper-dim);
-}
-.hero p.lede strong { color: var(--paper); font-weight: 550; }
-.baseurl {
-  margin-top: 28px; display: inline-flex; align-items: center; gap: 12px;
-  font-family: var(--mono); font-size: 14px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  padding: 10px 14px; cursor: pointer; transition: border-color .15s;
-}
-.baseurl:hover { border-color: var(--vermillion); }
-.baseurl .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
-.baseurl .copy { color: var(--paper-faint); font-size: 12px; }
-
-/* ---------- stats strip ---------- */
-.facts { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
-.facts span {
-  font-family: var(--mono); font-size: 11.5px; color: var(--paper-faint);
-  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
-  letter-spacing: .04em;
-}
-.facts b { color: var(--paper); font-weight: 550; }
-
-/* ---------- terminal ---------- */
-.term-section { padding: 64px 0; }
-.term {
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 14px;
-  overflow: hidden; box-shadow: 0 30px 80px -30px rgba(0,0,0,.7);
-}
-.term-head {
-  position: relative;
-  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
-  border-bottom: 1px solid var(--line); flex-wrap: wrap;
-}
-.term-bar {
-  position: absolute; left: 0; bottom: -1px; height: 2px; width: 0;
-  background: linear-gradient(90deg, var(--vermillion), var(--gold));
-  opacity: 1; transition: width .3s ease, opacity .5s ease; z-index: 1;
-}
-.term.loading .term-bar { animation: loadbar 1.6s ease-out forwards; }
-.term.done .term-bar { animation: none; width: 100%; opacity: 0; }
-.term-head .lights { display: flex; gap: 6px; }
-.term-head .lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
-.term-head .lights i:first-child { background: var(--vermillion); }
-.term-tabs { display: flex; gap: 6px; margin-left: 8px; flex-wrap: wrap; }
-.term-tabs button {
-  font-family: var(--mono); font-size: 12px; color: var(--paper-dim);
-  background: transparent; border: 1px solid var(--line); border-radius: 6px;
-  padding: 5px 10px; cursor: pointer; transition: all .15s;
-}
-.term-tabs button:hover { color: var(--paper); border-color: var(--paper-faint); }
-.term-tabs button.active { color: var(--ink); background: var(--vermillion); border-color: var(--vermillion); font-weight: 500; }
-.term-body { padding: 18px 20px; font-family: var(--mono); font-size: 13px; }
-.term-cmd { color: var(--paper-dim); display: flex; align-items: center; gap: 10px; }
-.term-cmd .method { color: var(--teal); font-weight: 500; }
-.term-cmd input {
-  flex: 1; min-width: 0; font: inherit; color: var(--paper);
-  background: var(--ink); border: 1px solid var(--line); border-radius: 6px;
-  padding: 7px 10px; outline: none; transition: border-color .15s;
-}
-.term-cmd input:focus { border-color: var(--vermillion); }
-.term-cmd button {
-  font: inherit; font-size: 12px; color: var(--ink); background: var(--vermillion);
-  border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 500;
-}
-.term-cmd button:hover { filter: brightness(1.1); }
-.term-meta { margin: 10px 0 14px; display: flex; gap: 16px; font-size: 12px; color: var(--paper-faint); flex-wrap: wrap; }
-.term-meta .ok { color: var(--teal); }
-.term-meta .err { color: var(--vermillion); }
-.term-out {
-  height: 320px; overflow: auto; white-space: pre; line-height: 1.55;
-  color: var(--paper-dim); font-size: 12.5px;
-  border-top: 1px dashed var(--line); padding-top: 14px;
-  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
-}
-.term-out .k { color: var(--gold); }
-.term-out .s { color: var(--teal); }
-.term-out .n { color: var(--vermillion); }
-.term-out .waiting { color: var(--paper-faint); font-style: italic; }
-
-/* ---------- sections ---------- */
-section { padding: 56px 0; }
-.sec-head { margin-bottom: 36px; }
-.sec-head .jp { font-family: var(--mono); font-size: 12px; color: var(--vermillion); letter-spacing: .3em; }
-h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-top: 6px; }
-.sec-head p { color: var(--paper-dim); max-width: 62ch; margin-top: 10px; }
-.sec-head p code, td code, li code {
-  font-family: var(--mono); font-size: .85em; background: var(--panel);
-  border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--gold);
-}
-
-/* routes grid */
-.routes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
-.route-card {
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 12px;
-  padding: 20px; transition: border-color .2s, transform .2s;
-}
-.route-card:hover { border-color: var(--vermillion); transform: translateY(-2px); }
-.route-card { position: relative; }
-.peek {
-  position: absolute; left: 50%; bottom: calc(100% + 10px);
-  transform: translateX(-50%) translateY(6px);
-  width: 290px; z-index: 6; pointer-events: none;
-  background: var(--ink); border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: 0 24px 60px -18px rgba(0,0,0,.9);
-  opacity: 0; visibility: hidden;
-  transition: opacity .18s ease, transform .18s ease, visibility .18s;
-}
-.route-card:hover .peek { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
-.peek::after {
-  content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-  border: 7px solid transparent; border-top-color: var(--line);
-}
-.peek-req {
-  font-family: var(--mono); font-size: 11px; color: var(--teal);
-  padding: 9px 14px; border-bottom: 1px dashed var(--line);
-}
-.peek-body { display: flex; gap: 12px; padding: 12px 14px; }
-.peek-body img {
-  width: 56px; height: 80px; object-fit: cover; border-radius: 6px;
-  border: 1px solid var(--line); flex-shrink: 0;
-}
-.peek-rows { min-width: 0; }
-.peek-title { font-size: 13.5px; font-weight: 650; color: var(--paper); margin-bottom: 5px; }
-.peek-rows div:not(.peek-title) { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.7; }
-.peek-rows i { font-style: normal; font-family: var(--mono); color: var(--paper-faint); min-width: 78px; }
-.peek-rows b { color: var(--paper-dim); font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (hover: none) { .peek { display: none; } }
-.route-card h3 { font-size: 17px; font-weight: 650; display: flex; align-items: baseline; gap: 10px; }
-.route-card h3 .count { font-family: var(--mono); font-size: 11px; color: var(--vermillion); }
-.chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-.chips span {
-  font-family: var(--mono); font-size: 11px; color: var(--paper-dim);
-  border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px;
-}
-.routes-foot { margin-top: 22px; font-size: 14px; color: var(--paper-faint); }
-.routes-foot a { color: var(--gold); }
-
-/* how it works */
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-@media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
-.step { background: var(--ink-2); border: 1px solid var(--line); border-radius: 12px; padding: 24px 22px; position: relative; }
-.step .num {
-  font-family: var(--mono); font-size: 12px; color: var(--vermillion);
-  position: absolute; top: 18px; right: 20px;
-}
-.step h3 { font-size: 17px; font-weight: 650; margin-bottom: 8px; }
-.step p { font-size: 14px; color: var(--paper-dim); }
-.ratebox {
-  margin-top: 14px; background: var(--ink-2); border: 1px solid var(--line); border-left: 3px solid var(--gold);
-  border-radius: 10px; padding: 18px 22px; font-size: 14px; color: var(--paper-dim);
-}
-.ratebox b { color: var(--paper); font-weight: 600; }
-
-/* migration */
-.mig { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.mig-diff {
-  text-align: left;
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 12px;
-  padding: 16px 20px; margin-bottom: 26px; max-width: 100%; overflow-x: auto;
-}
-.mig-line { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
-.mig-line code { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
-.mig-tag {
-  font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
-  border-radius: 4px; padding: 2px 8px; min-width: 52px; text-align: center; flex-shrink: 0;
-}
-.mig-old .mig-tag { color: var(--vermillion); border: 1px solid var(--vermillion); }
-.mig-old code { color: var(--paper-faint); }
-.mig-old s { text-decoration-color: var(--vermillion); }
-.mig-new .mig-tag { color: var(--teal); border: 1px solid var(--teal); }
-.mig-new code { color: var(--paper); }
-.mig-btn {
-  display: inline-flex; align-items: center; gap: 10px;
-  font-family: var(--mono); font-size: 14px; font-weight: 500;
-  color: var(--ink); background: var(--vermillion);
-  border: 0; border-radius: 10px; padding: 14px 28px; cursor: pointer;
-  box-shadow: 0 14px 40px -14px rgba(255,75,51,.55);
-  transition: transform .15s, filter .15s, background .2s;
-}
-.mig-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-.mig-btn:active { transform: translateY(0) scale(.98); }
-.mig-btn.ok { background: var(--teal); box-shadow: 0 14px 40px -14px rgba(111,211,199,.5); }
-.mig-note { margin-top: 18px; font-size: 13.5px; color: var(--paper-faint); max-width: 58ch; margin-left: auto; margin-right: auto; }
-.mig-note a { color: var(--paper-dim); }
-.mig-note a:hover { color: var(--vermillion); }
-
-/* footer */
-footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 56px; }
-footer .wrap { display: flex; gap: 32px; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; }
-footer .disclaimer { max-width: 60ch; font-size: 13px; color: var(--paper-faint); }
-footer .links { display: flex; gap: 12px 18px; font-size: 14px; flex-wrap: wrap; max-width: 340px; }
-footer .links a { color: var(--paper-dim); text-decoration: none; }
-footer .links a:hover { color: var(--vermillion); }
-footer .stamp { font-family: var(--mono); font-size: 12px; color: var(--paper-faint); margin-top: 14px; }
-footer .stamp .kanji { color: var(--vermillion); }
-
-/* reveal animation */
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
-.reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
-</style>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
 </head>
 <body>
-<div class="topline"></div>
-
-<header>
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="kanji">時間</span>
-      <span class="name">jikan<em>-edge</em></span>
-    </a>
-    <nav>
-      <a href="/docs">Documentation</a>
-      <a href="#try">Try it</a>
-      <a href="#routes">Routes</a>
-      <a href="#how">How it works</a>
-      <a href="#migrate">Migrate</a>
-      <a class="gh" href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status">Status</a>
+      <a href="/changelog">Changelog</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
     </nav>
   </div>
 </header>
-
-<main>
-<div class="hero">
-  <div class="kanji-bg" aria-hidden="true">縁</div>
-  <div class="wrap">
-    <div class="hero-grid">
-      <div>
-        <div class="eyebrow">Unofficial MyAnimeList API · Jikan functional parity</div>
-        <h1>Anime data, served from <span class="accent">the edge.</span></h1>
-        <p class="lede">
-          An open-source REST API over public MyAnimeList pages — anime, manga, characters, people,
-          seasons, users and more — running <strong>entirely on Cloudflare Workers</strong> with
-          D1-backed caching and stale fallback. <strong>No auth. Open CORS. MIT.</strong>
-        </p>
-        <div class="baseurl" id="baseurl" title="Click to copy" role="button" tabindex="0">
-          <span class="dot"></span>
-          <span id="baseurl-text">https://jikan.lucashdo.com</span>
-          <span class="copy" id="baseurl-copy">copy</span>
-        </div>
-        <div class="facts">
-          <span><b>97</b> routes</span>
-          <span><b>7&nbsp;ms</b> p50</span>
-          <span><b>no</b> auth</span>
-          <span><b>free</b> forever</span>
-          <span><b>MIT</b> licensed</span>
-        </div>
-      </div>
-      <aside class="hero-show" aria-label="Live API response">
-        <div class="hs-req loading" id="hs-req">
-          <span class="method">GET</span>
-          <span class="hs-path" id="hs-path">/v1/top/anime</span>
-          <span class="hs-time" id="hs-time"></span>
-          <span class="hc-live"><i></i>live</span>
-          <span class="hs-bar"></span>
-        </div>
-        <div class="hs-cards" id="hs-cards">
-          <div class="hs-skel"></div><div class="hs-skel"></div><div class="hs-skel"></div><div class="hs-skel"></div>
-        </div>
-      </aside>
-    </div>
-
+<main id="main">
+<div class="sky hero">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap hero-text">
+  <h1>Anime data, served from <span class="accent">the edge.</span></h1>
+  <p class="lede">
+    An open-source REST API over public MyAnimeList pages — anime, manga, characters, people,
+    seasons, users and more — running <strong>entirely on Cloudflare Workers</strong> with
+    D1-backed caching and stale fallback. <strong>No auth. Open CORS. MIT.</strong>
+    Unofficial MyAnimeList API, with Jikan functional parity.
+  </p>
+  <div class="hero-cta">
+    <a class="btn" href="#try">Try a request</a>
+    <button type="button" class="baseurl" data-copy="base" aria-label="Copy the base URL"><span data-base>https://jikan.lucashdo.com</span><b data-label>Copy</b></button>
   </div>
 </div>
-
-<div class="term-section" id="try">
+<section class="station" id="station" aria-label="A live answer from the API">
   <div class="wrap">
-    <div class="term reveal">
-      <div class="term-head">
-        <span class="term-bar"></span>
-        <div class="lights"><i></i><i></i><i></i></div>
-        <div class="term-tabs" id="term-tabs">
-          <button data-path="/v1/anime/1" class="active">anime detail</button>
-          <button data-path="/v1/seasons/now">current season</button>
-          <button data-path="/v1/top/anime?page=1">top anime</button>
-          <button data-path="/v1/schedules?filter=monday">schedule</button>
-          <button data-path="/v1/anime?q=one+piece&type=tv">search</button>
-        </div>
-      </div>
-      <div class="term-body">
-        <form class="term-cmd" id="term-form">
-          <span class="method">GET</span>
-          <input id="term-path" type="text" value="/v1/anime/1" spellcheck="false" autocomplete="off" aria-label="Request path">
-          <button type="submit" id="term-run">run ⏎</button>
-        </form>
-        <div class="term-meta">
-          <span id="term-status">—</span>
-          <span id="term-time">—</span>
-          <span id="term-cache">—</span>
-        </div>
-        <div class="term-out" id="term-out"><span class="waiting">Press a tab to fire a real request against this API…</span></div>
+    <div class="board loading" id="board">
+      <span class="lamps" aria-hidden="true"><i></i><i></i></span>
+      <div class="board-req"><span><span class="method">GET</span> <span id="board-path">/v1/top/anime</span></span><span class="where" id="board-where">On the way…</span></div>
+      <div class="board-tabs" role="group" aria-label="What the train brings">
+        <button type="button" class="pill" data-i="0" aria-pressed="true">Top anime</button>
+        <button type="button" class="pill" data-i="1" aria-pressed="false">On TV today</button>
+        <button type="button" class="pill" data-i="2" aria-pressed="false">Top manga</button>
+        <button type="button" class="pill" data-i="3" aria-pressed="false">Characters</button>
+        <button type="button" class="pill" data-i="4" aria-pressed="false">People</button>
+        <button type="button" class="pill clock" data-sky-next title="Change the time of day in the picture">Tokyo <b data-tokyo>--:--</b></button>
       </div>
     </div>
   </div>
+  <div class="rails">
+    <div class="train-box" id="train-box"><div class="train" id="train" style="--line:var(--l-anime)">
+      <div class="car nose"><span class="cab" aria-hidden="true"><i class="glass"></i><i class="lamp"></i></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div>
+      <div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div><div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div><div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div>
+    </div></div>
+    <div class="track" aria-hidden="true"></div>
+  </div>
+</section>
+</div>
+<div class="platform">
+  <div class="wrap">
+    <ul class="facts"><li><b>97</b> routes</li><li><b>7&nbsp;ms</b> of CPU, p50</li><li><b>No</b> key or sign-up</li><li><b>Free</b> to use</li><li><b>MIT</b> licensed</li></ul>
+    <nav class="jumps" aria-label="On this page"><a class="pill" href="#routes">Routes</a><a class="pill" href="#how">How it works</a><a class="pill" href="#migrate">Migrate from Jikan</a></nav>
+  </div>
 </div>
 
-<section id="routes">
+<section class="sec" id="try">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="jp">ルート</div>
-      <h2>97 routes, one worker</h2>
-      <p>The full Jikan v4 functional surface, minus the parts MyAnimeList doesn't actually expose
-      (documented below, not swept under the rug). Responses are camelCase and wrapped in
-      <code>{ data, meta }</code>.</p>
+    <div class="sec-head">
+      <h2>Try a request</h2>
+      <p>A real call from your browser. Type a path, or just the name of an anime. Point at anything on the
+      ticket to see the line of JSON it came from.</p>
     </div>
-    <div class="routes">
-      <div class="route-card reveal">
-        <h3>Anime <span class="count">23 routes</span></h3>
-        <div class="chips"><span>search + filters</span><span>detail</span><span>full</span><span>characters</span><span>staff</span><span>episodes</span><span>videos</span><span>pictures</span><span>statistics</span><span>news</span><span>forum</span><span>relations</span><span>themes</span><span>external</span><span>streaming</span><span>recommendations</span><span>reviews</span><span>moreinfo</span><span>userupdates</span><span>genres</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/anime/1</div>
-          <div class="peek-body">
-            <img src="https://cdn.myanimelist.net/images/anime/4/19644.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
-            <div class="peek-rows">
-              <div class="peek-title">Cowboy Bebop</div>
-              <div><i>score</i><b>★ 8.75</b></div>
-              <div><i>episodes</i><b>26</b></div>
-              <div><i>status</i><b>Finished Airing</b></div>
-              <div><i>genres</i><b>Action, Sci-Fi</b></div>
-            </div>
-          </div>
-        </div>
+    <div id="playground">
+      <form class="ask">
+        <span class="method" aria-hidden="true">GET</span>
+        <input type="text" value="/v1/anime/1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Path, or the name of an anime">
+        <button class="btn" type="submit">Run</button>
+      </form>
+      <div class="ideas" id="ideas">
+        <button type="button" class="pill" data-run="/v1/anime/1">Anime detail</button>
+        <button type="button" class="pill" data-run="/v1/seasons/now">Current season</button>
+        <button type="button" class="pill" data-run="/v1/top/anime?page=1">Top anime</button>
+        <button type="button" class="pill" data-run="/v1/schedules?filter=monday">Schedule</button>
+        <button type="button" class="pill" data-run="/v1/anime?q=one+piece&amp;type=tv">Search</button>
+        <button type="button" class="pill" data-run="/v1/manga/2">Manga</button>
+        <button type="button" class="pill" data-run="/v1/characters/1">Character</button>
+        <button type="button" class="pill" data-run="/v1/users/Xinil/statistics">User statistics</button>
+        <button type="button" class="pill" data-run="/v1/random/anime">Random</button>
+        <button type="button" class="pill" data-run="/v1/anime/99999999">An error</button>
       </div>
-      <div class="route-card reveal">
-        <h3>Manga <span class="count">16 routes</span></h3>
-        <div class="chips"><span>search + filters</span><span>detail</span><span>full</span><span>characters</span><span>pictures</span><span>statistics</span><span>news</span><span>forum</span><span>relations</span><span>external</span><span>recommendations</span><span>reviews</span><span>moreinfo</span><span>userupdates</span><span>genres</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/manga/2</div>
-          <div class="peek-body">
-            <img src="https://cdn.myanimelist.net/images/manga/1/157897.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
-            <div class="peek-rows">
-              <div class="peek-title">Berserk</div>
-              <div><i>score</i><b>★ 9.47</b></div>
-              <div><i>status</i><b>Publishing</b></div>
-              <div><i>authors</i><b>Miura, Kentarou</b></div>
-              <div><i>genres</i><b>Action, Horror</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Characters &amp; People <span class="count">17 routes</span></h3>
-        <div class="chips"><span>detail</span><span>full</span><span>anime</span><span>manga</span><span>voices</span><span>pictures</span><span>news</span><span>search</span><span>top</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/characters/1</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">Spike Spiegel</div>
-              <div><i>favorites</i><b>49,244</b></div>
-              <div><i>animeography</i><b>Cowboy Bebop +2</b></div>
-              <div><i>voices</i><b>Yamadera, Kouichi (JP)</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Users <span class="count">13 routes</span></h3>
-        <div class="chips"><span>profile</span><span>full</span><span>about</span><span>statistics</span><span>favorites</span><span>updates</span><span>friends</span><span>clubs</span><span>reviews</span><span>recommendations</span><span>animelist</span><span>mangalist</span><span>search</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/users/:username/statistics</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">anime · manga stats</div>
-              <div><i>daysWatched</i><b>142.3</b></div>
-              <div><i>meanScore</i><b>7.84</b></div>
-              <div><i>completed</i><b>428</b></div>
-              <div><i>totalEntries</i><b>612</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Seasons &amp; Schedules <span class="count">5 routes</span></h3>
-        <div class="chips"><span>now</span><span>year/season</span><span>upcoming</span><span>archive</span><span>weekly schedule</span><span>?filter=monday…sunday</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/seasons/now</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">this season's list</div>
-              <div><i>title</i><b>Mushoku Tensei III</b></div>
-              <div><i>score</i><b>★ 8.75</b></div>
-              <div><i>episodes</i><b>14</b></div>
-              <div><i>members</i><b>282,269</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Clubs, Producers &amp; Magazines <span class="count">10 routes</span></h3>
-        <div class="chips"><span>club detail</span><span>members</span><span>staff</span><span>relations</span><span>producer directory</span><span>detail</span><span>full</span><span>external</span><span>magazines ?q=</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/producers/4</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">Bones</div>
-              <div><i>favorites</i><b>~40,000</b></div>
-              <div><i>established</i><b>1998</b></div>
-              <div><i>external</i><b>bones.co.jp +3</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Watch, Reviews &amp; Recs <span class="count">8 routes</span></h3>
-        <div class="chips"><span>recent episodes</span><span>popular episodes</span><span>recent promos</span><span>popular promos</span><span>global reviews</span><span>global recommendations</span><span>pagination</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/reviews/anime</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">latest reviews feed</div>
-              <div><i>user</i><b>anime_fan_92</b></div>
-              <div><i>score</i><b>9 / 10</b></div>
-              <div><i>tag</i><b>Recommended</b></div>
-              <div><i>text</i><b>"An absolute classic that…"</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="route-card reveal">
-        <h3>Random <span class="count">5 routes</span></h3>
-        <div class="chips"><span>anime</span><span>manga</span><span>characters</span><span>people</span><span>users</span></div>
-        <div class="peek">
-          <div class="peek-req">GET /v1/random/anime</div>
-          <div class="peek-body">
-            <div class="peek-rows">
-              <div class="peek-title">🎲 a surprise from the cache</div>
-              <div><i>malId</i><b>???</b></div>
-              <div><i>title</i><b>different every time</b></div>
-              <div><i>source</i><b>local D1 catalog</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div data-out></div>
+      <noscript><p class="after">This part needs JavaScript. The same request works with <code>curl https://jikan.lucashdo.com/v1/anime/1</code>.</p></noscript>
     </div>
-    <p class="routes-foot">Full reference with parameters, conventions and a live runner per route:
-      <a href="/docs">Documentation</a> · deeper per-route evidence:
-      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>
-    </p>
   </div>
 </section>
 
-<section id="how">
+<section class="sec slab" id="routes">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="jp">仕組み</div>
-      <h2>How it works</h2>
+    <div class="sec-head">
+      <h2>97 routes, one worker <span class="jp" lang="ja">ルート</span></h2>
+      <p>The full Jikan v4 functional surface, minus the parts MyAnimeList doesn't actually expose
+      (<a href="/docs#not-served">documented</a>, not swept under the rug). Responses are camelCase and wrapped in
+      <code>{ data, meta }</code>. Press a stop to run it.</p>
+    </div>
+    <div class="lines">
+      <div class="line reveal" style="--line:var(--l-anime)">
+        <a class="line-name" href="/docs#g-anime"><span class="badge" aria-hidden="true">A</span><h3>Anime <small>23 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-anime" data-run="/v1/anime?q=one+piece&amp;type=tv">search + filters</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1">detail</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/full">full</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/characters">characters</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/staff">staff</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/episodes">episodes</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/videos">videos</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/pictures">pictures</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/statistics">statistics</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/news">news</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/forum">forum</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/relations">relations</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/themes">themes</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/external">external</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/streaming">streaming</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/recommendations">recommendations</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/reviews">reviews</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/moreinfo">moreinfo</a></li><li><a href="/docs#g-anime" data-run="/v1/anime/1/userupdates">userupdates</a></li><li><a href="/docs#g-anime" data-run="/v1/top/anime">top</a></li><li><a href="/docs#g-anime" data-run="/v1/genres/anime?filter=demographics">genres</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-manga)">
+        <a class="line-name" href="/docs#g-manga"><span class="badge" aria-hidden="true">M</span><h3>Manga <small>16 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-manga" data-run="/v1/manga?q=berserk">search + filters</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2">detail</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/full">full</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/characters">characters</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/pictures">pictures</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/statistics">statistics</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/news">news</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/forum">forum</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/relations">relations</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/external">external</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/recommendations">recommendations</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/reviews">reviews</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/moreinfo">moreinfo</a></li><li><a href="/docs#g-manga" data-run="/v1/manga/2/userupdates">userupdates</a></li><li><a href="/docs#g-manga" data-run="/v1/top/manga">top</a></li><li><a href="/docs#g-manga" data-run="/v1/genres/manga?filter=themes">genres</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-characters)">
+        <a class="line-name" href="/docs#g-characters"><span class="badge" aria-hidden="true">C</span><h3>Characters &amp; People <small>17 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-characters" data-run="/v1/characters/1">detail</a></li><li><a href="/docs#g-characters" data-run="/v1/characters/1/full">full</a></li><li><a href="/docs#g-characters" data-run="/v1/characters/1/anime">anime</a></li><li><a href="/docs#g-characters" data-run="/v1/characters/1/manga">manga</a></li><li><a href="/docs#g-characters" data-run="/v1/characters/1/voices">voices</a></li><li><a href="/docs#g-characters" data-run="/v1/characters/1/pictures">pictures</a></li><li><a href="/docs#g-characters" data-run="/v1/people/1/news">news</a></li><li><a href="/docs#g-characters" data-run="/v1/characters?q=spike">search</a></li><li><a href="/docs#g-characters" data-run="/v1/top/characters">top</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-users)">
+        <a class="line-name" href="/docs#g-users"><span class="badge" aria-hidden="true">U</span><h3>Users <small>13 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-users" data-run="/v1/users/Xinil">profile</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/full">full</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/about">about</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/statistics">statistics</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/favorites">favorites</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/userupdates">updates</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/friends">friends</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/clubs">clubs</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/reviews">reviews</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/recommendations">recommendations</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/animelist?limit=5">animelist</a></li><li><a href="/docs#g-users" data-run="/v1/users/Xinil/mangalist?limit=5">mangalist</a></li><li><a href="/docs#g-users" data-run="/v1/users?q=xinil">search</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-seasons)">
+        <a class="line-name" href="/docs#g-seasons"><span class="badge" aria-hidden="true">S</span><h3>Seasons &amp; Schedules <small>5 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-seasons" data-run="/v1/seasons/now">now</a></li><li><a href="/docs#g-seasons" data-run="/v1/seasons/2026/spring">year/season</a></li><li><a href="/docs#g-seasons" data-run="/v1/seasons/upcoming">upcoming</a></li><li><a href="/docs#g-seasons" data-run="/v1/seasons">archive</a></li><li><a href="/docs#g-seasons" data-run="/v1/schedules">weekly schedule</a></li><li><a href="/docs#g-seasons" data-run="/v1/schedules?filter=monday">?filter=monday…sunday</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-producers)">
+        <a class="line-name" href="/docs#g-clubs"><span class="badge" aria-hidden="true">P</span><h3>Clubs, Producers &amp; Magazines <small>10 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-clubs" data-run="/v1/clubs/1">club detail</a></li><li><a href="/docs#g-clubs" data-run="/v1/clubs/1/members">members</a></li><li><a href="/docs#g-clubs" data-run="/v1/clubs/1/staff">staff</a></li><li><a href="/docs#g-clubs" data-run="/v1/clubs/1/relations">relations</a></li><li><a href="/docs#g-clubs" data-run="/v1/producers?q=bones">producer directory</a></li><li><a href="/docs#g-clubs" data-run="/v1/producers/4">detail</a></li><li><a href="/docs#g-clubs" data-run="/v1/producers/4/full">full</a></li><li><a href="/docs#g-clubs" data-run="/v1/producers/4/external">external</a></li><li><a href="/docs#g-clubs" data-run="/v1/magazines?q=jump">magazines ?q=</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-watch)">
+        <a class="line-name" href="/docs#g-watch"><span class="badge" aria-hidden="true">W</span><h3>Watch, Reviews &amp; Recs <small>8 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-watch" data-run="/v1/watch/episodes">recent episodes</a></li><li><a href="/docs#g-watch" data-run="/v1/watch/episodes/popular">popular episodes</a></li><li><a href="/docs#g-watch" data-run="/v1/watch/promos">recent promos</a></li><li><a href="/docs#g-watch" data-run="/v1/watch/promos/popular">popular promos</a></li><li><a href="/docs#g-watch" data-run="/v1/reviews/anime">global reviews</a></li><li><a href="/docs#g-watch" data-run="/v1/recommendations/anime">global recommendations</a></li><li><a href="/docs#g-watch" data-run="/v1/reviews/manga?page=2">pagination</a></li></ul>
+      </div>
+      <div class="line reveal" style="--line:var(--l-random)">
+        <a class="line-name" href="/docs#g-random"><span class="badge" aria-hidden="true">R</span><h3>Random <small>5 routes</small></h3></a>
+        <ul class="stops"><li><a href="/docs#g-random" data-run="/v1/random/anime">anime</a></li><li><a href="/docs#g-random" data-run="/v1/random/manga">manga</a></li><li><a href="/docs#g-random" data-run="/v1/random/characters">characters</a></li><li><a href="/docs#g-random" data-run="/v1/random/people">people</a></li><li><a href="/docs#g-random" data-run="/v1/random/users">users</a></li></ul>
+      </div>
+    </div>
+    <p class="after">Every route with its parameters, and a runner for each: <a href="/docs">Documentation</a>. The evidence behind each one:
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How it works <span class="jp" lang="ja">仕組み</span></h2>
       <p>No servers, no queues, no headless browsers. One Worker, one D1 database, and the
       public HTML pages MyAnimeList already serves to everyone.</p>
     </div>
-    <div class="steps">
-      <div class="step reveal">
-        <span class="num">01</span>
+    <div class="cases">
+      <div class="case" style="--tone:#10403b;--go:go-near">
+        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
         <h3>Fresh? Serve from D1.</h3>
         <p>Cached data within TTL (6&nbsp;h for most resources, 2&nbsp;h for user lists) is returned straight
         from the edge database — MyAnimeList is never touched.</p>
       </div>
-      <div class="step reveal">
-        <span class="num">02</span>
+      <div class="case" style="--tone:#1d3560;--go:go-far">
+        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
         <h3>Miss? Fetch once, parse, persist.</h3>
         <p>A cache miss fetches the public page a single time, runs a pure HTML parser, validates the
         document, and stores the normalized result. Refresh locks stop thundering herds.</p>
       </div>
-      <div class="step reveal">
-        <span class="num">03</span>
+      <div class="case" style="--tone:#571f18;--go:go-near">
+        <div class="trip-line shut" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
         <h3>Upstream down? Serve stale.</h3>
         <p>If a refresh fails and a stale copy exists, you still get a <code>200</code> — flagged with
         <code>meta.stale: true</code> instead of an error. Valid data is never replaced by a suspicious document.</p>
       </div>
     </div>
-    <div class="ratebox reveal">
-      <b>Rate limits</b> — two per-IP windows (an IPv6 client counts as its /64 network) enforced globally across all routes, mirroring Jikan's own policy:
-      <b>30&nbsp;req / 10&nbsp;s</b> burst and <b>60&nbsp;req / min</b> sustained. Exceeding either returns
-      <code>429</code> with a <code>Retry-After</code> header.
+    <div class="limits">
+      <p><b>Rate limits</b> — two per-IP windows (an IPv6 client counts as its /64 network) enforced globally across all
+      routes, mirroring Jikan's own policy: <b>30&nbsp;req / 10&nbsp;s</b> burst and <b>60&nbsp;req / min</b> sustained.
+      Exceeding either returns <code>429</code> with a <code>Retry-After</code> header.</p>
+      <div class="meter" aria-live="off">
+        <div>This page, last 10 seconds: <output id="m10">0</output> of 30<div class="dots" id="d10" aria-hidden="true"></div></div>
+        <div>This page, last minute: <output id="m60">0</output> of 60<div class="dots" id="d60" aria-hidden="true"></div></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="migrate">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="jp">移行</div>
-      <h2>Migrating from Jikan?</h2>
-      <p>One click, one paste. The button below copies a ready-made prompt for your AI coding agent
-      (Claude Code, Cursor, Copilot…) that ports a project from <code>api.jikan.moe/v4</code> to
-      jikan-edge — envelope, naming, pagination, rate limits, everything.</p>
-    </div>
-    <div class="mig reveal">
-      <div class="mig-diff" aria-hidden="true">
-        <div class="mig-line mig-old">
-          <span class="mig-tag">before</span>
-          <code><s>https://api.jikan.moe/v4</s>/anime/1 → <s>mal_id</s>, <s>images.jpg.image_url</s>, <s>aired.prop.from.year</s></code>
-        </div>
-        <div class="mig-line mig-new">
-          <span class="mig-tag">after</span>
-          <code>https://jikan.lucashdo.com/v1/anime/1 → malId, images.medium, aired.from</code>
-        </div>
+<section class="sec slab paper" id="migrate">
+  <div class="wrap move">
+    <div>
+      <div class="sec-head">
+        <h2>Migrating from Jikan? <span class="jp" lang="ja">移行</span></h2>
+        <p>One click, one paste. The button copies a ready-made prompt for your AI coding agent
+        (Claude Code, Cursor, Copilot…) that ports a project from <code>api.jikan.moe/v4</code> to
+        jikan-edge — envelope, naming, pagination, rate limits, everything.</p>
       </div>
-      <button class="mig-btn" id="prompt-copy"><span class="mig-ico">⧉</span><span class="mig-txt">Copy the agent prompt</span></button>
-      <p class="mig-note">Not a drop-in swap, and it isn't trying to be: the envelope is
+      <button type="button" class="btn dark" data-copy="#agent-prompt"><span data-label>Copy the agent prompt</span></button>
+      <p class="fine">Not a drop-in swap, and it isn't trying to be: the envelope is
       <code>{ data, meta }</code>, fields are camelCase, genres and studios carry their
       <code>malId</code>, and dates come split into <code>{ from, to, string }</code>. The prompt covers
       all of it, plus pagination, <code>429</code> handling and the
       <a href="/docs#not-served">routes we don't serve</a> — and asks the agent to verify every
       endpoint against the live API.</p>
+      <details class="prompt"><summary>Read the prompt first</summary><pre id="agent-prompt" tabindex="0">Migrate this project from the Jikan API (https://api.jikan.moe/v4) to jikan-edge
+(https://jikan.lucashdo.com/v1). Full docs: https://jikan.lucashdo.com/docs
+
+Key differences to apply:
+1. Base URL: replace https://api.jikan.moe/v4 with https://jikan.lucashdo.com/v1.
+   Route paths and groups mirror Jikan v4 (anime, manga, characters, people, users, seasons,
+   schedules, top, producers, clubs, magazines, watch, reviews, recommendations, random).
+2. Response envelope: every success is { "data": ..., "meta": { cached, stale, refreshFailed,
+   fetchedAt } }. Paginated routes add meta.pagination = { page, limit, count, total,
+   hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every
+   route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two
+   user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from
+   total. ?limit= exists ONLY on users/:u/animelist and /mangalist (1-300, default 100); on any
+   other route it returns 400.
+3. Field naming: camelCase instead of snake_case (mal_id -&gt; malId, title_english -&gt; titleEnglish).
+4. Shapes that differ beyond the naming - these need real code changes, not a rename:
+   - images.jpg.image_url -&gt; images.medium. The key is also called "images" here but the shape is
+     different: { small, medium, large }, no jpg/webp split. Any of the three can be null where
+     MAL has no such size (a character has no large, a person has no small). imageUrl is also
+     present and always equals images.medium.
+   - genres/themes/demographics/studios/authors/producers/licensors: arrays of
+     { malId, name, url }, same idea as Jikan but camelCase keys.
+   - serializations replaces the singular serialization, and is an array.
+   - aired/published: { from, to, string }. from/to are YYYY-MM-DD or null; there is no
+     aired.prop.* nesting. string keeps MAL's own wording.
+   - manga search results carry volumes, not episodes.
+   - every entity carries url (the canonical MyAnimeList link).
+5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by
+   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
+6. Query parameters are strict: anything the route does not accept returns 400 rather than being
+   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
+   has it and this API does not, and the message says why. Refused on search: sfw, max_score,
+   producers, genres_exclude, unapproved, kids. Accepted:
+   q, page, type, status, rating (anime), score, min_score, genres, magazines (manga), order_by,
+   sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not "has any".
+7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
+8. Not served (adjust or remove features that depend on them):
+   clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,
+   per-episode forum. Also: streaming may be empty (geo-dependent), random/* draws from
+   jikan-edge's local cache only. Differences from Jikan: preliminary reviews are included unless
+   preliminary=false, and continuing shows are in seasons unless continuing=false.
+9. The whole contract is machine-readable at /openapi.json (OpenAPI 3.1).
+
+Steps: find every Jikan call site; swap the base URL; update response parsing to the envelope and
+camelCase fields; rewrite the shapes listed in point 4, which silently produce undefined if only
+renamed; adapt pagination and rate-limit handling; drop or replace any refused query parameter;
+then verify each migrated endpoint against the live API before finishing.</pre></details>
+    </div>
+    <div class="swap reveal">
+      <div class="r h"><span>Jikan v4</span><i></i><span>jikan-edge</span></div>
+      <div class="r"><s>api.jikan.moe/v4</s><i>→</i><b>jikan.lucashdo.com/v1</b></div>
+      <div class="r"><s>mal_id</s><i>→</i><b>malId</b></div>
+      <div class="r"><s>images.jpg.image_url</s><i>→</i><b>images.medium</b></div>
+      <div class="r"><s>aired.prop.from.year</s><i>→</i><b>aired.from</b></div>
+      <div class="r"><s>pagination</s><i>→</i><b>meta.pagination</b></div>
     </div>
   </div>
 </section>
-</main>
 
-<footer>
+<section class="support" id="support">
+  <i class="s-layer s-town" aria-hidden="true"></i><i class="s-layer s-town-lit" aria-hidden="true"></i>
+  <div class="wrap">
+    <div class="words">
+      <h2>Buy the server a coffee</h2>
+      <p>jikan-edge is free to use. One person, Lucas, keeps it running and pays for the Cloudflare plan it
+      runs on. If it saves you work, you can chip in on that bill.</p>
+      <p class="fineprint">Donating does not change your access: the routes and the limits are the same for everyone.</p>
+      <a class="btn gold" href="/support">Support jikan-edge</a>
+    </div>
+    <div class="vend-box"><svg class="vend" viewBox="0 0 250 372" aria-hidden="true">
+<path fill="#070b1a" d="M22 356h206v16H22z"/><rect x="14" y="6" width="222" height="354" rx="20" fill="#d93a25"/><rect x="14" y="6" width="222" height="40" rx="20" fill="#ff6a55"/>
+<rect x="26" y="26" width="154" height="196" rx="12" fill="#fff3cf"/><rect x="26" y="26" width="154" height="16" rx="8" fill="#fffdf2"/>
+<path fill="#2f6fc4" d="M38 50h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M35 62h22v11h-22z"/><path fill="#2f6fc4" d="M67 50h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M64 62h22v11h-22z"/><path fill="#1f8f7f" d="M96 50h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M93 62h22v11h-22z"/><path fill="#d99a14" d="M125 50h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M122 62h22v11h-22z"/><path fill="#d93a25" d="M154 50h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M151 62h22v11h-22z"/><path fill="#c9b98f" d="M32 92h142v5H32z"/>
+<path fill="#1a1c26" d="M38 108h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M35 120h22v11h-22z"/><path fill="#8a5a2c" d="M67 108h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M64 120h22v11h-22z"/><path fill="#8a5a2c" d="M96 108h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M93 120h22v11h-22z"/><path fill="#f27d52" d="M125 108h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M122 120h22v11h-22z"/><path fill="#2f6fc4" d="M154 108h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M151 120h22v11h-22z"/><path fill="#c9b98f" d="M32 150h142v5H32z"/>
+<path fill="#1f8f7f" d="M38 166h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M35 178h22v11h-22z"/><path fill="#d93a25" d="M67 166h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M64 178h22v11h-22z"/><path fill="#1a1c26" d="M96 166h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M93 178h22v11h-22z"/><path fill="#1a1c26" d="M125 166h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M122 178h22v11h-22z"/><path fill="#d99a14" d="M154 166h16l3 5v28l-3 4h-16l-3-4v-28z"/><path fill="#fff" fill-opacity=".78" d="M151 178h22v11h-22z"/><path fill="#c9b98f" d="M32 208h142v5H32z"/>
+<rect x="190" y="30" width="36" height="62" rx="8" fill="#0b0e14"/><path fill="#ffbf47" d="M198 40h20v5h-20zM198 51h14v5h-14z"/><rect x="198" y="68" width="20" height="14" rx="4" fill="#6fd3c7"/><rect x="204" y="106" width="8" height="30" rx="4" fill="#0b0e14"/><circle cx="208" cy="158" r="11" fill="#f6eedc"/>
+<rect x="34" y="238" width="182" height="34" rx="10" fill="#f6eedc"/><text x="125" y="262" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="750" font-size="19" fill="#1a1c26">COFFEE コーヒー</text>
+<rect x="44" y="288" width="162" height="52" rx="12" fill="#0b0e14"/><g class="can-out"><path fill="#8a5a2c" d="M98 312h42l6 5v16l-6 5h-42l-5-5v-16z"/><path fill="#fff" fill-opacity=".8" d="M108 312h16v26h-16z"/></g><rect x="44" y="288" width="162" height="20" rx="10" fill="#39415a" fill-opacity=".9"/>
+</svg></div>
+  </div>
+</section>
+</main>
+<footer class="foot">
   <div class="wrap">
     <div>
-      <p class="disclaimer">
-        Not affiliated with MyAnimeList or Jikan. All data comes from publicly accessible
-        MyAnimeList pages, cached aggressively and rate-limited to keep upstream load minimal.
-        If you are MyAnimeList and have concerns, please open an issue.
-      </p>
-      <p class="stamp"><span class="kanji">時間</span> jikan-edge · MIT License · Inspired by
-        <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
     </div>
-    <div class="links">
-      <a href="/docs">Documentation</a>
-      <a href="/changelog">Changelog</a>
+    <nav aria-label="More">
       <a href="/privacy">Privacy</a>
       <a href="/llms.txt">llms.txt</a>
-      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route docs</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
       <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
-      <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan (the original)</a>
-    </div>
+    </nav>
   </div>
 </footer>
+<script type="module">
+const { $, $$, esc, image, call, CALM } = JK;
 
-<script>
-(function () {
-  // Base URL: relative in production (same origin), absolute fallback when opened as a file.
-  var base = location.protocol === 'file:' ? 'https://jikan.lucashdo.com' : '';
-  if (base) document.getElementById('baseurl-text').textContent = base;
-  else document.getElementById('baseurl-text').textContent = location.origin;
+/* The train: each arrival is one answer from the API. The one at the platform leaves, whole, before the
+   next comes in. It stops changing by itself as soon as someone picks a line, and it waits while the
+   pointer or the keyboard is on it, the tab is hidden, or the station is out of sight. */
+const today = JK.tokyo().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+const SOURCES = [
+  { path: '/v1/top/anime', type: 'anime', code: 'A', ranked: true },
+  { path: '/v1/schedules?filter=' + today, type: 'anime', code: 'S', line: 'seasons' },
+  { path: '/v1/top/manga', type: 'manga', code: 'M', ranked: true },
+  { path: '/v1/top/characters', type: 'characters', code: 'C', ranked: true },
+  { path: '/v1/top/people', type: 'people', code: 'P', ranked: true },
+];
+const train = $('#train'), box = $('#train-box'), board = $('#board'), station = $('#station');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, CALM ? 0 : ms));
+const answers = {};
+let shown = 0, turn = 0, busy = false, picked = false, resting = false, visible = true;
 
-  var copyEl = document.getElementById('baseurl-copy');
-  var baseEl = document.getElementById('baseurl');
-  function copyBase() {
-    navigator.clipboard.writeText(document.getElementById('baseurl-text').textContent).then(function () {
-      copyEl.textContent = 'copied!';
-      setTimeout(function () { copyEl.textContent = 'copy'; }, 1500);
-    });
+function cars(entries, source) {
+  const window_ = (e, i) => {
+    const to = '/v1/' + source.type + '/' + e.malId;
+    const name = e.title || e.name || '';
+    const tag = e.score ? '★ ' + e.score : e.favorites ? '♥ ' + JK.number(e.favorites) : '';
+    return `<a class="win" href="${esc(JK.BASE + to)}" data-run="${esc(to)}" title="GET ${esc(to)}"><span class="pane"><img src="${esc(image(e.imageUrl))}" alt="" width="225" height="318" referrerpolicy="no-referrer" style="--d:${Math.min(i, 9) * 55}ms">${source.ranked ? `<span class="rank">#${i + 1}</span>` : ''}${tag ? `<span class="score">${esc(tag)}</span>` : ''}</span><span class="name">${esc(name)}</span></a>`;
+  };
+  let html = `<div class="car nose"><span class="cab" aria-hidden="true"><i class="glass"></i><i class="lamp"></i><b class="badge">${source.code}</b></span>${entries.slice(0, 2).map(window_).join('')}</div>`;
+  for (let at = 2; at < entries.length; at += 3) html += '<div class="car">' + entries.slice(at, at + 3).map((e, i) => window_(e, at + i)).join('') + '</div>';
+  return html;
+}
+
+async function bring(index, first) {
+  const mine = ++turn;
+  const source = SOURCES[index];
+  busy = true; shown = index;
+  $$('[data-i]', board).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === index)));
+  $('#board-path').textContent = source.path;
+  $('#board-where').textContent = 'On the way…';
+  board.classList.add('loading');
+  const asked = answers[source.path] ? Promise.resolve(answers[source.path]) : call(source.path);
+  if (!first) { train.className = 'train leaving'; await wait(950); }
+  const result = await asked;
+  if (mine !== turn) return;
+  const entries = (result.ok && Array.isArray(result.body.data) ? result.body.data : []).filter((e) => image(e.imageUrl) && e.malId).slice(0, 11);
+  board.classList.remove('loading');
+  if (result.ok) answers[source.path] = result;
+  $('#board-where').textContent = !result.ok ? 'The API did not answer this one. Nothing to show right now.' : !entries.length ? 'Nothing in this list today.' :
+    result.ms + ' ms · ' + (result.cache === 'miss' ? 'fetched just now' : 'saved copy, ' + JK.age(result.meta.fetchedAt) + ' old');
+  if (entries.length) {
+    train.style.setProperty('--line', `var(--l-${source.line || source.type})`);
+    train.innerHTML = cars(entries, source);
   }
-  baseEl.addEventListener('click', copyBase);
-  // A div with role="button" gets no key handling for free: Enter and Space, as a real button takes them.
-  baseEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyBase(); }
-  });
-
-  // --- live terminal ---
-  var out = document.getElementById('term-out');
-  var pathEl = document.getElementById('term-path');
-  var statusEl = document.getElementById('term-status');
-  var timeEl = document.getElementById('term-time');
-  var cacheEl = document.getElementById('term-cache');
-  var tabs = document.getElementById('term-tabs');
-  var seq = 0;
-
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function highlight(json) {
-    return esc(json)
-      .replace(/"([^"]+)":/g, '<span class="k">"$1"</span>:')
-      .replace(/: "((?:[^"\\]|\\.)*)"/g, ': <span class="s">"$1"</span>')
-      .replace(/: (-?\d[\d.]*)/g, ': <span class="n">$1</span>');
+  if (!first) {
+    if (!entries.length) { busy = false; return; }
+    box.scrollLeft = 0;
+    train.className = 'train waiting';
+    train.getBoundingClientRect();
+    train.className = 'train arriving';
+    await wait(1500);
+    if (mine !== turn) return;
   }
-  function truncate(obj) {
-    // Keep the demo readable: cap arrays at 2 items and strings at 140 chars.
-    if (Array.isArray(obj)) {
-      var arr = obj.slice(0, 2).map(truncate);
-      if (obj.length > 2) arr.push('… ' + (obj.length - 2) + ' more');
-      return arr;
-    }
-    if (obj && typeof obj === 'object') {
-      var o = {};
-      Object.keys(obj).forEach(function (k) { o[k] = truncate(obj[k]); });
-      return o;
-    }
-    if (typeof obj === 'string' && obj.length > 140) return obj.slice(0, 140) + '…';
-    return obj;
+  train.className = 'train';
+  busy = false;
+}
+bring(0, true);
+board.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-i]');
+  if (!button) return;
+  picked = true;
+  if (Number(button.dataset.i) !== shown) bring(Number(button.dataset.i));
+});
+for (const [on, off] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) {
+  box.addEventListener(on, () => { resting = true; });
+  box.addEventListener(off, () => { resting = false; });
+}
+box.addEventListener('scroll', () => { if (box.scrollLeft > 20) picked = true; }, { passive: true });
+box.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(station);
+if (!CALM) setInterval(() => {
+  if (!picked && !resting && !busy && visible && !document.hidden) bring((shown + 1) % SOURCES.length);
+}, 11000);
+
+/* The playground, and everything on the page that runs a request in it. */
+const root = $('#playground');
+const play = JK.runner(root, {
+  trip: true,
+  onrun(path) {
+    $$('#ideas .pill').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.run === path)));
+    $$('.stops a').forEach((a) => a.classList.toggle('on', a.dataset.run === path));
+  },
+});
+let started = false;
+const start = (path) => { started = true; play.run(path); };
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-run]');
+  if (!el || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  start(el.dataset.run);
+  if (!el.closest('#ideas')) $('#try').scrollIntoView();
+});
+$('form', root).addEventListener('submit', () => { started = true; });
+new IntersectionObserver((entries, self) => {
+  if (!entries.some((entry) => entry.isIntersecting)) return;
+  self.disconnect();
+  if (!started) start('/v1/anime/1');
+}, { rootMargin: '0px 0px -120px 0px' }).observe($('.ideas', root));
+
+/* What this page has spent of the rate limit. The server counts per IP, so other tabs are not here. */
+$('#d10').innerHTML = '<i></i>'.repeat(30);
+$('#d60').innerHTML = '<i></i>'.repeat(60);
+function meters() {
+  for (const seconds of [10, 60]) {
+    const spent = JK.used(seconds);
+    $('#m' + seconds).textContent = spent;
+    $$('#d' + seconds + ' i').forEach((dot, i) => dot.classList.toggle('on', i < spent));
   }
+}
+document.addEventListener('jk:call', meters);
+setInterval(() => { if (!document.hidden) meters(); }, 1000);
 
-  var termBox = document.querySelector('.term');
-  function fire(path) {
-    var mySeq = ++seq;
-    pathEl.value = path;
-    statusEl.textContent = '…'; statusEl.className = '';
-    timeEl.textContent = '—'; cacheEl.textContent = '—';
-    out.innerHTML = '<span class="waiting">fetching…</span>';
-    termBox.classList.remove('done'); termBox.classList.add('loading');
-    var t0 = performance.now();
-    fetch(base + path)
-      .then(function (res) {
-        var ms = Math.round(performance.now() - t0);
-        return res.json().then(function (body) {
-          if (mySeq !== seq) return;
-          termBox.classList.remove('loading'); termBox.classList.add('done');
-          statusEl.textContent = res.status + (res.ok ? ' OK' : '');
-          statusEl.className = res.ok ? 'ok' : 'err';
-          timeEl.textContent = ms + ' ms';
-          var cs = res.headers.get('X-Cache-Status');
-          cacheEl.textContent = cs ? 'cache: ' + cs : '';
-          out.innerHTML = highlight(JSON.stringify(truncate(body), null, 2));
-        });
-      })
-      .catch(function () {
-        if (mySeq !== seq) return;
-        termBox.classList.remove('loading');
-        statusEl.textContent = 'network error'; statusEl.className = 'err';
-        timeEl.textContent = ''; cacheEl.textContent = '';
-        out.innerHTML = '<span class="waiting">Could not reach the API from here — try it with curl instead.</span>';
-      });
-  }
-
-  tabs.addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-path]');
-    if (!btn) return;
-    tabs.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
-    btn.classList.add('active');
-    fire(btn.dataset.path);
-  });
-
-  var AGENT_PROMPT = [
-    'Migrate this project from the Jikan API (https://api.jikan.moe/v4) to jikan-edge',
-    '(https://jikan.lucashdo.com/v1). Full docs: https://jikan.lucashdo.com/docs',
-    '',
-    'Key differences to apply:',
-    '1. Base URL: replace https://api.jikan.moe/v4 with https://jikan.lucashdo.com/v1.',
-    '   Route paths and groups mirror Jikan v4 (anime, manga, characters, people, users, seasons,',
-    '   schedules, top, producers, clubs, magazines, watch, reviews, recommendations, random).',
-    '2. Response envelope: every success is { "data": ..., "meta": { cached, stale, refreshFailed,',
-    '   fetchedAt } }. Paginated routes add meta.pagination = { page, limit, count, total,',
-    '   hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every',
-    '   route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two',
-    '   user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from',
-    '   total. ?limit= exists ONLY on users/:u/animelist and /mangalist (1-300, default 100); on any',
-    '   other route it returns 400.',
-    '3. Field naming: camelCase instead of snake_case (mal_id -> malId, title_english -> titleEnglish).',
-    '4. Shapes that differ beyond the naming - these need real code changes, not a rename:',
-    '   - images.jpg.image_url -> images.medium. The key is also called "images" here but the shape is',
-    "     different: { small, medium, large }, no jpg/webp split. Any of the three can be null where",
-    '     MAL has no such size (a character has no large, a person has no small). imageUrl is also',
-    '     present and always equals images.medium.',
-    '   - genres/themes/demographics/studios/authors/producers/licensors: arrays of',
-    '     { malId, name, url }, same idea as Jikan but camelCase keys.',
-    '   - serializations replaces the singular serialization, and is an array.',
-    '   - aired/published: { from, to, string }. from/to are YYYY-MM-DD or null; there is no',
-    "     aired.prop.* nesting. string keeps MAL's own wording.",
-    '   - manga search results carry volumes, not episodes.',
-    '   - every entity carries url (the canonical MyAnimeList link).',
-    '5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by',
-    '   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).',
-    '6. Query parameters are strict: anything the route does not accept returns 400 rather than being',
-    '   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan',
-    '   has it and this API does not, and the message says why. Refused on search: sfw, max_score,',
-    '   producers, genres_exclude, unapproved, kids. Accepted:',
-    '   q, page, type, status, rating (anime), score, min_score, genres, magazines (manga), order_by,',
-    '   sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not "has any".',
-    '7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.',
-    '8. Not served (adjust or remove features that depend on them):',
-    '   clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,',
-    "   per-episode forum. Also: streaming may be empty (geo-dependent), random/* draws from",
-    "   jikan-edge's local cache only. Differences from Jikan: preliminary reviews are included unless",
-    "   preliminary=false, and continuing shows are in seasons unless continuing=false.",
-    '9. The whole contract is machine-readable at /openapi.json (OpenAPI 3.1).',
-    '',
-    'Steps: find every Jikan call site; swap the base URL; update response parsing to the envelope and',
-    'camelCase fields; rewrite the shapes listed in point 4, which silently produce undefined if only',
-    'renamed; adapt pagination and rate-limit handling; drop or replace any refused query parameter;',
-    'then verify each migrated endpoint against the live API before finishing.'
-  ].join('\n');
-  var promptCopy = document.getElementById('prompt-copy');
-  var promptTxt = promptCopy.querySelector('.mig-txt');
-  var promptIco = promptCopy.querySelector('.mig-ico');
-  function legacyCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (e) { /* nothing left to try */ }
-    document.body.removeChild(ta);
-  }
-  function promptCopied() {
-    promptCopy.classList.add('ok');
-    promptIco.textContent = '✓';
-    promptTxt.textContent = 'Copied — paste it into your agent';
-    setTimeout(function () {
-      promptCopy.classList.remove('ok');
-      promptIco.textContent = '⧉';
-      promptTxt.textContent = 'Copy the agent prompt';
-    }, 2200);
-  }
-  promptCopy.addEventListener('click', function () {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(AGENT_PROMPT).then(promptCopied, function () { legacyCopy(AGENT_PROMPT); promptCopied(); });
-    } else { legacyCopy(AGENT_PROMPT); promptCopied(); }
-  });
-
-  document.getElementById('term-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var path = pathEl.value.trim();
-    if (!path) return;
-    if (path.charAt(0) !== '/') path = '/' + path;
-    tabs.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
-    fire(path);
-  });
-
-  // --- hero showcase: live cards, rotating across API families ---
-  (function heroShowcase() {
-    var cardsEl = document.getElementById('hs-cards');
-    var timeEl = document.getElementById('hs-time');
-    var reqEl = document.getElementById('hs-req');
-    var pathSpan = document.getElementById('hs-path');
-    var showEl = document.querySelector('.hero-show');
-    var SOURCES = [
-      { path: '/v1/top/anime', type: 'anime' },
-      { path: '/v1/top/manga', type: 'manga' },
-      { path: '/v1/top/characters', type: 'characters' },
-      { path: '/v1/top/people', type: 'people' }
-    ];
-    var idx = 0, showSeq = 0, hovering = false;
-    // The API serves the full-size image now, so this is a no-op against a current deploy. It stays
-    // because this page talks to whatever is *published*, not to the code next to it: removing it
-    // once already left the hero rendering 50x78 stamps stretched across a 2:3 card, for the whole
-    // window between the parser fix landing and the deploy going out.
-    function fullImage(url) { return url ? url.replace(/\/r\/\d+x\d+/, '').replace(/\?s=.*$/, '') : null; }
-    function badge(e) {
-      if (e.score) return '<span class="hs-score">★ ' + e.score + '</span>';
-      if (e.favorites) return '<span class="hs-score">♥ ' + Number(e.favorites).toLocaleString('en-US') + '</span>';
-      return '';
-    }
-    function fireShow(source) {
-      var mySeq = ++showSeq;
-      pathSpan.textContent = source.path;
-      reqEl.classList.remove('done'); reqEl.classList.add('loading');
-      var t0 = performance.now();
-      fetch(base + source.path)
-        .then(function (res) { return res.json(); })
-        .then(function (body) {
-          if (mySeq !== showSeq) return;
-          timeEl.textContent = Math.round(performance.now() - t0) + ' ms';
-          reqEl.classList.remove('loading'); reqEl.classList.add('done');
-          var entries = (body.data || []).filter(function (e) { return e.imageUrl; }).slice(0, 4);
-          if (!entries.length) throw new Error('empty');
-          cardsEl.innerHTML = entries.map(function (e, i) {
-            var detail = '/v1/' + source.type + '/' + e.malId;
-            return '<a class="hs-card" style="animation-delay:' + (i * 90) + 'ms" href="' + base + detail + '" target="_blank" rel="noopener" title="GET ' + detail + '">' +
-              '<img src="' + esc(fullImage(e.imageUrl)) + '" alt="" loading="eager">' +
-              '<span class="hs-grad"></span>' +
-              '<span class="hs-rank">#' + (e.rank || i + 1) + '</span>' +
-              badge(e) +
-              '<span class="hs-title">' + esc(e.title || e.name || '') + '</span>' +
-            '</a>';
-          }).join('');
-        })
-        .catch(function () {
-          if (mySeq !== showSeq) return;
-          timeEl.textContent = '';
-          reqEl.classList.remove('loading');
-          cardsEl.innerHTML = '<div class="hs-skel" style="animation:none;grid-column:1/-1;aspect-ratio:auto;padding:20px;font-family:var(--mono);font-size:12px;color:var(--paper-faint)">Could not reach the API from here — try it with curl.</div>';
-        });
-    }
-    fireShow(SOURCES[0]);
-    // Rotate through the families; pause while the user hovers the cards or the tab is hidden.
-    showEl.addEventListener('mouseenter', function () { hovering = true; });
-    showEl.addEventListener('mouseleave', function () { hovering = false; });
-    setInterval(function () {
-      if (hovering || document.hidden) return;
-      idx = (idx + 1) % SOURCES.length;
-      fireShow(SOURCES[idx]);
-    }, 8000);
-  })();
-
-  // Auto-fire the first demo request once the section scrolls into view (or immediately if visible).
-  var fired = false;
-  var termSection = document.getElementById('try');
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting && !fired) { fired = true; fire('/v1/anime/1'); io.unobserve(termSection); }
-    });
-  }, { threshold: .3 });
-  io.observe(termSection);
-
-  // --- reveal on scroll ---
-  var ro = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) { entry.target.classList.add('in'); ro.unobserve(entry.target); }
-    });
-  }, { threshold: .15 });
-  document.querySelectorAll('.reveal').forEach(function (el) { ro.observe(el); });
-})();
+/* The can drops when the machine comes into view, and again when the button is about to be pressed. */
+new IntersectionObserver(([entry]) => { $('.vend-box').classList.toggle('drop', entry.isIntersecting); }, { threshold: .6 }).observe($('.vend-box'));
 </script>
 </body>
 </html>

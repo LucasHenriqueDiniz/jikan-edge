@@ -334,7 +334,7 @@ Every route's accepted query parameters live in [`src/http/query-contract.ts`](s
 
 ## Landing site
 
-The public landing page (jikan.moe-style, with a live request demo) lives in [`site/`](site/index.html) and is served by the same Worker via Cloudflare static assets: `/` serves the site, `/v1/*` and `/health` fall through to the API. No build step — it's a single static HTML file deployed together with `wrangler deploy`.
+The public site (home with a live request demo, docs, examples, service status, changelog, privacy) lives in [`site/`](site/index.html) and is served by the same Worker via Cloudflare static assets: `/` serves the site, `/v1/*` and `/health` fall through to the API. No build step: plain HTML files that share `site.css` and `site.js`, deployed together with `wrangler deploy`.
 
 ## Disclaimer
 

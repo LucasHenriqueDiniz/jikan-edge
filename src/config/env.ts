@@ -15,6 +15,8 @@ export interface Env {
    * lists are read from the official API v2 first; absent, they come from the list pages as before.
    */
   MAL_CLIENT_ID?: string;
+  /** The files of `site/`, read only to answer a browser with the not-found page. Absent in unit tests. */
+  ASSETS?: Fetcher;
   /** The `version_metadata` binding: which deployed version is answering. Absent in unit tests. */
   CF_VERSION_METADATA?: WorkerVersionMetadata;
 }

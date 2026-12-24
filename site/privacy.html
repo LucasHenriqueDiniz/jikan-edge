@@ -20,91 +20,43 @@
 <meta name="twitter:title" content="Privacy — jikan-edge">
 <meta name="twitter:description" content="What jikan-edge collects, what it caches, and what it doesn't — in plain language.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-<style>
-:root {
-  --ink: #0b0e14;
-  --ink-2: #10141d;
-  --panel: #131826;
-  --line: #232a3a;
-  --paper: #e9e5d9;
-  --paper-dim: #9aa0ae;
-  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
-  --paper-faint: #7a8191;
-  --vermillion: #ff4b33;
-  --gold: #d8b46a;
-  --teal: #6fd3c7;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --display: "Bricolage Grotesque", system-ui, sans-serif;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { background: var(--ink); color: var(--paper); font-family: var(--display); font-weight: 350; line-height: 1.6; }
-::selection { background: var(--vermillion); color: var(--ink); }
-a { color: inherit; }
-code { font-family: var(--mono); font-size: .85em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--gold); }
-.topline { height: 3px; background: linear-gradient(90deg, var(--vermillion) 0%, var(--vermillion) 30%, var(--gold) 60%, transparent 100%); }
-.wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
-header { padding: 18px 0; border-bottom: 1px solid var(--line); }
-header .wrap { max-width: 1200px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
-.brand .kanji { color: var(--vermillion); font-size: 20px; line-height: 1; }
-.brand .name { font-weight: 700; font-size: 17px; letter-spacing: -.02em; }
-.brand .name em { font-style: normal; color: var(--vermillion); }
-.brand .docs-tag { font-family: var(--mono); font-size: 11px; color: var(--paper-faint); letter-spacing: .15em; text-transform: uppercase; }
-header nav { margin-left: auto; display: flex; gap: 4px; }
-header nav a { text-decoration: none; color: var(--paper-dim); font-size: 14px; padding: 6px 12px; border-radius: 999px; }
-header nav a:hover { color: var(--paper); background: var(--panel); }
-
-main { padding: 48px 0 80px; }
-main h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
-main .lede { color: var(--paper-dim); margin-top: 12px; max-width: 62ch; }
-main .stamp { font-family: var(--mono); font-size: 12px; color: var(--paper-faint); margin-top: 14px; }
-
-section { margin-top: 44px; scroll-margin-top: 24px; }
-section > h2 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-section > p, section > ul { color: var(--paper-dim); font-size: 15px; margin-top: 14px; max-width: 68ch; }
-section > ul { margin-left: 20px; }
-section li { margin-top: 6px; }
-section p + p { margin-top: 12px; }
-b, strong { color: var(--paper); font-weight: 600; }
-
-.callout { display: flex; gap: 12px; margin-top: 24px; padding: 14px 16px; max-width: 68ch;
-  border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 10px; background: var(--ink-2); }
-.callout .ico { color: var(--gold); font-size: 15px; line-height: 1.5; }
-.callout p { color: var(--paper-dim); font-size: 14px; margin: 0; max-width: none; }
-.callout b { color: var(--paper); }
-
-footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--paper-faint); font-size: 13px; }
-footer .wrap { max-width: 1200px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
-footer a { color: var(--paper-dim); }
-</style>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
 </head>
 <body>
-<div class="topline"></div>
-
-<header>
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="kanji">時間</span>
-      <span class="name">jikan<em>-edge</em></span>
-      <span class="docs-tag">/ privacy</span>
-    </a>
-    <nav>
-      <a href="/">Home</a>
-      <a href="/docs">Documentation</a>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status">Status</a>
+      <a href="/changelog">Changelog</a>
       <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
     </nav>
   </div>
 </header>
-
+<main id="main">
+<div class="sky band">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap band-text">
+  <h1>Privacy</h1>
+  <p>jikan-edge is a stateless-by-design API: no accounts, no cookies, no client-side storage.
+  This page explains, plainly, what actually happens to a request.</p>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
 <div class="wrap">
-  <main>
-    <h1>Privacy</h1>
-    <p class="lede">jikan-edge is a stateless-by-design API: no accounts, no cookies, no client-side storage.
-    This page explains, plainly, what actually happens to a request.</p>
+  <div class="doc article">
     <p class="stamp">Last updated 2026-12-24 · applies to the maintainer's public instance at
     jikan.lucashdo.com (and its legacy hostname jikan-edge.lucas-hdo.workers.dev, the same Worker)
     — see the note on self-hosted copies below.</p>
@@ -165,15 +117,14 @@ footer a { color: var(--paper-dim); }
       its website and, for user lists where a client id is configured, its official API at
       <code>api.myanimelist.net</code>; this project only fetches what MyAnimeList already serves to anyone, at a
       rate designed to stay light on their servers.</p>
-      <p>Two more services see a visit to these pages — not a call to the API: every page loads its fonts from
-      <b>Google Fonts</b> (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>), and the home page shows
-      cover images straight from <b>MyAnimeList's image server</b> (<code>cdn.myanimelist.net</code>). Your browser
-      fetches those files itself, so those services receive its IP address and user agent, under their own privacy
-      policies. Calling <code>/v1/*</code> from your own code contacts neither.</p>
+      <p>One more service sees a visit to these pages — not a call to the API: the home page, the docs and the examples
+      show cover images straight from <b>MyAnimeList's image server</b> (<code>cdn.myanimelist.net</code>). Your browser
+      fetches those files itself, so that service receives its IP address and user agent, under its own privacy policy.
+      Calling <code>/v1/*</code> from your own code does not contact it. The fonts are files of this site.</p>
+      <p>The Support link leads to <b>lucashdo.com</b>, the maintainer's own site. Nothing is sent there until you follow it.</p>
     </section>
 
-    <div class="callout">
-      <span class="ico" aria-hidden="true">▲</span>
+    <div class="note-box">
       <p><b>This is MIT-licensed, self-hostable software.</b> This page describes the maintainer's own public
       deployment. Anyone running their own copy on their own Cloudflare account controls their own instance's data,
       logs and retention — this policy doesn't speak for them.</p>
@@ -186,15 +137,24 @@ footer a { color: var(--paper-dim); }
       <a href="/changelog">changelog</a> or the
       <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/commits/main/site/privacy.html" target="_blank" rel="noopener">file history on GitHub</a>.</p>
     </section>
-  </main>
+  </div>
 </div>
-
-<footer>
+</main>
+<footer class="foot">
   <div class="wrap">
-    <span>時間 jikan-edge · MIT License · Not affiliated with MyAnimeList or Jikan.</span>
-    <span><a href="/docs">Documentation</a> ·
-    <a href="/changelog">Changelog</a> ·
-    <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub</a></span>
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
   </div>
 </footer>
 </body>
