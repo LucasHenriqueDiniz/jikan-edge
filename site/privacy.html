@@ -131,7 +131,8 @@ footer a { color: var(--paper-dim); }
       <h2>Request logs</h2>
       <p>Cloudflare Workers Observability is enabled for this deployment, which means Cloudflare stores what the
       Worker writes to its log: one line per request (path, status, cache status, timing), plus warnings and errors.
-      Cloudflare's own automatic record of each request is turned off. Those logs are kept by Cloudflare, governed by
+      The automatic log Workers can keep of each call, with its headers, is turned off. Those logs are kept by
+      Cloudflare, governed by
       <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy</a>,
       not something this application controls or exports elsewhere. The metrics this application itself emits
       (<code>console.log</code>, visible only in that same Cloudflare log stream) record route, cache status and
