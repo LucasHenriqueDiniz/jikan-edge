@@ -336,6 +336,7 @@ button.t-item:hover img, button.t-item:hover .noimg { box-shadow: 0 0 0 4px #f2a
 .stops li { position: relative; padding-left: 16px; }
 .stops li::before { content: ""; position: absolute; left: 0; top: 50%; width: 18px; height: 6px; margin-top: -3px; background: var(--line); }
 .stops a, .stops span { position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 20px; background: var(--ink-2); box-shadow: inset 0 0 0 3px var(--line); font-size: 14px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
+.stops .shut a { box-shadow: none; border: 3px dashed color-mix(in srgb, var(--line) 55%, transparent); padding: 0 10px; color: var(--paper-dim); } .stops .shut::before { opacity: .3; }
 .stops a:hover, .stops a.on { background: var(--line); color: var(--ink); }
 .after { margin-top: 22px; color: var(--paper-dim); } .after a { color: var(--gold); }
 @media (max-width: 860px) { .line { grid-template-columns: minmax(0, 1fr); padding: 16px 14px 18px; } .stops a, .stops span { min-height: 44px; } }
