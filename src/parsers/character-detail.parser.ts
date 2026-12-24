@@ -31,12 +31,14 @@ function extractAbout(html: string): string | null {
   if (headerIndex === -1) return null;
   const closeTagIndex = html.indexOf('</h2>', headerIndex);
   if (closeTagIndex === -1) return null;
-  const nextSectionIndex = html.indexOf('class="normal_header"', closeTagIndex);
+  // From the tag's own start: cutting at its `class` left a `<div` at the end of every biography.
+  const rest = html.slice(closeTagIndex + '</h2>'.length);
+  const nextSectionIndex = rest.search(/<div[^>]*class="normal_header"/i);
   // No fixed byte budget: when "About" is the last normal_header section on the page (a character
   // with no voice actors or anime/manga appearances following it), cut only at the end of the
   // document instead of an arbitrary window — the same fixed-budget mistake already paid for in
   // parseStaff and backgroundSection.
-  const block = html.slice(closeTagIndex + '</h2>'.length, nextSectionIndex === -1 ? undefined : nextSectionIndex);
+  const block = nextSectionIndex === -1 ? rest : rest.slice(0, nextSectionIndex);
   const decoded = richText(block);
   return decoded.length > 0 ? decoded : null;
 }

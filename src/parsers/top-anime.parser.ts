@@ -15,11 +15,13 @@ export const entrySchema = z.object({
 
 const ROW_PATTERN = /<tr class="ranking-list">([\s\S]*?)<\/tr>/gi;
 
+// The title is the heading's link. The cover's `alt` is only the fallback, because MAL escapes it twice:
+// read from there, "Heaven's Feel" came out as `Heaven&#039;s Feel` (2026-12-24).
 function rowImage(row: string): { title: string | null; imageUrl: string | null } {
   const tag = row.match(/<img[^>]*alt="Anime: ([^"]+)"[^>]*>/i);
-  if (!tag) return { title: null, imageUrl: null };
-  const imageUrl = imageFrom(tag[0]);
-  return { title: decodeHtml(tag[1]), imageUrl };
+  const heading = row.match(/<h3 class="[^"]*\banime_ranking_h3\b[^"]*">\s*<a[^>]*>([^<]+)<\/a>/i)?.[1];
+  const title = heading ?? tag?.[1];
+  return { title: title ? decodeHtml(title) : null, imageUrl: tag ? imageFrom(tag[0]) : null };
 }
 
 function rowInformation(row: string): {

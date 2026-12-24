@@ -25,7 +25,7 @@ function extractExternal(html: string): ExternalLink[] {
   const links: ExternalLink[] = [];
   const seen = new Set<string>();
   for (const match of block.matchAll(/<a href="([^"]+)" target="_blank" rel="noreferrer">([^<]+)<\/a>/gi)) {
-    const url = match[1].replace(/[\t\r\n]+/g, '');
+    const url = decodeHtml(match[1].replace(/[\t\r\n]+/g, ''));
     if (seen.has(url)) continue;
     seen.add(url);
     links.push({ name: decodeHtml(match[2]), url });

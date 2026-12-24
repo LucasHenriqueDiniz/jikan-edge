@@ -33,3 +33,16 @@ describe('a type with two words', () => {
     expect(parseTopAnime(withoutCount)[0]).toMatchObject({ malId: 60022, type: 'TV Special', episodes: null });
   });
 });
+
+// The rows of 33050 and 57864 in `topanime.php?limit=50`, fetched on 2026-12-24. The cover's `alt` is
+// escaped twice (`Heaven&amp;#039;s Feel`), the heading once.
+describe('a title with an apostrophe or an ampersand', () => {
+  const rows = readFileSync('tests/fixtures/anime/top-anime-entity-title-real.html', 'utf8');
+
+  it('comes out as text, without HTML entities', () => {
+    expect(parseTopAnime(rows)).toMatchObject([
+      { malId: 33050, title: "Fate/stay night Movie: Heaven's Feel - III. Spring Song" },
+      { malId: 57864, title: 'Monogatari Series: Off & Monster Season' },
+    ]);
+  });
+});

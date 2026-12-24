@@ -274,14 +274,29 @@ describe('D1 integration: catalog repositories', () => {
     expect(statements).toHaveLength(100);
   });
 
-  it('random draws a user over the rowid of a table keyed by text', async () => {
-    await bindings.DB.prepare(
+  // The retention cron deletes a profile's cache entry and keeps the user's row, and without the entry
+  // the route has nothing to answer with while MyAnimeList blocks profile pages.
+  it('random draws only users whose profile copy is still stored', async () => {
+    const random = new RandomService(new D1CatalogStore(bindings.DB));
+    const user = bindings.DB.prepare(
       `INSERT OR IGNORE INTO users(username_key, canonical_username, profile_url, fetched_at, parser_version, source_status)
-       VALUES ('xinil', 'Xinil', 'https://myanimelist.net/profile/Xinil', ?, 'test', 'success')`,
-    )
-      .bind(fetchedAt)
-      .run();
-    expect(await new RandomService(new D1CatalogStore(bindings.DB)).pickUser()).toEqual({ username: 'Xinil' });
+       VALUES (?, ?, 'https://myanimelist.net/profile/x', '${fetchedAt}', 'test', 'success')`,
+    );
+    const entry = bindings.DB.prepare(
+      `INSERT OR IGNORE INTO cache_entries(resource_key, expires_at, fetched_at, source_status, parser_version)
+       VALUES (?, '${fetchedAt}', '${fetchedAt}', 'success', 'test')`,
+    );
+    await bindings.DB.batch([
+      ...['Xinil', 'Zel', 'Gone_1', 'Gone_2', 'Gone_3'].map((name) => user.bind(name.toLowerCase(), name)),
+      entry.bind('user:gone_1:favorites'),
+      entry.bind('user:gone_2:anime-list'),
+    ]);
+    await expect(random.pickUser()).rejects.toMatchObject({ code: 'NO_LOCAL_ENTRIES', status: 404 });
+
+    await bindings.DB.batch([entry.bind('user:xinil:profile'), entry.bind('user:zel:profile')]);
+    const drawn = new Set<string>();
+    for (let draw = 0; draw < 60; draw += 1) drawn.add((await random.pickUser()).username);
+    expect([...drawn].sort()).toEqual(['Xinil', 'Zel']);
   });
 
   it('stores and overwrites list-shaped catalog resources by key', async () => {

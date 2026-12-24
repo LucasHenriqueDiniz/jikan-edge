@@ -115,7 +115,8 @@ export const ANIME_PARSER_VERSION = 'anime-html-v3';
 // `AnimeDetail` are different shapes produced by different parsers; they get different versions.
 //
 // v2: `type` was cut to its first word ("TV Special" came out as "TV").
-export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v2';
+// v3: titles still held HTML entities ("Gintama&#039;").
+export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v3';
 // v2: every seasonal entry carried `type: null`, so the cached rows are all missing a field that
 // now has a value. Schedules read the same card parser and bump alongside it.
 //

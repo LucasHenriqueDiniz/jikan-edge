@@ -21,4 +21,15 @@ describe('anime full parser', () => {
       { title: 'Space Lion', artist: 'The Seatbelts', episodes: 'eps 13' },
     ]);
   });
+
+  // Frieren's ending songs, fetched on 2026-12-24. The second row is plain text, with no span to anchor
+  // on, and was dropped.
+  it('reads a song written as plain text', () => {
+    const endings = readFileSync('tests/fixtures/anime/ending-songs-frieren-real.html', 'utf8');
+    const page = html.slice(0, html.indexOf('<div class="theme-songs js-theme-songs ending">')) + endings;
+    expect(parseAnimeFull(page, 1).themeSongs.endings).toEqual([
+      { title: 'Anytime Anywhere', artist: 'milet', episodes: 'eps 1-14,16-28' },
+      { title: 'bliss', artist: 'milet', episodes: 'eps Special Broadcast: 1-4' },
+    ]);
+  });
 });

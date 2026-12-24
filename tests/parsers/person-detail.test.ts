@@ -43,6 +43,11 @@ describe('person detail on a real page', () => {
     expect(seki.birthDate).toBe('1972-09-08');
   });
 
+  it('decodes the address of the website', () => {
+    const page = html.replace('https://across-ent.com', 'https://across-ent.com/profile?id=11&amp;lang=en');
+    expect(parsePersonDetail(page, 11).website).toBe('https://across-ent.com/profile?id=11&lang=en');
+  });
+
   it('treats the empty website field as no website', () => {
     expect(seki.website).toBeNull();
   });

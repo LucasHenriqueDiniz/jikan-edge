@@ -18,6 +18,13 @@ describe('title recommendations parser', () => {
     ]);
   });
 
+  // Mahoutsukai no Yome on Frieren's page, fetched on 2026-12-24: two users, so "1 more user", singular.
+  // The name and the text of the recommendation were taken out.
+  it('counts two when one more user recommended it', () => {
+    const card = readFileSync('tests/fixtures/recommendations/anime-two-votes-real.html', 'utf8');
+    expect(parseTitleRecommendations(card, 'anime')).toMatchObject([{ malId: 35062, votes: 2 }]);
+  });
+
   // Real pages (2026-11-05): anime 6891 and manga 175006, which nobody has recommended. 502 before.
   describe('a title with no recommendations', () => {
     const anime = readFileSync('tests/fixtures/recommendations/anime-no-recs-real.html', 'utf8');

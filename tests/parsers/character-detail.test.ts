@@ -49,6 +49,13 @@ describe('character detail on a long page', () => {
     expect(detail.about?.length).toBeGreaterThan(1_000);
   });
 
+  // The excerpt stops inside the next section's tag, where the parser used to cut, so the rest of that
+  // tag is put back: with it, every biography ended in `\n\n<div` (2026-12-24).
+  it('ends the About where its text ends', () => {
+    const page = `${luffy.trimEnd()} class="normal_header">Voice Actors</div>`;
+    expect(parseCharacterDetail(page, 40).about).toMatch(/incarnation of Sun God, Nika\.$/);
+  });
+
   // The heading is `Luffy "Mugiwara, Straw Hat" Monkey D.`; MAL's own og:title is the name alone.
   it('takes the nicknames out of the name', () => {
     const detail = parseCharacterDetail(luffy, 40, '2026-10-11T00:00:00.000Z');

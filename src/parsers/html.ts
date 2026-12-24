@@ -387,8 +387,14 @@ export function parseDateRange(raw: string | null): { from: string | null; to: s
 // own `<h2>`: `<div class="floatRightHeader"><a>Edit</a></div><h2 id="related_entries">`. Cutting
 // only at `<h2` left that anchor inside the previous section, so every title with a Background
 // answered with a trailing "Edit".
+//
+// A manga page writes the heading in another way, with no id and the "Edit" link inside it. A title
+// with no Background has no heading at all, on both.
+const BACKGROUND_HEADING =
+  /<h2[^>]*id="background"|<h2[^>]*>\s*(?:<div class="floatRightHeader">(?:(?!<\/h2>)[\s\S])*?<\/div>)?\s*Background\s*<\/h2>/i;
+
 export function backgroundSection(html: string): string | null {
-  const start = html.search(/<h2[^>]*id="background"/i);
+  const start = html.search(BACKGROUND_HEADING);
   if (start === -1) return null;
   const rest = html.slice(start);
   const bodyStart = rest.indexOf('</h2>');

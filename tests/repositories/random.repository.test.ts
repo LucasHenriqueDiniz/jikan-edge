@@ -61,8 +61,6 @@ const animeRow = (id: number) => ({
   fetched_at: '2026-11-18T00:00:00.000Z',
 });
 const noAnime = { payload_json: null, fetched_at: null };
-const userRow = (id: number) => ({ canonical_username: `user${id}` });
-const noUser = { canonical_username: null };
 const malIdOf = (picked: { data: unknown } | null) => (picked?.data as { malId: number } | undefined)?.malId;
 
 describe('RandomRepository.pick', () => {
@@ -133,21 +131,28 @@ describe('RandomRepository.pick', () => {
   });
 });
 
+// Which users it may draw is a question for real SQLite: tests/integration/catalog.test.ts.
 describe('RandomRepository.pickUser', () => {
-  it('draws over rowid, since users are keyed by their username', async () => {
-    const { db, issued } = fakeDb({ top: 3, roundFinds: [1, 2, 3], rowFor: userRow, emptyRow: noUser });
+  const answering = (row: Row | null) => {
+    const issued: string[] = [];
+    const db = {
+      prepare: (sql: string) => {
+        issued.push(sql);
+        return { first: async () => row };
+      },
+    } as unknown as D1Database;
+    return { db, issued };
+  };
 
-    const picked = await new RandomRepository(db, seeded(7)).pickUser();
+  it('draws in one statement, over the keys of the stored profile copies', async () => {
+    const { db, issued } = answering({ canonical_username: 'Xinil' });
 
-    expect(['user1', 'user2', 'user3']).toContain(picked?.username);
+    expect(await new RandomRepository(db, seeded(7)).pickUser()).toEqual({ username: 'Xinil' });
     expect(issued).toHaveLength(1);
-    expect(issued[0]).toContain('SELECT max(rowid) FROM users');
-    expect(issued[0]).toContain('LEFT JOIN users AS t ON t.rowid IN (SELECT id FROM probe)');
+    expect(issued[0]).toContain("c.resource_key > 'user:' AND c.resource_key < 'user;'");
   });
 
-  it('answers null when no profile is stored', async () => {
-    const { db } = fakeDb({ top: null, roundFinds: [], rowFor: userRow, emptyRow: noUser });
-
-    expect(await new RandomRepository(db, seeded(8)).pickUser()).toBeNull();
+  it('answers null when no profile copy is stored', async () => {
+    expect(await new RandomRepository(answering(null).db, seeded(8)).pickUser()).toBeNull();
   });
 });

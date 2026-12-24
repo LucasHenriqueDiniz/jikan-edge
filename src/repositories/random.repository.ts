@@ -19,7 +19,6 @@ const ATTEMPTS = 3;
 // throw on the one value it cannot negate.
 const NON_NEGATIVE = '9223372036854775807';
 
-type KeyColumn = 'mal_id' | 'rowid';
 type RoundRow = { top: number | null; hit: number | null };
 
 /**
@@ -33,7 +32,8 @@ type RoundRow = { top: number | null; hit: number | null };
  * Measured on a 58,500-row copy in the preview D1: 164 rows read, under 1 ms of SQL, the `max()` an
  * index search and every probe a rowid lookup.
  */
-function roundSql(table: string, key: KeyColumn, columns: string[]): string {
+function roundSql(table: string, columns: string[]): string {
+  const key = 'mal_id';
   const draw = `1 + (random() & ${NON_NEGATIVE}) % top`;
   return [
     'WITH RECURSIVE',
@@ -44,6 +44,25 @@ function roundSql(table: string, key: KeyColumn, columns: string[]): string {
     `FROM bound LEFT JOIN ${table} AS t ON t.${key} IN (SELECT id FROM probe)`,
   ].join(' ');
 }
+
+/**
+ * A random user among those whose profile copy is still stored.
+ *
+ * `/v1/random/users` answers through the normal profile flow, which needs the profile's cache entry to
+ * have something to fall back on. The retention cron deletes that entry and keeps the `users` row, so
+ * a draw over `users` mostly named people the route could not answer for once MyAnimeList blocked
+ * profile pages: 21 of 4,794 rows had a copy on 2026-12-24, and the route was a `502` on every call.
+ *
+ * The key range is a search on the primary key of `cache_entries`. It reads every user entry, lists
+ * and favorites too: about 140 rows that day, with the retention keeping two weeks of them.
+ */
+const STORED_PROFILE_SQL = [
+  'SELECT u.canonical_username FROM cache_entries AS c',
+  // The key is `user:<username_key>:profile`.
+  'JOIN users AS u ON u.username_key = substr(c.resource_key, 6, length(c.resource_key) - 13)',
+  "WHERE c.resource_key > 'user:' AND c.resource_key < 'user;' AND c.resource_key LIKE '%:profile'",
+  'ORDER BY random() LIMIT 1',
+].join(' ');
 
 export class RandomRepository {
   constructor(
@@ -58,18 +77,15 @@ export class RandomRepository {
   // Answers `null` on an empty table rather than throwing. Deciding that an empty local catalog is
   // a 404 with the code `NO_LOCAL_ENTRIES` is policy, and policy stayed in `RandomService`.
   async pick(kind: RandomKind): Promise<{ data: unknown; fetchedAt: string } | null> {
-    const row = await this.sample<{ payload_json: string; fetched_at: string }>(TABLES[kind], 'mal_id', [
+    const row = await this.sample<{ payload_json: string; fetched_at: string }>(TABLES[kind], [
       'payload_json',
       'fetched_at',
     ]);
     return row ? { data: JSON.parse(row.payload_json), fetchedAt: row.fetched_at } : null;
   }
 
-  // `users` is keyed by the username, so the draw runs over the implicit rowid. Its rowids stay
-  // dense: a profile refresh is an upsert (`ON CONFLICT DO UPDATE` keeps the rowid) and nothing
-  // deletes a user row.
   async pickUser(): Promise<{ username: string } | null> {
-    const row = await this.sample<{ canonical_username: string }>('users', 'rowid', ['canonical_username']);
+    const row = await this.db.prepare(STORED_PROFILE_SQL).first<{ canonical_username: string }>();
     return row ? { username: row.canonical_username } : null;
   }
 
@@ -89,16 +105,16 @@ export class RandomRepository {
    * preview D1 (61 anime spread over 64,809 ids) it drew the same anime 4 times in the first 6 picks.
    * A freshly self-hosted catalog looks like that.
    */
-  private async sample<Row>(table: string, key: KeyColumn, columns: string[]): Promise<Row | null> {
+  private async sample<Row>(table: string, columns: string[]): Promise<Row | null> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-      const { results } = await this.db.prepare(roundSql(table, key, columns)).all<Row & RoundRow>();
+      const { results } = await this.db.prepare(roundSql(table, columns)).all<Row & RoundRow>();
       if ((results[0]?.top ?? null) === null) return null;
       const found = results.filter((row) => row.hit !== null);
       if (found.length > 0) return found[Math.floor(this.random() * found.length)] ?? null;
     }
     return this.db
       .prepare(
-        `SELECT ${columns.join(', ')} FROM ${table} WHERE ${key} = (SELECT ${key} FROM ${table} ORDER BY RANDOM() LIMIT 1)`,
+        `SELECT ${columns.join(', ')} FROM ${table} WHERE mal_id = (SELECT mal_id FROM ${table} ORDER BY RANDOM() LIMIT 1)`,
       )
       .first<Row>();
   }
