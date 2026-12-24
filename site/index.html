@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>jikan-edge — Jikan-parity anime API on Cloudflare Workers</title>
+<title>jikan-edge: free anime and manga API, no key</title>
 <meta name="description" content="An unofficial, open-source MyAnimeList REST API with Jikan functional parity — 97 routes served entirely from Cloudflare's edge. No auth, open CORS, MIT.">
 <!-- Absolute and identical on both hostnames on purpose: the site is byte-identical on
      jikan-edge.lucas-hdo.workers.dev, and without this the two would compete as duplicates. -->
@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/">
-<meta property="og:title" content="jikan-edge — Jikan-parity anime API on Cloudflare Workers">
+<meta property="og:title" content="jikan-edge: free anime and manga API, no key">
 <meta property="og:description" content="An unofficial, open-source MyAnimeList REST API with Jikan functional parity — 97 routes served entirely from Cloudflare's edge. No auth, open CORS, MIT.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="jikan-edge — Jikan-parity anime API on Cloudflare Workers">
+<meta name="twitter:title" content="jikan-edge: free anime and manga API, no key">
 <meta name="twitter:description" content="97 MyAnimeList routes served from Cloudflare's edge. No auth, open CORS, MIT.">
 <script type="application/ld+json">
 {
@@ -95,6 +95,19 @@
     <button type="button" class="baseurl" data-copy="base" aria-label="Copy the base URL"><span data-base>https://jikan.lucashdo.com</span><b data-label>Copy</b></button>
   </div>
 </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="cab-shape"><path d="M160 0H96C64 0 47 18 35 50L10 128C3 152 0 178 0 202C0 240 14 264 44 264H160Z"/></clipPath>
+<clipPath id="cab-glass"><path d="M92 34H102Q109 34 109 41V105Q109 112 102 112H34C27 112 24 107 26 100L41 60C49 42 66 34 92 34Z"/></clipPath>
+<symbol id="cab" viewBox="0 0 160 264"><g clip-path="url(#cab-shape)">
+<path fill="#f6eedc" d="M0 0H160V264H0Z"/><path fill="#dccfb0" d="M160 0H96C70 0 54 12 42 34L49 37C60 17 74 7 96 7H160Z"/>
+<path fill="#e8dcc0" d="M0 226H160V264H0Z"/><path style="fill:var(--line)" d="M160 214H92C52 214 26 196 6 150L-4 160V226H160Z"/>
+<path fill="#1a2030" d="M0 232C10 240 24 244 44 244H72L62 264H0Z"/>
+<path fill="#1b2338" d="M92 22H108Q120 22 120 34V112Q120 124 108 124H28C15 124 10 115 14 103L30 56C39 32 60 22 92 22Z"/>
+<g clip-path="url(#cab-glass)"><path fill="#5f86b8" d="M20 30H110V114H20Z"/>
+<g style="opacity:var(--driver,1)"><path fill="#1f2c4d" d="M62 114C62 96 71 90 83 90S104 96 104 114Z"/><circle cx="82" cy="78" r="12" fill="#f1c9a5"/><path fill="#1f2c4d" d="M66 75C66 63 74 59 84 59S99 65 98 75Z"/><path fill="#ffbf47" d="M66 73H98V77H62Z"/></g>
+<path fill="#fff" fill-opacity=".3" d="M58 30H72L44 114H30ZM80 30H85L57 114H52Z"/></g>
+<path fill="#1b2338" d="M8 138H62Q74 138 74 150T62 162H0Z"/><path style="fill:var(--lamp,#fff3c4)" d="M20 144H42Q48 144 48 150T42 156H14Z"/><circle cx="60" cy="150" r="5" style="fill:var(--lamp-2,#ffbf47)"/>
+</g></symbol></defs></svg>
 <section class="station" id="station" aria-label="A live answer from the API">
   <div class="wrap">
     <div class="board loading" id="board">
@@ -102,7 +115,7 @@
       <div class="board-req"><span><span class="method">GET</span> <span id="board-path">/v1/top/anime</span></span><span class="where" id="board-where">On the way…</span></div>
       <div class="board-tabs" role="group" aria-label="What the train brings">
         <button type="button" class="pill" data-i="0" aria-pressed="true">Top anime</button>
-        <button type="button" class="pill" data-i="1" aria-pressed="false">On TV today</button>
+        <button type="button" class="pill" data-i="1" aria-pressed="false">On TV this week</button>
         <button type="button" class="pill" data-i="2" aria-pressed="false">Top manga</button>
         <button type="button" class="pill" data-i="3" aria-pressed="false">Characters</button>
         <button type="button" class="pill" data-i="4" aria-pressed="false">People</button>
@@ -112,7 +125,7 @@
   </div>
   <div class="rails">
     <div class="train-box" id="train-box"><div class="train" id="train" style="--line:var(--l-anime)">
-      <div class="car nose"><span class="cab" aria-hidden="true"><i class="glass"></i><i class="lamp"></i></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div>
+      <div class="car nose"><span class="cab" aria-hidden="true"><svg viewBox="0 0 160 264"><use href="#cab"/></svg></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div>
       <div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div><div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div><div class="car"><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span><span class="win"><span class="pane shine"></span><span class="name shine"></span></span></div>
     </div></div>
     <div class="track" aria-hidden="true"></div>
@@ -364,10 +377,9 @@ const { $, $$, esc, image, call, CALM } = JK;
 /* The train: each arrival is one answer from the API. The one at the platform leaves, whole, before the
    next comes in. It stops changing by itself as soon as someone picks a line, and it waits while the
    pointer or the keyboard is on it, the tab is hidden, or the station is out of sight. */
-const today = JK.tokyo().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
 const SOURCES = [
   { path: '/v1/top/anime', type: 'anime', code: 'A', ranked: true },
-  { path: '/v1/schedules?filter=' + today, type: 'anime', code: 'S', line: 'seasons' },
+  { path: '/v1/schedules', type: 'anime', code: 'S', line: 'seasons' },
   { path: '/v1/top/manga', type: 'manga', code: 'M', ranked: true },
   { path: '/v1/top/characters', type: 'characters', code: 'C', ranked: true },
   { path: '/v1/top/people', type: 'people', code: 'P', ranked: true },
@@ -384,18 +396,55 @@ const later = new IntersectionObserver((seen) => seen.forEach((entry) => {
   entry.target.src = entry.target.dataset.src;
 }), { root: box, rootMargin: '0px 140px' });
 
-function cars(entries, source) {
-  const fit = Math.ceil(box.clientWidth / 125);
-  const window_ = (e, i) => {
-    const to = '/v1/' + source.type + '/' + e.malId;
-    const name = e.title || e.name || '';
-    const tag = e.score ? '★ ' + e.score : e.favorites ? '♥ ' + JK.number(e.favorites) : '';
-    return `<a class="win" href="${esc(JK.BASE + to)}" data-run="${esc(to)}" title="GET ${esc(to)}"><span class="pane"><img ${i < fit ? '' : 'data-'}src="${esc(image(e.imageUrl))}" alt="" width="225" height="318" referrerpolicy="no-referrer" style="--d:${Math.min(i, 9) * 55}ms">${source.ranked ? `<span class="rank">#${i + 1}</span>` : ''}${tag ? `<span class="score">${esc(tag)}</span>` : ''}</span><span class="name">${esc(name)}</span></a>`;
-  };
-  let html = `<div class="car nose"><span class="cab" aria-hidden="true"><i class="glass"></i><i class="lamp"></i><b class="badge">${source.code}</b></span>${entries.slice(0, 2).map(window_).join('')}</div>`;
-  for (let at = 2; at < entries.length; at += 3) html += '<div class="car">' + entries.slice(at, at + 3).map((e, i) => window_(e, at + i)).join('') + '</div>';
-  return html;
+const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const SEATS = 14;
+
+/** What the train carries, and how many the answer had. The schedule comes by day: today in Tokyo first, then the
+    best known of each day after it. MyAnimeList lists only what is still airing, so one day alone can be nearly empty. */
+function passengers(result) {
+  const data = (result.ok && result.body && result.body.data) || [];
+  if (Array.isArray(data)) return { list: data.filter((e) => e.malId), total: data.length };
+  const now = JK.tokyo().getUTCDay();
+  const days = WEEK.map((_, i) => WEEK[(now + i) % 7]);
+  const list = days.flatMap((day, i) => [...(data[day] || [])].sort((a, b) => (b.members || 0) - (a.members || 0)).slice(0, i ? 2 : 4)
+    .map((e) => ({ ...e, sign: i ? day.charAt(0).toUpperCase() + day.slice(1, 3) : 'Today' })));
+  return { list, total: days.reduce((sum, day) => sum + (data[day] || []).length, 0) };
 }
+
+const cab = (back) => `<span class="cab${back ? ' back' : ''}" aria-hidden="true"><svg viewBox="0 0 160 264"><use href="#cab"/></svg></span>`;
+
+function cars({ list, total }, source) {
+  const fit = Math.ceil(box.clientWidth / 125);
+  const full = total > SEATS;
+  const windows = list.slice(0, full ? SEATS - 1 : SEATS).map((e, i) => {
+    const to = '/v1/' + source.type + '/' + e.malId;
+    const name = e.title || e.name || 'Untitled';
+    const tag = e.score ? '★ ' + e.score : e.favorites ? '♥ ' + JK.number(e.favorites) : '';
+    const sign = e.sign || (source.ranked ? '#' + (i + 1) : '');
+    const src = image(e.imageUrl);
+    return `<a class="win" href="${esc(JK.BASE + to)}" data-run="${esc(to)}" title="${esc(name)}"><span class="pane" data-first="${esc([...name][0])}">${src ? `<img ${i < fit ? '' : 'data-'}src="${esc(src)}" alt="" width="225" height="318" referrerpolicy="no-referrer" style="--d:${Math.min(i, 9) * 55}ms">` : ''}${sign ? `<span class="rank">${esc(sign)}</span>` : ''}${tag ? `<span class="score">${esc(tag)}</span>` : ''}</span><span class="name">${esc(name)}</span></a>`;
+  });
+  if (full) windows.push(`<a class="win more" href="${esc(JK.BASE + source.path)}" data-run="${esc(source.path)}" title="The whole answer"><span class="pane">+${total - windows.length}</span><span class="name">See them all</span></a>`);
+  const groups = [windows.slice(0, 2)];
+  for (let at = 2; at < windows.length; at += 3) groups.push(windows.slice(at, at + 3));
+  return groups.map((group, i) => {
+    const first = i === 0, last = i === groups.length - 1;
+    return `<div class="car${first ? ' nose' : ''}${last ? ' tail' : ''}">${first ? `<i class="beam" aria-hidden="true"></i>${cab()}<b class="badge" aria-hidden="true">${source.code}</b>` : ''}${group.join('')}${last ? cab(true) : ''}</div>`;
+  }).join('');
+}
+
+/* The board says where the answer came from. Under the pointer or the keyboard, it says the whole name of a window. */
+const where = $('#board-where');
+let said = '';
+const say = (text) => { said = text; where.textContent = text; where.classList.remove('named'); };
+const point = (e) => {
+  const win = e.target.closest('.win[title]');
+  where.textContent = win ? win.title : said;
+  where.classList.toggle('named', Boolean(win));
+};
+box.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') point(e); });
+box.addEventListener('focusin', point);
+for (const off of ['pointerleave', 'focusout']) box.addEventListener(off, () => say(said));
 
 async function bring(index, first) {
   const mine = ++turn;
@@ -403,23 +452,23 @@ async function bring(index, first) {
   busy = true; shown = index;
   $$('[data-i]', board).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === index)));
   $('#board-path').textContent = source.path;
-  $('#board-where').textContent = 'On the way…';
+  say('On the way…');
   board.classList.add('loading');
   const asked = answers[source.path] ? Promise.resolve(answers[source.path]) : call(source.path);
   if (!first) { train.className = 'train leaving'; await wait(950); }
   const result = await asked;
   if (mine !== turn) return;
-  const entries = (result.ok && Array.isArray(result.body.data) ? result.body.data : []).filter((e) => image(e.imageUrl) && e.malId).slice(0, 11);
+  const aboard = passengers(result);
   board.classList.remove('loading');
   if (result.ok) answers[source.path] = result;
-  $('#board-where').textContent = !result.ok ? 'The API did not answer this one. Nothing to show right now.' : !entries.length ? 'Nothing in this list today.' :
-    result.ms + ' ms · ' + (result.cache === 'miss' ? 'fetched just now' : 'saved copy, ' + JK.age(result.meta.fetchedAt) + ' old');
-  if (entries.length) {
+  say(!result.ok ? 'The API did not answer this one. Nothing to show right now.' : !aboard.list.length ? 'Nothing in this list today.' :
+    result.ms + ' ms · ' + (result.cache === 'miss' ? 'fetched just now' : Date.now() - Date.parse(result.meta.fetchedAt) < 60000 ? 'saved just now' : 'saved copy, ' + JK.age(result.meta.fetchedAt) + ' old'));
+  if (aboard.list.length) {
     train.style.setProperty('--line', `var(--l-${source.line || source.type})`);
-    train.innerHTML = cars(entries, source);
+    train.innerHTML = cars(aboard, source);
   }
   if (!first) {
-    if (!entries.length) { busy = false; return; }
+    if (!aboard.list.length) { busy = false; return; }
     box.scrollLeft = 0;
     train.className = 'train waiting';
     train.getBoundingClientRect();

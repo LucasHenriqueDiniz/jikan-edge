@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anime API examples in JavaScript and Python — jikan-edge</title>
+<title>Anime API code examples · jikan-edge</title>
 <meta name="description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
 <link rel="canonical" href="https://jikan.lucashdo.com/examples">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/examples">
-<meta property="og:title" content="Anime API examples in JavaScript and Python — jikan-edge">
+<meta property="og:title" content="Anime API code examples · jikan-edge">
 <meta property="og:description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="Anime API examples in JavaScript and Python — jikan-edge">
+<meta name="twitter:title" content="Anime API code examples · jikan-edge">
 <meta name="twitter:description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
@@ -63,24 +63,29 @@
         <p>One request gives the cover, the score and the number of episodes. The id is the number in the title's MyAnimeList address. In Python, send a <code>User-Agent</code> of your own: the default one is refused with a <code>403</code>.</p>
         <div class="code" data-code>
           <div class="code-head"><button type="button" class="pill" data-tab="card-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="card-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="card-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
-          <pre id="card-JavaScript" tabindex="0"><code style="all:unset">const response = await fetch('https://jikan.lucashdo.com/v1/anime/52991');
-const { data } = await response.json();
-
-const card = document.createElement('article');
-const cover = new Image();
-cover.src = data.images.medium;
-cover.alt = '';
-card.append(cover, `${data.title}: ★ ${data.score}, ${data.episodes} episodes`);
-document.body.append(card);</code></pre>
-          <pre id="card-Python" tabindex="0" hidden><code style="all:unset">import json
-from urllib.request import Request, urlopen
-
-url = "https://jikan.lucashdo.com/v1/anime/52991"
-request = Request(url, headers={"User-Agent": "my-app/1.0"})
-anime = json.load(urlopen(request))["data"]
-
-print(anime["title"], anime["score"], anime["episodes"])</code></pre>
-          <pre id="card-curl" tabindex="0" hidden><code style="all:unset">curl https://jikan.lucashdo.com/v1/anime/52991</code></pre>
+          <pre id="card-JavaScript"><span class="cl"><span class="k">const</span> url = <span class="s">'https://jikan.lucashdo.com/v1/anime/52991'</span>;
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> (<span class="k">await</span> fetch(url)).json();
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> cover = <span class="k">new</span> Image();
+</span><span class="cl">cover.src = data.images.medium;
+</span><span class="cl">cover.alt = <span class="s">''</span>;
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> card = document.createElement(<span class="s">'article'</span>);
+</span><span class="cl"><span class="k">const</span> facts = <span class="s">`★ ${data.score}, ${data.episodes} episodes`</span>;
+</span><span class="cl">card.append(cover, <span class="s">`${data.title}: ${facts}`</span>);
+</span><span class="cl">document.body.append(card);
+</span></pre>
+          <pre id="card-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">url = <span class="s">"https://jikan.lucashdo.com/v1/anime/52991"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl">anime = json.load(urlopen(request))[<span class="s">"data"</span>]
+</span><span class="cl">
+</span><span class="cl">print(anime[<span class="s">"title"</span>], anime[<span class="s">"score"</span>], anime[<span class="s">"episodes"</span>])
+</span></pre>
+          <pre id="card-curl" hidden><span class="cl"><span class="k">curl</span> https://jikan.lucashdo.com/v1/anime/<span class="n">52991</span>
+</span></pre>
         </div>
       </div>
       <div class="live"><div class="ticket" data-live="/v1/anime/52991"></div></div>
@@ -89,29 +94,37 @@ print(anime["title"], anime["score"], anime["episodes"])</code></pre>
     <section class="recipe" id="today">
       <div>
         <h2>List what is on TV today</h2>
-        <p>The schedule is grouped by the day it airs in Japan, so the day has to be Tokyo's, not yours.</p>
+        <p>The schedule is grouped by the day it airs in Japan, so the day has to be Tokyo's, not yours. It has only what is still airing: a show leaves after its last episode, so the end of a season is short.</p>
         <div class="code" data-code>
           <div class="code-head"><button type="button" class="pill" data-tab="today-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="today-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="today-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
-          <pre id="today-JavaScript" tabindex="0"><code style="all:unset">const today = new Date()
-  .toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Tokyo' })
-  .toLowerCase();
-
-const url = `https://jikan.lucashdo.com/v1/schedules?filter=${today}`;
-const { data } = await (await fetch(url)).json();
-
-for (const anime of data) console.log(anime.title, anime.score ?? 'no score yet');</code></pre>
-          <pre id="today-Python" tabindex="0" hidden><code style="all:unset">import json
-from datetime import datetime, timedelta, timezone
-from urllib.request import Request, urlopen
-
-tokyo = datetime.now(timezone(timedelta(hours=9)))
-today = tokyo.strftime("%A").lower()
-
-url = f"https://jikan.lucashdo.com/v1/schedules?filter={today}"
-request = Request(url, headers={"User-Agent": "my-app/1.0"})
-for anime in json.load(urlopen(request))["data"]:
-    print(anime["title"], anime["score"] or "no score yet")</code></pre>
-          <pre id="today-curl" tabindex="0" hidden><code style="all:unset">curl "https://jikan.lucashdo.com/v1/schedules?filter=$(TZ=Asia/Tokyo LC_ALL=C date +%A | tr A-Z a-z)"</code></pre>
+          <pre id="today-JavaScript"><span class="cl"><span class="k">const</span> today = <span class="k">new</span> Date().toLocaleDateString(<span class="s">'en-US'</span>, {
+</span><span class="cl" style="--in:2">  weekday: <span class="s">'long'</span>,
+</span><span class="cl" style="--in:2">  timeZone: <span class="s">'Asia/Tokyo'</span>,
+</span><span class="cl">}).toLowerCase();
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com/v1/schedules'</span>;
+</span><span class="cl"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">`${api}?filter=${today}`</span>);
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> response.json();
+</span><span class="cl">
+</span><span class="cl"><span class="k">for</span> (<span class="k">const</span> { title, score } <span class="k">of</span> data) {
+</span><span class="cl" style="--in:2">  console.log(title, score ?? <span class="s">'no score yet'</span>);
+</span><span class="cl">}
+</span></pre>
+          <pre id="today-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">tokyo = datetime.now(timezone(timedelta(hours=<span class="n">9</span>)))
+</span><span class="cl">today = tokyo.strftime(<span class="s">"%A"</span>).lower()
+</span><span class="cl">
+</span><span class="cl">url = f<span class="s">"https://jikan.lucashdo.com/v1/schedules?filter={today}"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl"><span class="k">for</span> anime <span class="k">in</span> json.load(urlopen(request))[<span class="s">"data"</span>]:
+</span><span class="cl" style="--in:4">    print(anime[<span class="s">"title"</span>], anime[<span class="s">"score"</span>] <span class="k">or</span> <span class="s">"no score yet"</span>)
+</span></pre>
+          <pre id="today-curl" hidden><span class="cl">day=$(TZ=Asia/Tokyo LC_ALL=C date +%A | tr A-Z a-z)
+</span><span class="cl"><span class="k">curl</span> <span class="s">"https://jikan.lucashdo.com/v1/schedules?filter=$day"</span>
+</span></pre>
         </div>
       </div>
       <div class="live"><div class="ticket" data-live="today"></div></div>
@@ -123,29 +136,33 @@ for anime in json.load(urlopen(request))["data"]:
         <p>Wait for a pause in the typing and drop the request before it, or a fast typist reaches the limit of 30 requests in 10 seconds.</p>
         <div class="code" data-code>
           <div class="code-head"><button type="button" class="pill" data-tab="search-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
-          <pre id="search-JavaScript" tabindex="0"><code style="all:unset">const input = document.querySelector('input');
-let timer, request;
-
-input.addEventListener('input', () =&gt; {
-  clearTimeout(timer);
-  timer = setTimeout(search, 400);
-});
-
-async function search() {
-  request?.abort();
-  request = new AbortController();
-  const q = input.value.trim();
-  if (!q) return;
-
-  const url = 'https://jikan.lucashdo.com/v1/anime?' + new URLSearchParams({ q });
-  try {
-    const response = await fetch(url, { signal: request.signal });
-    const { data, error } = await response.json();
-    console.log(error ? error.message : data.map((anime) =&gt; anime.title));
-  } catch (reason) {
-    if (reason.name !== 'AbortError') throw reason;
-  }
-}</code></pre>
+          <pre id="search-JavaScript"><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com/v1/anime?'</span>;
+</span><span class="cl"><span class="k">const</span> input = document.querySelector(<span class="s">'input'</span>);
+</span><span class="cl"><span class="k">let</span> timer, request;
+</span><span class="cl">
+</span><span class="cl">input.addEventListener(<span class="s">'input'</span>, () =&gt; {
+</span><span class="cl" style="--in:2">  clearTimeout(timer);
+</span><span class="cl" style="--in:2">  timer = setTimeout(search, <span class="n">400</span>);
+</span><span class="cl">});
+</span><span class="cl">
+</span><span class="cl"><span class="k">async</span> <span class="k">function</span> search() {
+</span><span class="cl" style="--in:2">  request?.abort();
+</span><span class="cl" style="--in:2">  request = <span class="k">new</span> AbortController();
+</span><span class="cl" style="--in:2">  <span class="k">const</span> q = input.value.trim();
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (!q) <span class="k">return</span>;
+</span><span class="cl">
+</span><span class="cl" style="--in:2">  <span class="k">const</span> { signal } = request;
+</span><span class="cl" style="--in:2">  <span class="k">const</span> url = api + <span class="k">new</span> URLSearchParams({ q });
+</span><span class="cl" style="--in:2">  <span class="k">try</span> {
+</span><span class="cl" style="--in:4">    <span class="k">const</span> response = <span class="k">await</span> fetch(url, { signal });
+</span><span class="cl" style="--in:4">    <span class="k">const</span> { data, error } = <span class="k">await</span> response.json();
+</span><span class="cl" style="--in:4">    <span class="k">if</span> (error) <span class="k">throw</span> <span class="k">new</span> Error(error.message);
+</span><span class="cl" style="--in:4">    console.log(data.map((anime) =&gt; anime.title));
+</span><span class="cl" style="--in:2">  } <span class="k">catch</span> (reason) {
+</span><span class="cl" style="--in:4">    <span class="k">if</span> (reason.name !== <span class="s">'AbortError'</span>) <span class="k">throw</span> reason;
+</span><span class="cl" style="--in:2">  }
+</span><span class="cl">}
+</span></pre>
         </div>
       </div>
       <div class="live"><label class="find" style="background:var(--panel)"><span class="vh">Search anime</span><input type="search" id="type" placeholder="Type a title…" value="frieren" autocomplete="off"></label><div class="ticket" data-live="search"></div></div>
@@ -157,22 +174,26 @@ async function search() {
         <p>Statistics and lists of any user with a public list. Favorites and the rest of the profile are <a href="/status">stopped for now</a>.</p>
         <div class="code" data-code>
           <div class="code-head"><button type="button" class="pill" data-tab="stats-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="stats-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="stats-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
-          <pre id="stats-JavaScript" tabindex="0"><code style="all:unset">const url = 'https://jikan.lucashdo.com/v1/users/Xinil/statistics';
-const { data, meta } = await (await fetch(url)).json();
-
-console.log(data.anime.completed, 'anime completed');
-console.log(data.manga.chaptersRead, 'chapters read');
-console.log('counted at', meta.fetchedAt);</code></pre>
-          <pre id="stats-Python" tabindex="0" hidden><code style="all:unset">import json
-from urllib.request import Request, urlopen
-
-url = "https://jikan.lucashdo.com/v1/users/Xinil/statistics"
-request = Request(url, headers={"User-Agent": "my-app/1.0"})
-stats = json.load(urlopen(request))["data"]
-
-print(stats["anime"]["completed"], "anime completed")
-print(stats["manga"]["chaptersRead"], "chapters read")</code></pre>
-          <pre id="stats-curl" tabindex="0" hidden><code style="all:unset">curl https://jikan.lucashdo.com/v1/users/Xinil/statistics</code></pre>
+          <pre id="stats-JavaScript"><span class="cl"><span class="k">const</span> user = <span class="s">'https://jikan.lucashdo.com/v1/users/Xinil'</span>;
+</span><span class="cl"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">`${user}/statistics`</span>);
+</span><span class="cl"><span class="k">const</span> { data, meta } = <span class="k">await</span> response.json();
+</span><span class="cl">
+</span><span class="cl">console.log(data.anime.completed, <span class="s">'anime completed'</span>);
+</span><span class="cl">console.log(data.manga.chaptersRead, <span class="s">'chapters read'</span>);
+</span><span class="cl">console.log(<span class="s">'counted at'</span>, meta.fetchedAt);
+</span></pre>
+          <pre id="stats-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">url = <span class="s">"https://jikan.lucashdo.com/v1/users/Xinil/statistics"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl">stats = json.load(urlopen(request))[<span class="s">"data"</span>]
+</span><span class="cl">
+</span><span class="cl">print(stats[<span class="s">"anime"</span>][<span class="s">"completed"</span>], <span class="s">"anime completed"</span>)
+</span><span class="cl">print(stats[<span class="s">"manga"</span>][<span class="s">"chaptersRead"</span>], <span class="s">"chapters read"</span>)
+</span></pre>
+          <pre id="stats-curl" hidden><span class="cl"><span class="k">curl</span> https://jikan.lucashdo.com/v1/users/Xinil/statistics
+</span></pre>
         </div>
       </div>
       <div class="live"><div class="ticket" data-live="/v1/users/Xinil/statistics"></div></div>
@@ -184,38 +205,43 @@ print(stats["manga"]["chaptersRead"], "chapters read")</code></pre>
         <p>A <code>429</code> says how many seconds to wait, in <code>Retry-After</code>. So does a <code>503</code> worth repeating. Any other error is final: repeating it gives the same answer.</p>
         <div class="code" data-code>
           <div class="code-head"><button type="button" class="pill" data-tab="limit-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="limit-Python" aria-pressed="false">Python</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
-          <pre id="limit-JavaScript" tabindex="0"><code style="all:unset">async function get(path) {
-  for (let attempt = 0; attempt &lt; 3; attempt++) {
-    const response = await fetch('https://jikan.lucashdo.com' + path);
-    if (response.ok) return response.json();
-
-    const wait = Number(response.headers.get('Retry-After'));
-    if (!wait) throw new Error((await response.json()).error.code);
-    await new Promise((resolve) =&gt; setTimeout(resolve, wait * 1000));
-  }
-  throw new Error('Still busy after three tries');
-}
-
-const { data } = await get('/v1/manga/2');</code></pre>
-          <pre id="limit-Python" tabindex="0" hidden><code style="all:unset">import json
-import time
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
-
-def get(path):
-    url = "https://jikan.lucashdo.com" + path
-    request = Request(url, headers={"User-Agent": "my-app/1.0"})
-    for attempt in range(3):
-        try:
-            return json.load(urlopen(request))
-        except HTTPError as error:
-            wait = int(error.headers.get("Retry-After", 0))
-            if not wait:
-                raise
-            time.sleep(wait)
-    raise RuntimeError("Still busy after three tries")
-
-manga = get("/v1/manga/2")["data"]</code></pre>
+          <pre id="limit-JavaScript"><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com'</span>;
+</span><span class="cl">
+</span><span class="cl"><span class="k">async</span> <span class="k">function</span> get(path, tries = <span class="n">3</span>) {
+</span><span class="cl" style="--in:2">  <span class="k">const</span> response = <span class="k">await</span> fetch(api + path);
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (response.ok) <span class="k">return</span> response.json();
+</span><span class="cl">
+</span><span class="cl" style="--in:2">  <span class="k">const</span> { headers } = response;
+</span><span class="cl" style="--in:2">  <span class="k">const</span> seconds = Number(headers.get(<span class="s">'Retry-After'</span>));
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (!seconds || tries === <span class="n">1</span>) {
+</span><span class="cl" style="--in:4">    <span class="k">throw</span> <span class="k">new</span> Error((<span class="k">await</span> response.json()).error.code);
+</span><span class="cl" style="--in:2">  }
+</span><span class="cl" style="--in:2">  <span class="k">await</span> <span class="k">new</span> Promise((go) =&gt; setTimeout(go, seconds * <span class="n">1000</span>));
+</span><span class="cl" style="--in:2">  <span class="k">return</span> get(path, tries - <span class="n">1</span>);
+</span><span class="cl">}
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> get(<span class="s">'/v1/manga/2'</span>);
+</span></pre>
+          <pre id="limit-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">import</span> time
+</span><span class="cl"><span class="k">from</span> urllib.error <span class="k">import</span> HTTPError
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl"><span class="k">def</span> get(path):
+</span><span class="cl" style="--in:4">    url = <span class="s">"https://jikan.lucashdo.com"</span> + path
+</span><span class="cl" style="--in:4">    request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl" style="--in:4">    <span class="k">for</span> attempt <span class="k">in</span> range(<span class="n">3</span>):
+</span><span class="cl" style="--in:8">        <span class="k">try</span>:
+</span><span class="cl" style="--in:12">            <span class="k">return</span> json.load(urlopen(request))
+</span><span class="cl" style="--in:8">        <span class="k">except</span> HTTPError <span class="k">as</span> error:
+</span><span class="cl" style="--in:12">            wait = int(error.headers.get(<span class="s">"Retry-After"</span>, <span class="n">0</span>))
+</span><span class="cl" style="--in:12">            <span class="k">if</span> <span class="k">not</span> wait:
+</span><span class="cl" style="--in:16">                <span class="k">raise</span>
+</span><span class="cl" style="--in:12">            time.sleep(wait)
+</span><span class="cl" style="--in:4">    <span class="k">raise</span> RuntimeError(<span class="s">"Still busy after three tries"</span>)
+</span><span class="cl">
+</span><span class="cl">manga = get(<span class="s">"/v1/manga/2"</span>)[<span class="s">"data"</span>]
+</span></pre>
         </div>
       </div>
       <div class="live"><div class="ticket" id="limit-ticket" style="--line:#ffb8ab"><div class="t-err"><strong>429</strong><span class="stamp-code">RATE_LIMITED</span><p>Too many requests.</p><p><b>Retry-After: 10</b></p></div><div class="t-stub"><span><small>What the API sends. This one is a sample, not a live answer.</small></span></div></div></div>
@@ -260,8 +286,8 @@ $$('[data-code]').forEach((block) => {
 
 function show(paper, result) {
   paper.style.setProperty('--line', JK.lineOf(result.path));
-  paper.className = 'ticket new';
   paper.innerHTML = JK.ticket(result);
+  JK.arrive(paper);
 }
 const today = JK.tokyo().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
 const near = new IntersectionObserver((entries) => entries.forEach((entry) => {
@@ -269,10 +295,10 @@ const near = new IntersectionObserver((entries) => entries.forEach((entry) => {
   near.unobserve(entry.target);
   const wanted = entry.target.dataset.live;
   if (wanted === 'search') { search(); return; }
-  entry.target.innerHTML = SKELETON;
   call(wanted === 'today' ? '/v1/schedules?filter=' + today : wanted).then((result) => show(entry.target, result));
 }), { rootMargin: '200px' });
-$$('[data-live]').forEach((paper) => near.observe(paper));
+$$('[data-live]').forEach((paper) => { paper.innerHTML = SKELETON; near.observe(paper); });
+JK.arrive($('#limit-ticket'));
 
 // The search box runs the recipe printed beside it.
 const input = $('#type'), paper = $('[data-live="search"]');

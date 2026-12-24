@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Service status — jikan-edge</title>
+<title>API status · jikan-edge</title>
 <meta name="description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
 <link rel="canonical" href="https://jikan.lucashdo.com/status">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/status">
-<meta property="og:title" content="Service status — jikan-edge">
+<meta property="og:title" content="API status · jikan-edge">
 <meta property="og:description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="Service status — jikan-edge">
+<meta name="twitter:title" content="API status · jikan-edge">
 <meta name="twitter:description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
@@ -62,16 +62,16 @@
       <button type="button" class="btn" id="again" disabled>Check again</button>
     </div>
     <ul class="ops" id="ops">
-      <li class="op wait" data-path="/health" style="--line:var(--l-general)"><span class="badge" aria-hidden="true">+</span><div><h3>API and database</h3><p><code>/health</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/anime/1" style="--line:var(--l-anime)"><span class="badge" aria-hidden="true">A</span><div><h3>Anime</h3><p><code>/v1/anime/1</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/manga/2" style="--line:var(--l-manga)"><span class="badge" aria-hidden="true">M</span><div><h3>Manga</h3><p><code>/v1/manga/2</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/characters/1" style="--line:var(--l-characters)"><span class="badge" aria-hidden="true">C</span><div><h3>Characters and people</h3><p><code>/v1/characters/1</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/top/anime" style="--line:var(--l-top)"><span class="badge" aria-hidden="true">T</span><div><h3>Rankings</h3><p><code>/v1/top/anime</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/seasons/now" style="--line:var(--l-seasons)"><span class="badge" aria-hidden="true">S</span><div><h3>Seasons and schedule</h3><p><code>/v1/seasons/now</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/anime?q=cowboy+bebop" style="--line:var(--l-genres)"><span class="badge" aria-hidden="true">Q</span><div><h3>Search</h3><p><code>/v1/anime?q=cowboy+bebop</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/users/Xinil/statistics" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User lists and statistics</h3><p><code>/v1/users/Xinil/statistics</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op wait" data-path="/v1/random/anime" style="--line:var(--l-random)"><span class="badge" aria-hidden="true">R</span><div><h3>Random</h3><p><code>/v1/random/anime</code></p></div><i class="bit" aria-hidden="true"></i><span class="say">Waiting</span></li>
-      <li class="op off" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User profiles</h3><p>Profile, favorites, friends, clubs, reviews. Not checked here.</p></div><i class="bit" aria-hidden="true"></i><span class="say">Stopped</span></li>
+      <li class="op wait" data-path="/health" style="--line:var(--l-general)"><span class="badge" aria-hidden="true">+</span><div><h3>API and database</h3><p><code>/health</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/anime/1" style="--line:var(--l-anime)"><span class="badge" aria-hidden="true">A</span><div><h3>Anime</h3><p><code>/v1/anime/1</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/manga/2" style="--line:var(--l-manga)"><span class="badge" aria-hidden="true">M</span><div><h3>Manga</h3><p><code>/v1/manga/2</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/characters/1" style="--line:var(--l-characters)"><span class="badge" aria-hidden="true">C</span><div><h3>Characters and people</h3><p><code>/v1/characters/1</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/top/anime" style="--line:var(--l-top)"><span class="badge" aria-hidden="true">T</span><div><h3>Rankings</h3><p><code>/v1/top/anime</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/seasons/now" style="--line:var(--l-seasons)"><span class="badge" aria-hidden="true">S</span><div><h3>Seasons and schedule</h3><p><code>/v1/seasons/now</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/anime?q=cowboy+bebop" style="--line:var(--l-genres)"><span class="badge" aria-hidden="true">Q</span><div><h3>Search</h3><p><code>/v1/anime?q=cowboy+bebop</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/users/Xinil/statistics" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User lists and statistics</h3><p><code>/v1/users/Xinil/statistics</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/random/anime" style="--line:var(--l-random)"><span class="badge" aria-hidden="true">R</span><div><h3>Random</h3><p><code>/v1/random/anime</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op off" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User profiles</h3><p>Profile, favorites, friends, clubs, reviews. Not checked here.</p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Stopped</span></li>
     </ul>
     <noscript><p>The checks need JavaScript. <a href="/health">/health</a> answers the same question in JSON.</p></noscript>
 
@@ -92,6 +92,8 @@
         <li><b>Running</b>: it answered, with fresh data.</li>
         <li><b>Old copy</b>: it answered with saved data past its time. A new copy is usually on its way.</li>
         <li><b>No answer</b>: it failed for you just now. Try again before you conclude it is down.</li>
+        <li><b>The trains</b>: one lap is one trip, there with the request and back with the answer. A slower answer
+        makes a slower train.</li>
       </ul>
       <p>For a monitor, <a href="/health"><code>/health</code></a> answers in JSON and says whether the database is
       reachable. What changed and when is in the <a href="/changelog">changelog</a>. A problem that lasts belongs in a
@@ -140,7 +142,7 @@ function read(item, result) {
   if (!result.ok) { note.innerHTML = path + (result.status ? ' answered ' + result.status + ' ' + JK.esc((body.error || {}).code || '') + '.' : ' did not answer.'); return ['bad', 'No answer', say]; }
   const old = result.cache === 'stale';
   note.innerHTML = path + ' answered in ' + result.ms + ' ms' + (result.cache === 'miss' ? ', fetched from MyAnimeList just now.' : result.cache === 'local' ? ', from what is saved.' : ', with data from ' + JK.age(result.meta.fetchedAt) + ' ago.');
-  item.style.setProperty('--v', Math.min(14, Math.max(3.5, result.ms / 110)).toFixed(1) + 's');
+  item.style.setProperty('--v', Math.min(20, Math.max(7, result.ms / 60)).toFixed(1) + 's');
   return [old ? 'old' : 'ok', old ? 'Old copy' : 'Running', say];
 }
 
@@ -159,6 +161,13 @@ async function check() {
   $('#verdict p').textContent = (total - bad - skipped) + ' of ' + total + ' answered' + (old ? ', ' + old + ' with an old copy' : '') + '. Checked at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', from your browser.';
   setTimeout(() => { again.disabled = false; }, 10000);
 }
+// The loop each train runs on, drawn to the size of its line.
+const size = new ResizeObserver((entries) => entries.forEach(({ target, contentRect: { width: w, height: h } }) => {
+  const r = h / 2 - 3;
+  target.style.setProperty('--path', `path("M${r + 3} 3H${w - r - 3}A${r} ${r} 0 0 1 ${w - r - 3} ${h - 3}H${r + 3}A${r} ${r} 0 0 1 ${r + 3} 3Z")`);
+  target.style.setProperty('--len', (2 * (w - h) + 2 * Math.PI * r).toFixed(1));
+}));
+$$('.op .bit').forEach((line) => size.observe(line));
 again.addEventListener('click', check);
 check();
 setInterval(() => { if (!document.hidden && !again.disabled) check(); }, 300000);

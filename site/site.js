@@ -93,7 +93,7 @@
   function jsonLines(value) {
     var out = [];
     function line(depth, path, html) {
-      out.push('<span class="ln" data-p="' + esc(path) + '">' + new Array(depth + 1).join('  ') + html + '</span>');
+      out.push('<span class="ln" data-p="' + esc(path) + '" style="--in:' + depth * 2 + (out.length < 36 ? ';--i:' + out.length : '') + '">' + new Array(depth + 1).join('  ') + html + '</span>');
     }
     function scalar(v) {
       if (typeof v === 'string') return '<span class="s">' + esc(JSON.stringify(v.length > 140 ? v.slice(0, 140) + '…' : v)) + '</span>';
@@ -247,6 +247,21 @@
   }
   var SKELETON = '<div class="t-main"><div class="t-cover shine"></div><div><div class="shine" style="height:30px;width:80%"></div><div class="shine" style="height:16px;width:46%;margin-top:12px"></div><div class="shine" style="height:46px;width:92%;margin-top:22px"></div><div class="shine" style="height:18px;width:64%;margin-top:20px"></div></div></div><div class="t-stub" style="--line:var(--ticket-2)"></div>';
 
+  /** Plays the arrival of an answer when it is on screen, once. */
+  function arrive(el) {
+    if (el.jkEye) el.jkEye.disconnect();
+    el.classList.remove('new', 'held');
+    if (CALM || !('IntersectionObserver' in window)) return;
+    el.classList.add('held');
+    el.jkEye = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+      el.jkEye.disconnect();
+      el.classList.remove('held');
+      el.classList.add('new');
+    }, { threshold: .12 });
+    el.jkEye.observe(el);
+  }
+
   /* ---------- the runner: one request, its trip, its ticket and its JSON ---------- */
 
   /** `root` holds a form.ask; the parts below it are filled in here. Returns { run(path) }. */
@@ -298,13 +313,13 @@
         var from = origin(result);
         say.innerHTML = from.html;
         paper.style.setProperty('--line', lineOf(path));
-        paper.className = 'ticket new'; paper.innerHTML = ticket(result);
+        paper.innerHTML = ticket(result); arrive(paper);
         $('[data-status]', out).textContent = result.status ? result.status + (result.ok ? ' OK' : '') : 'no answer';
         $('[data-status]', out).className = result.ok ? 'ok' : 'err';
         $('[data-ms]', out).textContent = result.status ? result.ms + ' ms' : '';
         $('[data-cache]', out).textContent = result.status ? 'cache: ' + result.cache : '';
         pre.innerHTML = result.body ? jsonLines(result.body) : '<span class="ln c">No JSON came back.</span>';
-        pre.scrollTop = 0;
+        pre.scrollTop = 0; arrive(pre);
         if (trip) {
           trip.classList.toggle('shut', from.way === 'shut');
           if (from.way === 'far') { move(1, .6); setTimeout(function () { if (mine === turn) move(0, 1); }, CALM ? 0 : 650); } else setTimeout(function () { if (mine === turn) move(0); }, CALM ? 0 : 250);
@@ -383,5 +398,5 @@
     $$('.reveal, .case').forEach(function (el) { seen.observe(el); });
   } else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, tokyo: tokyo, SKELETON: SKELETON };
+  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, tokyo: tokyo, SKELETON: SKELETON };
 })();
