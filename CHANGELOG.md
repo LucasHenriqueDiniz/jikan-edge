@@ -11,7 +11,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
 remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`);
-`11132590` (the hours of the schedule); to be confirmed (`ids`).
+`11132590` (the hours of the schedule); `d793cab6` (`ids`); to be confirmed (the last updates of a user).
 
 ### Added
 
@@ -59,6 +59,12 @@ remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_s
 
 ### Changed
 
+- **A user's last updates answer again.** `/v1/users/{username}/userupdates` was one of the routes stopped by
+  MyAnimeList's block of profile pages since 2026-12-07. It now gives the three entries that changed last in
+  each of the user's lists, which come from MyAnimeList's official API, and the header
+  `X-Updates-Source: lists` says so. The fields are the same. The page of the profile sometimes leaves out a
+  dropped entry; here nothing is left out.
+  *Before:* `502 UPSTREAM_SUSPICIOUS`, or a copy from before the block. *After:* `200`, up to two hours old.
 - **A browser that opens an address that does not exist gets a page.** It used to show the JSON error.
   Only a request that asks for `text/html` by name, outside `/v1`, `/v4` and `/health`, gets it: the
   status is still `404`, and every other client, curl and `fetch` included, still gets the same JSON.

@@ -74,6 +74,7 @@ export function registerUsersRoutes(
     try {
       const result = await service(c).userUpdates(c.req.param('username'), c.get('requestId'));
       cacheHeader(c, result);
+      if (result.derivedFrom) c.header('X-Updates-Source', result.derivedFrom);
       return c.json(
         success(result.data, {
           cached: result.cached,
