@@ -179,7 +179,7 @@ export class MangaService {
     return filter ? { ...result, data: result.data.filter((entry) => entry.type === filter) } : result;
   }
 
-  topManga(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<MangaListEntry>> {
+  async topManga(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<MangaListEntry>> {
     const { tab, keep } = parseRanking(query, TOP_MANGA_FILTERS, TOP_MANGA_TYPES);
     return readSlice(
       { ...slice, pageSize: TOP_PAGE_SIZE },

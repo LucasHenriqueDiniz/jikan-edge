@@ -568,7 +568,7 @@ export class AnimeService {
     return filter ? { ...result, data: result.data.filter((entry) => entry.type === filter) } : result;
   }
 
-  topAnime(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<TopAnimeEntry>> {
+  async topAnime(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<TopAnimeEntry>> {
     const { tab, keep } = parseRanking(query, TOP_ANIME_FILTERS, TOP_ANIME_TYPES);
     return readSlice(
       { ...slice, pageSize: TOP_PAGE_SIZE },

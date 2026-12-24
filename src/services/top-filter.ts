@@ -39,12 +39,14 @@ export function parseRanking(
 ): { tab: string | null; keep?: (entry: { type: string | null }) => boolean } {
   const filter = parseTopFilter(query.filter, filters);
   if (query.type === undefined || query.type === '') return { tab: filter };
-  const chosen = query.type.split(',').map((raw) => {
+  const asked = query.type.split(',').map((raw) => {
     const name = raw.trim().toLowerCase();
     if (!Object.hasOwn(types, name))
       throw new ServiceError('INVALID_FILTER', 400, `"type" must be one or more of: ${Object.keys(types).join(', ')}.`);
     return types[name];
   });
+  // `tv,tv` is one type.
+  const chosen = [...new Set(asked)];
   if (chosen.length === 1 && filter === null) return { tab: chosen[0].tab };
   const labels = new Set(chosen.flatMap((type) => type.labels));
   return { tab: filter, keep: (entry) => entry.type !== null && labels.has(entry.type) };

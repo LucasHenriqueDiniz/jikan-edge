@@ -107,6 +107,41 @@ describe('readSlice with entries left out', () => {
     expect(pages(read)).toEqual([1, 2, 3, 4]);
   });
 
+  it('reads several pages at once after the first, and no more than five', async () => {
+    let open = 0;
+    const together: number[] = [];
+    const slow = vi.fn(async (page: number) => {
+      open += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      together.push(open);
+      open -= 1;
+      return list(2_000)(page);
+    });
+
+    // One entry in fifty is kept, so a page of 10 needs ten pages.
+    const answer = await readSlice({ page: 1, limit: 10, pageSize: 50 }, slow, {
+      keep: (entry) => entry % 50 === 1,
+      maxPages: 15,
+    });
+
+    expect(answer.data).toEqual([1, 51, 101, 151, 201, 251, 301, 351, 401, 451]);
+    expect(pages(slow)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(Math.max(...together)).toBe(5);
+  });
+
+  it('fails when a page it needs fails, and not for one past the end of the answer', async () => {
+    const failing = (bad: number) =>
+      vi.fn(async (page: number) => {
+        if (page === bad) throw new Error(`page ${page}`);
+        // Two entries in the first page and all of the second: the first page alone asks for five more.
+        return page === 1 ? { ...(await list(500)(1)), data: [...Array(48).fill(1), 2, 4] } : list(500)(page);
+      });
+    const slice = { page: 1, limit: 20, pageSize: 50 };
+
+    await expect(readSlice(slice, failing(2), { keep: even, maxPages: 15 })).rejects.toThrow('page 2');
+    expect((await readSlice(slice, failing(4), { keep: even, maxPages: 15 })).data).toHaveLength(20);
+  });
+
   it('does not say so when the list ended first', async () => {
     const answer = await readSlice({ page: 2, pageSize: 50 }, list(120), { keep: even, maxPages: 4 });
 
