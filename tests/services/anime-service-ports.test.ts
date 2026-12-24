@@ -74,6 +74,9 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
       async put(detail) {
         animeRows.set(detail.malId, detail);
       },
+      async getMany(malIds) {
+        return malIds.flatMap((malId) => animeRows.get(malId) ?? []);
+      },
       async broadcasts(malIds) {
         return malIds.flatMap((malId) => {
           const row = animeRows.get(malId);

@@ -32,6 +32,9 @@ curl https://jikan.lucashdo.com/v1/anime/1
 curl "https://jikan.lucashdo.com/v1/anime?q=naruto&type=movie"
 curl "https://jikan.lucashdo.com/v1/anime?genres=1&score=9&order_by=score"
 
+# Several titles in one request
+curl "https://jikan.lucashdo.com/v1/anime?ids=1,5,21"
+
 # Current season, weekly schedule, top rankings
 curl https://jikan.lucashdo.com/v1/seasons/now
 curl "https://jikan.lucashdo.com/v1/schedules?filter=monday"
@@ -170,6 +173,20 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 - **One `type` alone** is MyAnimeList's own ranking of that type, and `rank` is the place in it.
 - **`type` with `filter`, or several types**, are picked out of the ranking of all types. `rank` is the place in that one, so it skips numbers. `special` includes TV Specials, as MyAnimeList's own ranking does.
 
+### Several titles in one request
+
+`GET /v1/anime?ids=1,5,21` and `GET /v1/manga?ids=2,13` answer up to **50** titles, in the order asked, each in the shape of `/v1/anime/{id}` or `/v1/manga/{id}`.
+
+```json
+{ "data": [ { "malId": 1, "title": "Cowboy Bebop", "fetchedAt": "…" } ],
+  "meta": { "cached": true, "stale": false, "refreshFailed": false, "fetchedAt": "…", "notStored": [99999] } }
+```
+
+- **It answers with what is stored here and never asks MyAnimeList.** An id that is not stored is in `meta.notStored`: MyAnimeList may have it, so ask for it alone, at `/v1/anime/{id}`.
+- Each title has its own `fetchedAt`, and `meta.fetchedAt` is the oldest. For the newest data of one title, or to know whether MyAnimeList still has it, ask for it alone.
+- `ids` goes alone, with no other parameter. A repeated id is answered once.
+- It counts as **one** request in the [rate limits](#rate-limits).
+
 ### Schedule: hours, UTC and a calendar
 
 Each entry of `GET /v1/schedules` has `broadcast`, the weekly slot MyAnimeList publishes on the title's page:
@@ -272,6 +289,8 @@ Two per-IP windows, enforced globally across all routes (mirroring Jikan's own p
 - **60 requests / minute** (sustained)
 
 Exceeding either returns `429` with a `Retry-After` header. The key is the client IP alone (an IPv6 client counts as its /64 network), not IP-plus-route — a per-route key would let one client multiply its budget by the number of routes.
+
+Every request counts as one, [`?ids=`](#several-titles-in-one-request) with 50 titles too.
 
 ## Caching
 

@@ -164,7 +164,8 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
   '/v1/users/:username/animelist': list(userList.entrySchema),
   '/v1/users/:username/mangalist': list(userList.entrySchema),
 
-  '/v1/anime': list(search.animeSchema),
+  // The results of a search, or with `?ids=` the titles themselves.
+  '/v1/anime': z.union([list(search.animeSchema), list(animeDetail.animeDetailSchema)]),
   '/v1/anime/:id': animeDetail.animeDetailSchema,
   '/v1/anime/:id/full': animeDetail.animeDetailSchema.extend({ themeSongs: animeFull.themeSongsSchema }),
   '/v1/anime/:id/relations': list(animeDetail.relationSchema),
@@ -190,7 +191,7 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
   '/v1/anime/:id/themes': animeFull.themeSongsSchema,
   '/v1/anime/:id/moreinfo': moreInfo,
 
-  '/v1/manga': list(search.mangaSchema),
+  '/v1/manga': z.union([list(search.mangaSchema), list(mangaDetail.mangaDetailSchema)]),
   '/v1/manga/:id': mangaDetail.mangaDetailSchema,
   '/v1/manga/:id/full': mangaDetail.mangaDetailSchema,
   '/v1/manga/:id/relations': list(mangaDetail.relationSchema),

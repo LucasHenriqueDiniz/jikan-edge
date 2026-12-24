@@ -2,6 +2,7 @@ import type { App } from '../app-context';
 import { cacheHeader, sliceBody, sliceRequest } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
+import { idsParam, titlesBody } from '../../http/titles-by-id';
 import { paginationMeta } from '../../domain/pagination';
 import {
   EPISODE_VIDEOS_PAGE_SIZE,
@@ -28,6 +29,8 @@ export function registerAnimeRoutes(
 
   app.get('/v1/anime', async (c) => {
     try {
+      const ids = idsParam(c);
+      if (ids !== undefined) return c.json(titlesBody(c, await animeService(c).stored(ids)));
       const filters = {
         type: c.req.query('type'),
         status: c.req.query('status'),

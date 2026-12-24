@@ -27,6 +27,7 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   // Anime
   '/v1/anime': [
     'q',
+    'ids',
     'page',
     'limit',
     'type',
@@ -69,6 +70,7 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   // Manga
   '/v1/manga': [
     'q',
+    'ids',
     'page',
     'limit',
     'type',
