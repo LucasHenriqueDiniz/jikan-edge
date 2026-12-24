@@ -9,6 +9,7 @@ import {
   type RelationEntry,
   type SeasonEntry,
   type StreamingEntry,
+  type TopAnimeEntry,
 } from '../domain/anime';
 import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
 import { ANIME_FULL_PARSER_VERSION, type AnimeFull } from '../domain/anime-full';
@@ -568,7 +569,7 @@ export class AnimeService {
     page: number,
     rawFilter: string | undefined,
     requestId: string,
-  ): Promise<ServiceResponse<AnimeListEntry[]>> {
+  ): Promise<ServiceResponse<TopAnimeEntry[]>> {
     const filter = parseTopFilter(rawFilter, TOP_ANIME_FILTERS);
     const cacheKey = `catalog:top:anime:page:${page}${filter ? `:${filter}` : ''}`;
     return withCache(
@@ -576,7 +577,7 @@ export class AnimeService {
       cacheKey,
       this.config.catalogTtlSeconds,
       TOP_ANIME_PARSER_VERSION,
-      () => this.catalog.get<AnimeListEntry[]>(cacheKey),
+      () => this.catalog.get<TopAnimeEntry[]>(cacheKey),
       async () => {
         const source = await this.source.getHtml(topAnimeUrl(page, filter), ['ranking-list']);
         if (isPastLastPage(source, page)) {

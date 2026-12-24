@@ -379,6 +379,28 @@ export function parseDateRange(raw: string | null): { from: string | null; to: s
   return { from: isoDate(start ?? ''), to: end ? isoDate(end) : null, string: raw };
 }
 
+// `Apr 1998` as `1998-04` and `1998` as itself, the partial dates `startDate` has in search and seasons.
+function monthOrYear(raw: string): string | null {
+  const match = raw.trim().match(/^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{4})$/);
+  if (!match) return null;
+  if (!match[1]) return match[2];
+  const month = MONTHS[match[1].toLowerCase()];
+  return month ? `${match[2]}-${String(month).padStart(2, '0')}` : null;
+}
+
+// The date line of a ranking row, which never has a day: "Apr 1998 - Apr 1999", "Aug 1989 -",
+// "2001 - Sep 2003", and "-" for a title with no date.
+export function parseMonthRange(raw: string | null): { from: string | null; to: string | null; string: string | null } {
+  const [start = '', end = ''] = (raw ?? '').split('-');
+  return { from: monthOrYear(start), to: monthOrYear(end), string: raw };
+}
+
+// The position a ranking row prints in its first cell. The class says `top-anime-rank-text` on the
+// anime and manga pages and `pepole-rank-text`, with MAL's typo, on the people and character ones.
+export function rankingPosition(row: string): number | null {
+  return numeric(row.match(/<span class="[^"]*-rank-text[^"]*">\s*([\d,]+)\s*<\/span>/i)?.[1] ?? null);
+}
+
 // The curated "Background" section, which most titles do not have. Anchored on the heading id and
 // stopped at the next heading — not at a byte budget, which is the mistake this codebase has
 // already paid for twice in the profile parser.

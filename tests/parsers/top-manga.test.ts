@@ -35,6 +35,17 @@ describe('a type with two words', () => {
   });
 });
 
+describe('the position and the dates of a row', () => {
+  it('come with the dates apart, and `startDate` as it always was', () => {
+    const row = readFileSync('tests/fixtures/manga/top-manga-light-novel-real.html', 'utf8');
+    expect(parseTopManga(row)[0]).toMatchObject({
+      rank: 22,
+      startDate: 'Oct 2010 - Dec 2011',
+      published: { from: '2010-10', to: '2011-12', string: 'Oct 2010 - Dec 2011' },
+    });
+  });
+});
+
 // The row of 143441 in `topmanga.php`, fetched on 2026-12-24. The cover's `alt` is escaped twice
 // (`Reader&amp;#039;s`), the heading once.
 describe('a title with an apostrophe', () => {

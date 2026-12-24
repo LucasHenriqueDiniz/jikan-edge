@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { TopPersonEntry } from '../domain/top-person';
-import { decodeHtml, imageFrom, numeric, ParserError } from './html';
+import { decodeHtml, imageFrom, numeric, ParserError, rankingPosition } from './html';
 
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
+  rank: z.number().int().positive().nullable(),
   name: z.string().min(1),
   nameKanji: z.string().nullable(),
   imageUrl: z.string().url().nullable(),
@@ -25,7 +26,15 @@ export function parseTopPeople(html: string): TopPersonEntry[] {
     const imageUrl = imageFrom(row);
     const birthday = decodeHtml(row.match(/class="birthday">([^<]+)<\/td>/i)?.[1] ?? '') || null;
     const favorites = numeric(row.match(/class="favorites">\s*([\d,]+)\s*<\/td>/i)?.[1] ?? null);
-    const parsed = entrySchema.safeParse({ malId, name, nameKanji, imageUrl, birthday, favorites });
+    const parsed = entrySchema.safeParse({
+      malId,
+      rank: rankingPosition(row),
+      name,
+      nameKanji,
+      imageUrl,
+      birthday,
+      favorites,
+    });
     if (parsed.success) entries.push(parsed.data);
   }
   if (entries.length === 0) throw new ParserError('empty_top_people_page');

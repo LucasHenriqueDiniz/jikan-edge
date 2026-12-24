@@ -8,10 +8,18 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-24
 
-Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site).
+Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); to be confirmed
+(`rank` and dates on the rankings).
 
 ### Added
 
+- **The rankings say the position and give dates.** `/v1/top/anime`, `/v1/top/manga`, `/v1/top/people`
+  and `/v1/top/characters` have `rank`, the position in the ranking you asked for, `?filter=` included.
+  `/v1/top/anime` has `aired` and `/v1/top/manga` has `published`, `{ from, to, string }` as in the
+  detail routes. MyAnimeList shows only months there, so `from` and `to` are `"1998-04"`, `"1998"` or
+  `null`. Nothing was removed: `startDate` still has the whole text, which is not a date.
+  *Before:* `"startDate": "Apr 1998 - Apr 1999"`. *After:* the same, plus `"rank": 51` and
+  `"aired": { "from": "1998-04", "to": "1999-04", "string": "Apr 1998 - Apr 1999" }`.
 - **A page for the state of the service, and one with working examples.** [`/status`](https://jikan.lucashdo.com/status)
   calls nine routes from your browser and says what answered, how fast and how old the data is; it also
   says what is stopped, and why. [`/examples`](https://jikan.lucashdo.com/examples) has five short pieces

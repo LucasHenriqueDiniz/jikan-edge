@@ -290,7 +290,7 @@ pnpm install</pre>
 
       <section id="g-top" class="group" style="--line:var(--l-top)">
         <h2><span class="badge" aria-hidden="true">T</span>Top rankings <small>4 routes</small></h2>
-        <p class="note">Native MAL pagination, 50 per page. Entries are compact — fetch the detail routes for full data. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
+        <p class="note">Native MAL pagination, 50 per page. Every entry has its <code>rank</code>. Entries are compact — fetch the detail routes for full data. The dates are in <code>aired</code> (anime) and <code>published</code> (manga), by month: <code>"1998-04"</code>. <code>startDate</code> is MyAnimeList's whole text, <code>"Apr 1998 - Apr 1999"</code>. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
         <ul class="rt">
           <li data-ex="/v1/top/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?page=</code><p>Top anime by score.</p></div></div></li>
           <li data-ex="/v1/top/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?page=</code><p>Top manga by score.</p></div></div></li>

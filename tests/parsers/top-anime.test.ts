@@ -34,6 +34,46 @@ describe('a type with two words', () => {
   });
 });
 
+// Rows of `topanime.php?type=upcoming`, fetched on 2026-12-24: every shape the date line has there.
+describe('the position and the dates of a row', () => {
+  const rows = readFileSync('tests/fixtures/anime/top-anime-dates-real.html', 'utf8');
+
+  it('come with the dates apart, and `startDate` as it always was', () => {
+    const read = parseTopAnime(rows).map(({ rank, startDate, aired }) => [rank, startDate, aired.from, aired.to]);
+    expect(read).toEqual([
+      [1, 'Jul 2027 -', '2027-07', null],
+      [3, 'May 2027 - May 2027', '2027-05', '2027-05'],
+      [4, '-', null, null],
+      [7, '2027 -', '2027', null],
+      [38, '2027 - 2027', '2027', '2027'],
+    ]);
+  });
+
+  it('keep the page text in `aired.string`', () => {
+    expect(parseTopAnime(rows)[1].aired).toEqual({ from: '2027-05', to: '2027-05', string: 'May 2027 - May 2027' });
+  });
+
+  it('take the position from the page, on any page of the ranking', () => {
+    const second = readFileSync('tests/fixtures/anime/top-anime-entity-title-real.html', 'utf8');
+    expect(parseTopAnime(second)[0]).toMatchObject({
+      rank: 97,
+      aired: { from: '2020-08', to: '2020-08', string: 'Aug 2020 - Aug 2020' },
+    });
+  });
+
+  it('are null when the row has neither', () => {
+    const bare = rows
+      .replace(/<span class="[^"]*rank-text[^"]*">\d+<\/span>/g, '')
+      .replace(/<div class="information[^"]*">[\s\S]*?<\/div>/g, '');
+    expect(parseTopAnime(bare)[0]).toMatchObject({
+      malId: 62516,
+      rank: null,
+      startDate: null,
+      aired: { from: null, to: null, string: null },
+    });
+  });
+});
+
 // The rows of 33050 and 57864 in `topanime.php?limit=50`, fetched on 2026-12-24. The cover's `alt` is
 // escaped twice (`Heaven&amp;#039;s Feel`), the heading once.
 describe('a title with an apostrophe or an ampersand', () => {

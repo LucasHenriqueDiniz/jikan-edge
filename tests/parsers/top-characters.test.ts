@@ -10,6 +10,7 @@ describe('top characters parser', () => {
     expect(entries).toEqual([
       {
         malId: 417,
+        rank: 1,
         name: 'Lamperouge, Lelouch',
         nameKanji: 'ルルーシュ・ランペルージ',
         imageUrl: 'https://cdn.myanimelist.net/images/characters/8/406163.jpg',
@@ -22,6 +23,7 @@ describe('top characters parser', () => {
       },
       {
         malId: 40,
+        rank: 2,
         name: 'Monkey D., Luffy',
         nameKanji: 'モンキー・D・ルフィ',
         imageUrl: 'https://cdn.myanimelist.net/images/characters/9/310307.jpg',

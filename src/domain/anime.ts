@@ -93,6 +93,13 @@ export interface AnimeListEntry {
   members: number | null;
 }
 
+// A row of a ranking. `rank` is the position MAL prints in that ranking, so with a filter it is not
+// the detail's `rank`. A ranking gives a month at most, so `from`/`to` are `1998-04`, `1998` or null.
+export interface TopAnimeEntry extends AnimeListEntry {
+  rank: number | null;
+  aired: DateRange;
+}
+
 // A season page entry. `continuing` is true for the cards MAL lists under "TV (Continuing)" — shows
 // that started in an earlier season and are still airing, One Piece among them.
 export interface SeasonEntry extends AnimeListEntry {
@@ -116,7 +123,8 @@ export const ANIME_PARSER_VERSION = 'anime-html-v3';
 //
 // v2: `type` was cut to its first word ("TV Special" came out as "TV").
 // v3: titles still held HTML entities ("Gintama&#039;").
-export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v3';
+// v4: `rank` and `aired`.
+export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v4';
 // v2: every seasonal entry carried `type: null`, so the cached rows are all missing a field that
 // now has a value. Schedules read the same card parser and bump alongside it.
 //

@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { TopCharacterEntry, TopCharacterWorkRef } from '../domain/top-character';
-import { decodeHtml, imageFrom, numeric, ParserError } from './html';
+import { decodeHtml, imageFrom, numeric, ParserError, rankingPosition } from './html';
 
 const workRefSchema = z.object({ malId: z.number().int().positive(), title: z.string().min(1) });
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
+  rank: z.number().int().positive().nullable(),
   name: z.string().min(1),
   nameKanji: z.string().nullable(),
   imageUrl: z.string().url().nullable(),
@@ -35,6 +36,7 @@ export function parseTopCharacters(html: string): TopCharacterEntry[] {
     const favorites = numeric(row.match(/class="favorites">\s*([\d,]+)\s*<\/td>/i)?.[1] ?? null);
     const parsed = entrySchema.safeParse({
       malId,
+      rank: rankingPosition(row),
       name,
       nameKanji,
       imageUrl,
