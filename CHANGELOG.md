@@ -10,7 +10,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); to be confirmed (the remembered
-`404`, and searches of up to 100 characters).
+`404`, and the search filters).
 
 ### Added
 
@@ -21,6 +21,13 @@ Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new sit
   `null`. Nothing was removed: `startDate` still has the whole text, which is not a date.
   *Before:* `"startDate": "Apr 1998 - Apr 1999"`. *After:* the same, plus `"rank": 51` and
   `"aired": { "from": "1998-04", "to": "1999-04", "string": "Apr 1998 - Apr 1999" }`.
+- **The searches take `genres_exclude`, `sfw`, `producers` and `order_by=popularity`.** They were refused,
+  the first and the third because this API had concluded that MyAnimeList ignores them; it does not.
+  `genres_exclude` takes ids separated by commas, and an entry that carries any of them is left out.
+  `sfw` leaves out the genre Hentai. `producers` takes one id, on `/v1/anime` only, and matches the studio,
+  the producers and the licensors: `/v1/anime?producers=569&order_by=popularity` is everything MAPPA made,
+  the best known first.
+  *Before:* `GET /v1/anime?producers=569` → `400 UNSUPPORTED_PARAMETER`. *After:* its 127 titles, 50 per page.
 - **A page for the state of the service, and one with working examples.** [`/status`](https://jikan.lucashdo.com/status)
   calls nine routes from your browser and says what answered, how fast and how old the data is; it also
   says what is stopped, and why. [`/examples`](https://jikan.lucashdo.com/examples) has five short pieces
@@ -38,8 +45,8 @@ Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new sit
   from the database. A title approved, or an episode listed, less than an hour after somebody asked for it
   shows up when that hour ends. Users are not included. The message also says whose answer it is.
   *Before:* `GET /v1/anime/48374/full` → `404`, `"Unable to refresh this resource."`. *After:* `404`,
-  `"MyAnimeList answers 404 for this resource: it does not exist there, or it was removed or merged into
-  another entry."`
+  `"MyAnimeList has no such page: it never existed there, or it was removed or merged into another
+  entry."`
 - **The site was redrawn, and its fonts are its own.** No page loads anything from Google Fonts any
   more. Every address, every section link and every API response is the same.
 

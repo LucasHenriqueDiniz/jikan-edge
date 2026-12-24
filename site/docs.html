@@ -230,7 +230,7 @@ pnpm install</pre>
 
       <section id="g-anime" class="group" style="--line:var(--l-anime)">
         <h2><span class="badge" aria-hidden="true">A</span>Anime <small>21 routes</small></h2>
-        <p class="note">Search accepts <code>q</code> (1–100 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> (comma-separated ids), <code>order_by</code> (start_date/score/episodes/end_date/type/members/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.</p>
+        <p class="note">Search accepts <code>q</code> (1–100 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> and <code>genres_exclude</code> (comma-separated ids), <code>sfw</code> (leaves out the genre Hentai), <code>producers</code> (one studio, producer or licensor id), <code>order_by</code> (start_date/score/episodes/end_date/type/members/popularity/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.</p>
         <ul class="rt">
           <li data-ex="/v1/anime?q=cowboy+bebop"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime?q=&amp;page=</code><p>Search anime — text query, filters, or both. 50 per page.</p></div></div></li>
           <li data-ex="/v1/anime/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id</code><p>Anime detail.</p></div></div></li>
@@ -340,7 +340,7 @@ pnpm install</pre>
 
       <section id="g-producers" class="group" style="--line:var(--l-producers)">
         <h2><span class="badge" aria-hidden="true">Pr</span>Producers <small>4 routes</small></h2>
-        <p class="note">The directory has about 2,800 producers and studios; <code>q</code> looks for part of the name. MyAnimeList's own directory page links a third of them. For the others, <code>count</code> is how many anime saved by this API name the company, which matched MyAnimeList's number in 911 of the 922 producers that have both.</p>
+        <p class="note">The directory has about 2,800 producers and studios; <code>q</code> looks for part of the name. For the titles of one, use <code>/v1/anime?producers={id}</code>. MyAnimeList's own directory page links a third of them. For the others, <code>count</code> is how many anime saved by this API name the company, which matched MyAnimeList's number in 911 of the 922 producers that have both.</p>
         <ul class="rt">
           <li data-ex="/v1/producers?q=bones"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers?q=</code><p>Producer directory with optional name filter.</p></div></div></li>
           <li data-ex="/v1/producers/4"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id</code><p>Producer detail.</p></div></div></li>
@@ -351,7 +351,7 @@ pnpm install</pre>
 
       <section id="g-magazines" class="group" style="--line:var(--l-magazines)">
         <h2><span class="badge" aria-hidden="true">Mz</span>Magazines <small>1 route</small></h2>
-        <p class="note"><code>q</code> filters locally over the cached full directory (same pattern as producers).</p>
+        <p class="note"><code>q</code> filters locally over the cached full directory (same pattern as producers). For the manga of one magazine, use <code>/v1/manga?magazines={id}</code>.</p>
         <ul class="rt">
           <li data-ex="/v1/magazines?q=jump"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/magazines?q=</code><p>Magazine directory with optional name filter.</p></div></div></li>
         </ul>

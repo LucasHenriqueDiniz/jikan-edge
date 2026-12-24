@@ -32,6 +32,8 @@ export function registerMangaRoutes(
         score: c.req.query('score'),
         minScore: c.req.query('min_score'),
         genres: c.req.query('genres'),
+        genresExclude: c.req.query('genres_exclude'),
+        sfw: c.req.query('sfw'),
         magazines: c.req.query('magazines'),
         orderBy: c.req.query('order_by'),
         sort: c.req.query('sort'),

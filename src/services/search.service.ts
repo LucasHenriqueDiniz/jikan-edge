@@ -96,6 +96,9 @@ interface TitleSearchFilters {
   score?: string;
   minScore?: string;
   genres?: string;
+  genresExclude?: string;
+  sfw?: string;
+  producers?: string;
   magazines?: string;
   orderBy?: string;
   sort?: string;
@@ -154,6 +157,7 @@ const ORDER_BY_MAP: Record<string, string> = {
   end_date: '5',
   type: '6',
   members: '7',
+  popularity: '7',
   rating: '8',
   mal_id: '9',
 };
@@ -179,6 +183,26 @@ function parseId(raw: string): number | null {
 function isRealDate(year: number, month: number, day: number): boolean {
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function parseGenreIds(name: string, value: string): string[] {
+  return value.split(',').map((raw) => {
+    const id = parseId(raw);
+    if (id === null)
+      throw new ServiceError('INVALID_FILTER', 400, `"${name}" must be comma-separated positive genre ids.`);
+    return String(id);
+  });
+}
+
+// The genre MyAnimeList files adult titles under, on both media. Every anime it rates "Rx - Hentai" has
+// it: `r=6&genre_ex[]=12` finds nothing (2026-12-24).
+const HENTAI_GENRE_ID = '12';
+
+// A flag in Jikan, so a bare `?sfw` is `true`.
+function parseSfw(raw: string | undefined): boolean {
+  if (raw === undefined || raw.toLowerCase() === 'false') return false;
+  if (raw === '' || raw.toLowerCase() === 'true') return true;
+  throw new ServiceError('INVALID_FILTER', 400, '"sfw" must be "true" or "false".');
 }
 
 function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFilters): [string, string][] {
@@ -214,13 +238,27 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
   }
   // Multiple ids are ANDed by MyAnimeList, not ORed: on "love", `genre[]=12` returns 16 and
   // `genre[]=49` returns 3, but the two together return 0 — an entry has to carry every id given.
-  if (filters.genres) {
-    for (const raw of filters.genres.split(',')) {
-      const genreId = parseId(raw);
-      if (genreId === null)
-        throw new ServiceError('INVALID_FILTER', 400, '"genres" must be comma-separated positive genre ids.');
-      extra.push(['genre[]', String(genreId)]);
+  if (filters.genres) for (const id of parseGenreIds('genres', filters.genres)) extra.push(['genre[]', id]);
+  // `genre_ex[]` drops every entry that carries the id. Checked on 2026-12-24 against the genres stored for
+  // each title: the 100 anime with the most members, without the 58 that carry Action, are the first 42 of
+  // the list that excludes it, in the same order. `gx=1`, tried in July, does nothing.
+  const excluded = filters.genresExclude ? parseGenreIds('genres_exclude', filters.genresExclude) : [];
+  if (parseSfw(filters.sfw)) excluded.push(HENTAI_GENRE_ID);
+  for (const id of new Set(excluded)) extra.push(['genre_ex[]', id]);
+  // Matches the company in any role: studio, producer or licensor. Checked on 2026-12-24 the same way: all
+  // of the 100 titles looked at for each of MAPPA, Aniplex and Sunrise name it. In July this was refused
+  // because "gundam" answered the same list with and without Sunrise, which made nearly every Gundam.
+  if (filters.producers) {
+    if (type !== 'anime') throw new ServiceError('INVALID_FILTER', 400, '"producers" only applies to anime search.');
+    const producerId = parseId(filters.producers);
+    if (producerId === null) {
+      throw new ServiceError(
+        'INVALID_FILTER',
+        400,
+        '"producers" takes a single positive producer id; MyAnimeList\'s search accepts one.',
+      );
     }
+    extra.push(['p', String(producerId)]);
   }
   // A magazine filter exists for manga only, as `mid=`. Confirmed: "berserk" alone returns 50
   // results, `mid=2` (Young Animal) narrows it to the 2 that actually run there.
@@ -265,7 +303,11 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
     extra.push(['o', codeFor('order_by', filters.orderBy, ORDER_BY_MAP)]);
     // `w` is the direction: 1 descending, 2 ascending. Confirmed against the live search —
     // `o=3&w=1` returns Gintama and Shingeki, `o=3&w=2` returns the bottom of the score table.
-    extra.push(['w', filters.sort?.toLowerCase() === 'asc' ? '2' : '1']);
+    // Popularity is the place in the members ranking: ascending, and first unless asked otherwise, is the
+    // title with the most members.
+    const byPopularity = filters.orderBy.toLowerCase() === 'popularity';
+    const ascending = filters.sort ? filters.sort.toLowerCase() === 'asc' : byPopularity;
+    extra.push(['w', ascending === byPopularity ? '1' : '2']);
   } else if (filters.sort) {
     throw new ServiceError('INVALID_FILTER', 400, '"sort" needs "order_by" to say which column to sort.');
   }

@@ -146,10 +146,13 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 | `rating` | `g` `pg` `pg13` `r17` `r` `rx` | Anime only |
 | `score` / `min_score` | integer 1–10 | The same knob under two names — MyAnimeList's dropdown is a minimum. Passing both with different values is refused, not silently resolved |
 | `genres` | comma-separated genre ids | **ANDed**, not ORed: an entry must carry every id given. Ids come from `/v1/genres/anime` and `/v1/genres/manga` |
+| `genres_exclude` | comma-separated genre ids | An entry that carries any of them is left out |
+| `sfw` | `true` (or just `?sfw`), `false` | Leaves out the genre Hentai (12), which every anime rated `rx` has. The same as `genres_exclude=12` |
+| `producers` | a single producer id | Anime only. Studio, producer or licensor of the title. Ids from `/v1/producers` |
 | `magazines` | a single magazine id | Manga only. Ids from `/v1/magazines` |
 | `start_date` / `end_date` | `YYYY-MM-DD` | An entry MyAnimeList has no date for is *included* by either bound rather than filtered out |
 | `letter` | a single letter | |
-| `order_by` | `start_date` `score` `episodes`/`volumes` `end_date` `type` `members` `rating` `mal_id` | `title` is deliberately absent: MyAnimeList returns the same non-alphabetical order for both directions, so offering it would be an ordering that does not order |
+| `order_by` | `start_date` `score` `episodes`/`volumes` `end_date` `type` `members` `popularity` `rating` `mal_id` | `title` is deliberately absent: MyAnimeList returns the same non-alphabetical order for both directions, so offering it would be an ordering that does not order. `popularity` is the place in the members ranking, so `asc` (its default) starts with the most members |
 | `sort` | `asc`, `desc` | Requires `order_by` |
 
 ### Unknown parameters are refused, not ignored
@@ -165,15 +168,15 @@ Two codes, and the distinction is the point for anyone porting from Jikan:
 { "error": { "code": "UNKNOWN_PARAMETER",
              "message": "\"sort_by\" is not a parameter of this route, which takes none." } }
 
-// GET /v1/anime?q=naruto&sfw=true
+// GET /v1/anime?q=naruto&max_score=7
 { "error": { "code": "UNSUPPORTED_PARAMETER",
-             "message": "\"sfw\" is not supported on this route. Not supported: MyAnimeList has no server-side safe-for-work switch, and approximating one by excluding a few genre ids would be a guess wearing the name of a guarantee. …" } }
+             "message": "\"max_score\" is not supported on this route. Not supported: MyAnimeList's search form offers a single minimum-score dropdown, which is what \"score\" and \"min_score\" map to. …" } }
 ```
 
 `UNKNOWN_PARAMETER` means the name exists nowhere — likely a typo. `UNSUPPORTED_PARAMETER` means it
 exists in Jikan v4 and this API does not honour it; the message says why. Jikan parameters in that
-second group, on any route: `limit` (outside the user lists), `sfw`, `max_score`, `producers`,
-`genres_exclude`, `unapproved`, `preliminary` and `spoilers` (outside the review routes), `kids`,
+second group, on any route: `limit` (outside the user lists), `max_score`, `unapproved`, `sfw` and
+`genres_exclude` (outside `/v1/anime` and `/v1/manga`), `producers` (outside `/v1/anime`), `preliminary` and `spoilers` (outside the review routes), `kids`,
 `continuing` (outside the season routes). And on the routes where Jikan has them:
 
 | Route | Refused |

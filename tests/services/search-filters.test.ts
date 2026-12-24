@@ -55,11 +55,69 @@ describe('genres and magazines', () => {
     await expect(mangaParams({ magazines })).rejects.toThrow(/single positive magazine id/);
   });
 
-  // The exclude flag was shipped earlier today and did not work: with gx=1 set, 16 of 18 results
-  // were the same entries the plain filter returns. It is refused now rather than faked.
-  it('no longer sends the exclude flag, which MyAnimeList ignores', async () => {
-    const q = await params({ genres: '12' });
+  // `gx=1` was shipped and withdrawn on 2026-07-30: with it set, 16 of 18 results were the same entries
+  // the plain filter returns. `genre_ex[]` is the one MyAnimeList honours.
+  it('excludes with genre_ex[], one per id, next to the genres asked for', async () => {
+    const q = await params({ genres: '1', genresExclude: '8, 12' });
+    expect(q.getAll('genre[]')).toEqual(['1']);
+    expect(q.getAll('genre_ex[]')).toEqual(['8', '12']);
     expect(q.get('gx')).toBeNull();
+    expect((await mangaParams({ genresExclude: '22' })).getAll('genre_ex[]')).toEqual(['22']);
+  });
+
+  it.each(['action', '1abc', '0', '1,,2'])('refuses %j as a list of genres to exclude', async (genresExclude) => {
+    await expect(params({ genresExclude })).rejects.toThrow(/"genres_exclude" must be .* genre ids/);
+  });
+
+  it('sends the one producer id, for anime only', async () => {
+    expect((await params({ producers: '569' })).get('p')).toBe('569');
+    expect((await params({})).get('p')).toBeNull();
+    await expect(mangaParams({ producers: '569' })).rejects.toThrow(/only applies to anime/);
+  });
+
+  it.each(['569,14', '569abc', 'mappa', '0'])('refuses %j as a producer', async (producers) => {
+    await expect(params({ producers })).rejects.toThrow(/single positive producer id/);
+  });
+});
+
+describe('sfw', () => {
+  it.each(['', 'true', 'TRUE'])('excludes the Hentai genre with %j, on both media', async (sfw) => {
+    expect((await params({ sfw })).getAll('genre_ex[]')).toEqual(['12']);
+    expect((await mangaParams({ sfw })).getAll('genre_ex[]')).toEqual(['12']);
+  });
+
+  it('excludes nothing with false, or when it is absent', async () => {
+    expect((await params({ sfw: 'false' })).has('genre_ex[]')).toBe(false);
+    expect((await params({})).has('genre_ex[]')).toBe(false);
+  });
+
+  it('adds to the genres already excluded, once', async () => {
+    expect((await params({ sfw: 'true', genresExclude: '12,8' })).getAll('genre_ex[]')).toEqual(['12', '8']);
+  });
+
+  it('refuses anything else', async () => {
+    await expect(params({ sfw: '1' })).rejects.toThrow(/"sfw" must be "true" or "false"/);
+  });
+});
+
+// Popularity is the place in the members ranking: number 1 has the most members.
+describe('order_by=popularity', () => {
+  it.each([
+    [undefined, '1'],
+    ['asc', '1'],
+    ['desc', '2'],
+  ])('with sort=%s sorts members with w=%s', async (sort, w) => {
+    const q = await params({ orderBy: 'popularity', ...(sort ? { sort } : {}) });
+    expect([q.get('o'), q.get('w')]).toEqual(['7', w]);
+  });
+
+  it.each([
+    [undefined, '1'],
+    ['desc', '1'],
+    ['asc', '2'],
+  ])('leaves order_by=members as it was with sort=%s', async (sort, w) => {
+    const q = await params({ orderBy: 'members', ...(sort ? { sort } : {}) });
+    expect([q.get('o'), q.get('w')]).toEqual(['7', w]);
   });
 });
 

@@ -13,10 +13,10 @@
   "security": [],
   "x-unsupported-parameters": {
     "limit": "Not supported outside the user list routes: this API serves one MyAnimeList page per request, so a limit would either slice that page (a different result from Jikan's) or require crawling several pages upstream.",
-    "sfw": "Not supported: MyAnimeList has no server-side safe-for-work switch, and approximating one by excluding a few genre ids would be a guess wearing the name of a guarantee. Use \"rating\", which maps to MyAnimeList's own classification dropdown — anime search only, since the manga search page carries no equivalent field.",
+    "sfw": "Only the searches take it: /v1/anime and /v1/manga.",
     "max_score": "Not supported: MyAnimeList's search form offers a single minimum-score dropdown, which is what \"score\" and \"min_score\" map to. An upper bound could only be applied after the fact, which would make this route's page size and \"hasNextPage\" wrong.",
-    "producers": "Not supported: MyAnimeList's search page has a producer field, but it no longer filters — searching \"gundam\" with and without it returns the same results. Producer catalogues live at /v1/producers/:id.",
-    "genres_exclude": "Not supported: MyAnimeList's exclude flag no longer inverts a genre filter — with it set, 16 of 18 results are the same entries the un-inverted filter returns. Excluding a genre reliably would mean filtering after the fetch, which would break the page size this route reports.",
+    "producers": "Only the anime search takes it: /v1/anime.",
+    "genres_exclude": "Only the searches take it: /v1/anime and /v1/manga.",
     "unapproved": "Not supported: this API reads the public pages, which list approved entries only.",
     "preliminary": "Only the review routes take it: /v1/reviews/{anime,manga} and /v1/{anime,manga}/:id/reviews.",
     "spoilers": "Only the review routes take it: /v1/reviews/{anime,manga} and /v1/{anime,manga}/:id/reviews.",
@@ -2571,6 +2571,30 @@
             },
             "required": false,
             "name": "genres",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "genres_exclude",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sfw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "producers",
             "in": "query"
           },
           {
@@ -7377,6 +7401,22 @@
             },
             "required": false,
             "name": "genres",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "genres_exclude",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sfw",
             "in": "query"
           },
           {

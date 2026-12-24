@@ -33,6 +33,9 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
     'score',
     'min_score',
     'genres',
+    'genres_exclude',
+    'sfw',
+    'producers',
     'order_by',
     'sort',
     'letter',
@@ -69,6 +72,8 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
     'score',
     'min_score',
     'genres',
+    'genres_exclude',
+    'sfw',
     'magazines',
     'order_by',
     'sort',
@@ -158,9 +163,7 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
 export const UNSUPPORTED_PARAMS: Record<string, string> = {
   limit:
     "Not supported outside the user list routes: this API serves one MyAnimeList page per request, so a limit would either slice that page (a different result from Jikan's) or require crawling several pages upstream.",
-  // The substitute named here has to be one that works: this message used to send the caller to
-  // `genres_exclude`, which is refused a few lines below — one 400 pointing at the next.
-  sfw: 'Not supported: MyAnimeList has no server-side safe-for-work switch, and approximating one by excluding a few genre ids would be a guess wearing the name of a guarantee. Use "rating", which maps to MyAnimeList\'s own classification dropdown — anime search only, since the manga search page carries no equivalent field.',
+  sfw: 'Only the searches take it: /v1/anime and /v1/manga.',
   // Not impossible, but not free either: MyAnimeList's form has one score dropdown and it is a
   // minimum, so an upper bound could only be applied after parsing the page. Dropping entries from
   // a 50-row page would leave `meta.pagination.count` short of the page size, which is what
@@ -169,12 +172,9 @@ export const UNSUPPORTED_PARAMS: Record<string, string> = {
   // project's source policy avoids.
   max_score:
     'Not supported: MyAnimeList\'s search form offers a single minimum-score dropdown, which is what "score" and "min_score" map to. An upper bound could only be applied after the fact, which would make this route\'s page size and "hasNextPage" wrong.',
-  // Jikan supports these against its own database. This API reads MyAnimeList's search page, and
-  // each of the three was measured against it rather than assumed.
-  producers:
-    'Not supported: MyAnimeList\'s search page has a producer field, but it no longer filters — searching "gundam" with and without it returns the same results. Producer catalogues live at /v1/producers/:id.',
-  genres_exclude:
-    "Not supported: MyAnimeList's exclude flag no longer inverts a genre filter — with it set, 16 of 18 results are the same entries the un-inverted filter returns. Excluding a genre reliably would mean filtering after the fetch, which would break the page size this route reports.",
+  // Both were refused everywhere until 2026-12-24, on probes that misread the page (docs/routes.md).
+  producers: 'Only the anime search takes it: /v1/anime.',
+  genres_exclude: 'Only the searches take it: /v1/anime and /v1/manga.',
   unapproved: 'Not supported: this API reads the public pages, which list approved entries only.',
   // These two used to say MAL does not separate preliminary or spoiler reviews. It does, with toggles
   // it filters on itself (see review-filter.ts); the review routes take both now.

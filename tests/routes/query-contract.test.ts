@@ -26,7 +26,7 @@ describe('query contract coverage', () => {
 
   // These messages exist to hand the caller a way forward, so a substitute that is itself refused
   // is worse than none: it costs a second request to arrive at the same 400. `sfw` shipped for
-  // weeks recommending `genres_exclude`, which has its own entry in this very table.
+  // weeks recommending `genres_exclude`, which had its own entry in this very table.
   it('never recommends a parameter that is itself refused', () => {
     const refused = new Set(Object.keys(UNSUPPORTED_PARAMS));
     const deadEnds = Object.entries(UNSUPPORTED_PARAMS).flatMap(([name, message]) =>
@@ -88,9 +88,19 @@ describe('query guard', () => {
   // The whole point of the split: someone porting from Jikan has to be able to tell a typo apart
   // from a feature this API deliberately does not have.
   it('tells an unsupported Jikan parameter apart from an unknown one, and explains why', async () => {
-    const { error } = await body(await call('/v1/anime?q=cowboy&sfw'));
+    const { error } = await body(await call('/v1/anime?q=cowboy&max_score=5'));
     expect(error?.code).toBe('UNSUPPORTED_PARAMETER');
-    expect(error?.message).toContain('"rating"');
+    expect(error?.message).toContain('"min_score"');
+  });
+
+  it('takes from a search what it refuses elsewhere, saying where it works', async () => {
+    for (const query of ['sfw', 'genres_exclude=12', 'producers=569', 'order_by=popularity'])
+      expect((await call(`/v1/anime?${query}`)).status, query).not.toBe(400);
+    for (const path of ['/v1/top/anime?sfw', '/v1/manga?q=a&producers=1', '/v1/seasons/now?genres_exclude=12']) {
+      const { error } = await body(await call(path));
+      expect(error?.code, path).toBe('UNSUPPORTED_PARAMETER');
+      expect(error?.message, path).toContain('/v1/anime');
+    }
   });
 
   it('refuses limit outside the user list routes, where it would slice a MAL page', async () => {
