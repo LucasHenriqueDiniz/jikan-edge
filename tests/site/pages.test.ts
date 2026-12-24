@@ -47,8 +47,8 @@ describe('the pages of the site', () => {
 
   it('name the donation page in one place, site/_redirects', () => {
     const files = [...pages, 'site.js', 'site.css', 'llms.txt'];
-    expect(files.filter((name) => /lucashdo\.com\/doar|ko-fi|buymeacoffee/i.test(read(name)))).toEqual([]);
-    expect(read('_redirects')).toMatch(/^\/support https:\/\/lucashdo\.com\/doar\/jikan 302$/m);
+    expect(files.filter((name) => /lucashdo\.com\/(?:doar|donate)|ko-fi|buymeacoffee/i.test(read(name)))).toEqual([]);
+    expect(read('_redirects')).toMatch(/^\/support https:\/\/lucashdo\.com\/donate\/jikan 302$/m);
   });
 
   it('load nothing from a font or script host', () => {
