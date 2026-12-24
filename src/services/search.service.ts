@@ -236,15 +236,16 @@ function parseTypes(type: 'anime' | 'manga', raw: string | undefined): string[] 
 }
 
 function parseMaxScore(filters: TitleSearchFilters): number | null {
-  if (!filters.maxScore) return null;
-  const max = Number(filters.maxScore);
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(filters.maxScore) || max < 1 || max > 10)
+  const raw = filters.maxScore?.trim();
+  if (!raw) return null;
+  const max = Number(raw);
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(raw) || max < 1 || max > 10)
     throw new ServiceError('INVALID_FILTER', 400, '"max_score" must be a number from 1 to 10, like 7 or 7.5.');
   if (max < Number(filters.score ?? filters.minScore ?? 0))
     throw new ServiceError('INVALID_FILTER', 400, '"max_score" is lower than the minimum score asked for.');
   // The list by descending score, the default order of `order_by=score`, starts at the other end, and
   // where it reaches the maximum is thousands of places down.
-  if (filters.orderBy?.toLowerCase() === 'score' && filters.sort?.toLowerCase() !== 'asc')
+  if (filters.orderBy?.toLowerCase() === 'score' && (filters.sort || 'desc').toLowerCase() === 'desc')
     throw new ServiceError(
       'INVALID_FILTER',
       400,

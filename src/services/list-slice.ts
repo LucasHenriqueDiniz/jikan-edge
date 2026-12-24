@@ -22,6 +22,10 @@ interface Selection<T> {
   maxPages?: number;
 }
 
+// Pages read at the same time when a filter needs many of them. One after another, the 15 pages of a ranking
+// took 15 s when none was cached and 2.7 s when all were (2026-12-24).
+const PAGES_AT_ONCE = 5;
+
 /**
  * Cuts the asked part out of MyAnimeList's own list, in its own order.
  *
@@ -29,7 +33,8 @@ interface Selection<T> {
  * window that starts in one page and ends in the next reads both. A filter MyAnimeList does not have
  * (`keep`) is applied to its pages from the first one on, so the entries stay in its order and every
  * position is the one it published. That costs a page for every 50 places read, so it stops at `maxPages`
- * and says so in `truncatedAt`.
+ * and says so in `truncatedAt`. After the first page it reads several at once: as many as the rows kept so far
+ * say are missing.
  *
  * Every page goes through `readPage` and its own cache entry, shared by all the windows over it. Without
  * `limit`, `keep` or `until` this reads the one page asked for, and answers what it says.
@@ -50,18 +55,29 @@ export async function readSlice<T>(
   const entries: T[] = [];
   let ended = false;
   let at = firstPage;
-  for (; ; at += 1) {
-    const part = await readPage(at);
-    parts.push(part);
-    const cut = until ? part.data.findIndex((entry) => !until(entry)) : -1;
-    const inside = cut === -1 ? part.data : part.data.slice(0, cut);
-    entries.push(...(keep ? inside.filter(keep) : inside));
-    ended = cut !== -1 || part.data.length < pageSize;
-    if (ended || outOfReach || at >= maxPages || skipped + entries.length >= end) break;
-  }
+  const done = () => ended || outOfReach || at > maxPages || skipped + entries.length >= end;
+  const pagesAhead = () => {
+    if (!keep || parts.length === 0) return 1;
+    const keptPerPage = entries.length / parts.length;
+    return Math.min(PAGES_AT_ONCE, maxPages - at + 1, Math.ceil((end - entries.length) / keptPerPage));
+  };
+  do {
+    const batch = await Promise.allSettled(Array.from({ length: pagesAhead() }, (_, index) => readPage(at + index)));
+    for (const result of batch) {
+      if (result.status === 'rejected') throw result.reason;
+      const part = result.value;
+      parts.push(part);
+      const cut = until ? part.data.findIndex((entry) => !until(entry)) : -1;
+      const inside = cut === -1 ? part.data : part.data.slice(0, cut);
+      entries.push(...(keep ? inside.filter(keep) : inside));
+      ended = cut !== -1 || part.data.length < pageSize;
+      at += 1;
+      if (done()) break;
+    }
+  } while (!done());
 
   const more = skipped + entries.length > end;
-  const truncated = !ended && !more && (outOfReach || at >= maxPages);
+  const truncated = !ended && !more && (outOfReach || at > maxPages);
   return {
     ...parts[0],
     data: entries.slice(start - skipped, end - skipped),

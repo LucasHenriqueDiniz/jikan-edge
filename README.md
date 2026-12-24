@@ -174,7 +174,7 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 
 MyAnimeList takes one type at a time and has no maximum score. For those this API reads its pages from the first one on, and keeps the entries that match. Nothing is reordered or renumbered, and each page is cached as usual.
 
-That stops after 750 places of a ranking and 250 of a search. When MyAnimeList's list goes on after that, `hasNextPage` is `false` and `meta.pagination.truncatedAt` says how many places were read. `max_score` with `order_by=score&sort=asc` has no such stop, because there the maximum is only where the list ends.
+That stops after 750 places of a ranking and 250 of a search. When MyAnimeList's list goes on after that, `hasNextPage` is `false` and `meta.pagination.truncatedAt` says how many places were read. `max_score` with `order_by=score&sort=asc` and at most one type has no such stop, because there the maximum is only where the list ends.
 
 `meta.fetchedAt` is the age of the oldest page behind the answer.
 

@@ -64,6 +64,13 @@ describe('the type of a ranking', () => {
     expect(read).toEqual(['catalog:top:anime:page:1:tv']);
   });
 
+  it('is still one when it is written twice', async () => {
+    const { read, service } = anime();
+
+    expect(ids(await service.topAnime({ page: 1, limit: 2 }, { type: 'tv,TV' }, 'r'))).toEqual([1000, 1001]);
+    expect(read).toEqual(['catalog:top:anime:page:1:tv']);
+  });
+
   it('with a filter is picked out of that tab, in its order', async () => {
     const { read, service } = anime();
 
@@ -92,7 +99,7 @@ describe('the type of a ranking', () => {
   });
 
   it.each(['music', 'tv_special', 'constructor', 'tv,', 'tv,bogus'])('refuses %j', async (type) => {
-    expect(() => anime().service.topAnime({ page: 1 }, { type }, 'r')).toThrow(
+    await expect(anime().service.topAnime({ page: 1 }, { type }, 'r')).rejects.toThrow(
       '"type" must be one or more of: tv, movie, ova, special, ona.',
     );
   });
@@ -145,9 +152,10 @@ describe('the filters the search page does not have', () => {
     await expect(search().service.anime(undefined, { page: 1 }, { type: 'tv,movie' }, 'r')).rejects.toMatchObject({
       code: 'INVALID_QUERY',
     });
-    await expect(search().service.anime(undefined, { page: 1 }, { type: 'tv,bogus' }, 'r')).rejects.toMatchObject({
-      code: 'INVALID_FILTER',
-    });
+    for (const type of ['tv,bogus', 'tv,,movie'])
+      await expect(search().service.anime(undefined, { page: 1 }, { type }, 'r')).rejects.toMatchObject({
+        code: 'INVALID_FILTER',
+      });
   });
 
   it('leaves out what scores more than the maximum, and what has no score', async () => {
@@ -177,7 +185,7 @@ describe('the filters the search page does not have', () => {
     expect(ids(await service.anime(undefined, { page: 6, limit: 25 }, filters, 'r'))).toEqual([
       126, 127, 128, 129, 130,
     ]);
-    expect(new Set(read)).toEqual(new Set(['catalog:search:anime::page:3:score=5&o=3&w=2']));
+    expect(read).toEqual(Array(2).fill('catalog:search:anime::page:3:score=5&o=3&w=2'));
   });
 
   it('stops at 250 places when nothing matches', async () => {
@@ -197,6 +205,7 @@ describe('the filters the search page does not have', () => {
   it.each([
     [{ maxScore: '7', orderBy: 'score' }, /needs "sort=asc"/],
     [{ maxScore: '7', orderBy: 'score', sort: 'desc' }, /needs "sort=asc"/],
+    [{ maxScore: '7', orderBy: 'score', sort: 'up' }, /"sort" must be/],
     [{ maxScore: '5', minScore: '6', orderBy: 'members' }, /lower than the minimum/],
     [{ maxScore: '0' }, /from 1 to 10/],
     [{ maxScore: '11' }, /from 1 to 10/],
