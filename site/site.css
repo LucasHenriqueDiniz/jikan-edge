@@ -120,6 +120,11 @@ code { font-family: var(--mono); font-size: .86em; background: var(--panel); bor
 .s-town { background: var(--town); -webkit-mask-image: url(/scene/town.svg); mask-image: url(/scene/town.svg); }
 .s-town-lit { background: var(--lit); opacity: var(--lit-on); -webkit-mask-image: url(/scene/town-lit.svg); mask-image: url(/scene/town-lit.svg); }
 
+/* Lit windows are a sheet of yellow behind a mask. Only as tall as the windows, or a contrast checker reads the
+   yellow as the background of the text above them. */
+.scene > .s-back-lit { top: auto; height: 184px; }
+.scene > .s-town-lit { top: auto; height: 96px; }
+
 /* ---------- header ---------- */
 .top { position: absolute; inset: 16px 0 auto; z-index: 10; }
 .sky { padding-top: 78px; }
@@ -368,7 +373,7 @@ button.t-item:hover img, button.t-item:hover .noimg { box-shadow: 0 0 0 4px #f2a
 .support { position: relative; overflow: hidden; isolation: isolate; border-radius: 44px; margin: 14px 14px 0; background: linear-gradient(#0d1430, #1c2a5c 70%, #2b3a72); }
 .support .wrap { display: grid; grid-template-columns: 250px minmax(0, 60ch); gap: 40px 64px; align-items: end; justify-content: center; padding-top: 64px; }
 .support .words { padding-bottom: 84px; } .support p { margin-top: 14px; font-size: 17px; color: #dbe0ee; } .support .btn { margin-top: 24px; } .support .fineprint { font-size: 15px; color: #c3cbe0; }
-.support .s-town { --town: #0a1026; z-index: -1; position: absolute; inset: 0; } .support .s-town-lit { z-index: -1; position: absolute; inset: 0; opacity: .8; }
+.support .s-town { --town: #0a1026; z-index: -1; position: absolute; inset: 0; } .support .s-town-lit { z-index: -1; position: absolute; inset: auto 0 0; height: 96px; opacity: .8; }
 .vend { width: 250px; height: auto; display: block; filter: drop-shadow(0 0 42px rgba(255, 220, 150, .35)); } .vend .can-out { transform: translateY(-34px); opacity: 0; } .words:has(.btn:hover, .btn:focus-visible) ~ .vend-box .can-out, .vend-box.drop .can-out { animation: can .7s cubic-bezier(.3, 1.4, .5, 1) forwards; }
 @keyframes can { 0% { transform: translateY(-34px); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 .vend-box { order: -1; }

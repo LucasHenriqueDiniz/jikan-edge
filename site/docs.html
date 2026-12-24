@@ -107,7 +107,7 @@
             <h3>Response envelope</h3>
             <p>Every success is wrapped in <code>data</code> + <code>meta</code>. Field names are <b>camelCase</b> —
             functional parity with Jikan, not schema-identical cloning.</p>
-<pre class="block">{
+<pre class="block" tabindex="0">{
   <span class="k">"data"</span>: { … },
   <span class="k">"meta"</span>: {
     <span class="k">"cached"</span>: <span class="n">true</span>,
@@ -121,7 +121,7 @@
             <h3>Errors</h3>
             <p>Errors return an <code>error</code> object with a stable machine-readable code and a request id
             you can quote when reporting issues.</p>
-<pre class="block">{
+<pre class="block" tabindex="0">{
   <span class="k">"error"</span>: {
     <span class="k">"code"</span>: <span class="s">"NOT_FOUND"</span>,
     <span class="k">"message"</span>: <span class="s">"Route not found."</span>,
@@ -182,7 +182,7 @@
           <li>
             <b>Get the code</b>
             <p>Node 22.13 or newer, pnpm, and a Cloudflare account you can deploy Workers from.</p>
-            <pre class="block">git clone https://github.com/LucasHenriqueDiniz/jikan-edge
+            <pre class="block" tabindex="0">git clone https://github.com/LucasHenriqueDiniz/jikan-edge
 cd jikan-edge
 pnpm install</pre>
           </li>
@@ -190,12 +190,12 @@ pnpm install</pre>
             <b>Create the database</b>
             <p>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
             Idempotent, so it reuses one you already made.</p>
-            <pre class="block">pnpm run setup</pre>
+            <pre class="block" tabindex="0">pnpm run setup</pre>
           </li>
           <li>
             <b>Deploy</b>
             <p>Publishing stays a separate, deliberate step; <code>setup</code> never does it for you.</p>
-            <pre class="block">npx wrangler deploy</pre>
+            <pre class="block" tabindex="0">npx wrangler deploy</pre>
           </li>
           <li>
             <b>Confirm it came up</b>
@@ -203,9 +203,9 @@ pnpm install</pre>
             <code>not_configured</code> or <code>unavailable</code>, so one call names which of the three is wrong
             instead of leaving you to interpret a 500.</p>
             <p class="lbl">Request</p>
-            <pre class="block">curl https://YOUR-WORKER.workers.dev/health</pre>
+            <pre class="block" tabindex="0">curl https://YOUR-WORKER.workers.dev/health</pre>
             <p class="lbl">What a healthy deploy returns</p>
-            <pre class="block">{
+            <pre class="block" tabindex="0">{
   <span class="k">"data"</span>: {
     <span class="k">"status"</span>: <span class="s">"ok"</span>,
     <span class="k">"service"</span>: <span class="s">"jikan-edge"</span>,
@@ -434,7 +434,7 @@ pnpm install</pre>
         <h2>Not served <small>investigated &amp; documented</small></h2>
         <p class="note">Every missing route was investigated against the real MyAnimeList pages — evidence lives in
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>.</p>
-        <div class="tbl">
+        <div class="tbl" tabindex="0" role="region" aria-label="Routes that are not served">
           <table>
             <thead><tr><th>Jikan route</th><th>Status</th><th>Why</th></tr></thead>
             <tbody>
