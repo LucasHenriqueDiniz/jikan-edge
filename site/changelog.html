@@ -93,7 +93,7 @@
   <div class="doc">
 <section class="entry">
 <h2 id="2026-12-24"><a href="#2026-12-24">2026-12-24</a></h2>
-<p>Published version: to be confirmed.</p>
+<p>Published versions: <code>749928f9</code> (everything under Fixed); to be confirmed (the new site).</p>
 <h3 class="group-label added">Added</h3>
 <ul>
 <li><strong>A page for the state of the service, and one with working examples.</strong> <a href="https://jikan.lucashdo.com/status"><code>/status</code></a> calls nine routes from your browser and says what answered, how fast and how old the data is; it also says what is stopped, and why. <a href="https://jikan.lucashdo.com/examples"><code>/examples</code></a> has five short pieces of code in JavaScript, Python and curl next to their live result.</li>
@@ -102,6 +102,17 @@
 <ul>
 <li><strong>A browser that opens an address that does not exist gets a page.</strong> It used to show the JSON error. Only a request that asks for <code>text/html</code> by name, outside <code>/v1</code>, <code>/v4</code> and <code>/health</code>, gets it: the status is still <code>404</code>, and every other client, curl and <code>fetch</code> included, still gets the same JSON. <em>Before:</em> <code>GET /nope</code> in a browser → <code>{&quot;error&quot;:{&quot;code&quot;:&quot;NOT_FOUND&quot;,…}}</code>. <em>After:</em> a page that links to the home page and the docs.</li>
 <li><strong>The site was redrawn, and its fonts are its own.</strong> No page loads anything from Google Fonts any more. Every address, every section link and every API response is the same.</li>
+</ul>
+<h3 class="group-label fixed">Fixed</h3>
+<p>Found by comparing the 80 routes that read a MyAnimeList page with the page itself.</p>
+<ul>
+<li><strong>A manga's <code>background</code> has its text.</strong> It was <code>null</code> for every manga in <code>/v1/manga/{id}</code> and <code>/full</code>: MyAnimeList writes that heading differently on manga and anime pages. <em>Before:</em> <code>GET /v1/manga/2</code> → <code>&quot;background&quot;: null</code>. <em>After:</em> <code>&quot;Berserk won the Excellence Award at the sixth Tezuka Osamu Cultural Prize in 2002. …&quot;</code>.</li>
+<li><strong>A character's <code>about</code> no longer ends in <code>&lt;div</code>.</strong> It did in <code>/v1/characters/{id}</code> and <code>/full</code> for every character whose page has another section after the biography, which is nearly all of them.</li>
+<li><strong>Ranking titles are plain text.</strong> In <code>/v1/top/anime</code> and <code>/v1/top/manga</code>, a title with an apostrophe or an ampersand kept MyAnimeList's HTML entity. <em>Before:</em> <code>&quot;Gintama&amp;#039;&quot;</code>. <em>After:</em> <code>&quot;Gintama'&quot;</code>.</li>
+<li><strong>A recommendation made by two people counts two votes.</strong> <code>/v1/anime/{id}/recommendations</code> and <code>/v1/manga/{id}/recommendations</code> answered <code>votes: 1</code> for it. Three or more were right.</li>
+<li><strong>Theme songs written as plain text are listed.</strong> <code>/v1/anime/{id}/themes</code> and <code>/full</code> skipped them. <em>Before:</em> <code>GET /v1/anime/52991/themes</code> → one ending. <em>After:</em> two, with &quot;bliss&quot; by milet.</li>
+<li><strong>Links are decoded.</strong> An address with an apostrophe or an ampersand, in the external links of an anime, a manga or a producer and in a person's <code>website</code>, came with the HTML entity in it, and did not open.</li>
+<li><strong><code>/v1/random/users</code> answers again.</strong> It drew any user ever saved, and nearly all of them have no copy left to serve since MyAnimeList blocked profile pages, so it answered <code>502</code> almost every time. It now draws only among the profiles that can be served.</li>
 </ul>
 </section>
 

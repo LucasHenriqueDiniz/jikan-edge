@@ -5,6 +5,17 @@ import { parseProducerFull } from '../../src/parsers/producer-full.parser';
 const html = readFileSync('tests/fixtures/producers/full-valid.html', 'utf8');
 
 describe('producer full parser', () => {
+  it('decodes the address of a link', () => {
+    const page = html.replace(
+      'https://www.facebook.com/studiopierrot',
+      'https://www.facebook.com/page?id=1&amp;ref=ts',
+    );
+    expect(parseProducerFull(page, 1).external).toContainEqual({
+      name: 'Facebook',
+      url: 'https://www.facebook.com/page?id=1&ref=ts',
+    });
+  });
+
   it('extracts about text and external links alongside base detail fields', () => {
     const full = parseProducerFull(html, 1, '2026-07-26T00:00:00.000Z');
     expect(full.malId).toBe(1);

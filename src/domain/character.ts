@@ -14,4 +14,5 @@ export interface CharacterDetail {
 
 // v3: `nameKanji`, `favorites` and `about` were null on every character page longer than the 60 KB
 // window the parser read (5 of 6 measured on 2026-10-11), and `nicknames` moved out of `name`.
-export const CHARACTER_PARSER_VERSION = 'character-html-v3';
+// v4: every `about` followed by another section ended in a stray `<div`.
+export const CHARACTER_PARSER_VERSION = 'character-html-v4';

@@ -3,6 +3,7 @@ import type { PersonDetail } from '../domain/person';
 import {
   canonicalUrl,
   capture,
+  decodeHtml,
   imageSetSchema,
   imageVariants,
   isoDate,
@@ -41,7 +42,7 @@ function tightLabelValue(html: string, label: string): string | null {
 function extractWebsite(html: string): string | null {
   const block = html.match(/Website:<\/span>([\s\S]*?)(?:<div|<\/div>)/i)?.[1];
   const href = block?.match(/<a href="([^"]+)"/i)?.[1];
-  return href && href !== 'http://' && href !== 'https://' ? href : null;
+  return href && href !== 'http://' && href !== 'https://' ? decodeHtml(href) : null;
 }
 
 export function parsePersonDetail(html: string, malId: number, fetchedAt = new Date().toISOString()): PersonDetail {

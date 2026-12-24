@@ -49,10 +49,12 @@ export interface MangaListEntry {
 }
 
 // v3: relations read the `entries-table` as well as the tiles (Berserk lost its Spin-Off and Other).
-export const MANGA_PARSER_VERSION = 'manga-html-v3';
+// v4: `background` was null for every manga.
+export const MANGA_PARSER_VERSION = 'manga-html-v4';
 
 // Same reasoning as TOP_ANIME_PARSER_VERSION: the top list is a different shape from the detail,
 // and sharing one version coupled their invalidation for no reason.
 //
 // v2: `type` was cut to its first word ("Light Novel" came out as "Light").
-export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v2';
+// v3: titles still held HTML entities ("Omniscient Reader&#039;s Viewpoint").
+export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v3';
