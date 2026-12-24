@@ -209,7 +209,7 @@ second group, on any route: `limit` (outside the user lists), `sfw`, `max_score`
 | --- | --- | --- |
 | `400` | `UNKNOWN_PARAMETER`, `UNSUPPORTED_PARAMETER`, `INVALID_PAGE`, `INVALID_LIMIT`, `INVALID_QUERY`, `INVALID_FILTER`, `INVALID_ANIME_ID` / `INVALID_MANGA_ID` / `INVALID_CHARACTER_ID` / `INVALID_PERSON_ID` / `INVALID_PRODUCER_ID` / `INVALID_CLUB_ID` / `INVALID_USERNAME`, `INVALID_EPISODE`, `INVALID_SEASON`, `INVALID_SEASON_YEAR` | The request is malformed. Nothing was fetched |
 | `403` | `PRIVATE_PROFILE`, `PRIVATE_CLUB` | The MyAnimeList profile or list, or the club, is not public |
-| `404` | `NOT_FOUND`, `NO_LOCAL_ENTRIES` | No such entry upstream; or `/v1/random/*` with an empty local catalog |
+| `404` | `NOT_FOUND`, `NO_LOCAL_ENTRIES` | No such entry on MyAnimeList, or it was removed or merged into another (remembered for an hour, except for users); or `/v1/random/*` with an empty local catalog |
 | `429` | `RATE_LIMITED`, `UPSTREAM_RATE_LIMITED` | You hit this API's limiter; or MyAnimeList rate-limited the Worker |
 | `500` | `INTERNAL_ERROR` | A bug. The `requestId` is in the logs |
 | `501` | `LIST_TOO_LARGE` | A user list exceeds the 6,000 entries one refresh reads. Refused rather than truncated silently |

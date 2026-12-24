@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CacheEntry } from '../../src/ports/driven/catalog-store.port';
 import {
   CHALLENGED,
   profileBlocked,
   isOversizeRow,
+  missingError,
   ServiceError,
   sourceError,
   withCache,
@@ -641,7 +642,7 @@ describe('withCache when the request it waits for ends without writing anything'
 });
 
 describe('withCache when several requests wait for the same refresh', () => {
-  const notFound = new ServiceError('NOT_FOUND', 404, 'Unable to refresh this resource.');
+  const timedOut = new ServiceError('UPSTREAM_TIMEOUT', 504, 'Unable to refresh this resource.');
 
   /** Requests sent together over one store with one lease, each fetch taking 1.1 s of a fake clock. */
   async function sendTogether(requests: number, fetch: (attempt: number) => string) {
@@ -695,10 +696,10 @@ describe('withCache when several requests wait for the same refresh', () => {
 
   it('lets them refresh one at a time while every fetch fails, and leaves the lease free', async () => {
     const { answers, fetches, mostRunning, holder } = await sendTogether(3, () => {
-      throw notFound;
+      throw timedOut;
     });
 
-    expect(answers).toEqual(Array(3).fill({ status: 'rejected', reason: notFound }));
+    expect(answers).toEqual(Array(3).fill({ status: 'rejected', reason: timedOut }));
     expect(fetches).toBe(3);
     expect(mostRunning).toBe(1);
     expect(holder).toBeNull();
@@ -706,16 +707,152 @@ describe('withCache when several requests wait for the same refresh', () => {
 
   it('answers the rest with what the first successful retry wrote', async () => {
     const { answers, fetches } = await sendTogether(3, (attempt) => {
-      if (attempt === 1) throw notFound;
+      if (attempt === 1) throw timedOut;
       return 'fetched by the second';
     });
 
     expect(answers).toMatchObject([
-      { status: 'rejected', reason: notFound },
+      { status: 'rejected', reason: timedOut },
       { status: 'fulfilled', value: { data: 'fetched by the second', cached: false } },
       { status: 'fulfilled', value: { data: 'fetched by the second', cached: true } },
     ]);
     expect(fetches).toBe(2);
+  });
+
+  it('answers the rest with the 404 the first one got, without asking MyAnimeList again', async () => {
+    const { answers, fetches, holder } = await sendTogether(3, () => {
+      throw missingError();
+    });
+
+    expect(answers).toEqual(Array(3).fill({ status: 'rejected', reason: missingError() }));
+    expect(fetches).toBe(1);
+    expect(holder).toBeNull();
+  });
+});
+
+// Ids MyAnimeList deleted or merged were asked for tens of thousands of times a week, each one a
+// MyAnimeList request and two lease writes to learn the same 404.
+describe('withCache and a page MyAnimeList does not have', () => {
+  const NOW = Date.parse('2026-12-24T12:00:00.000Z');
+  const KEY = 'catalog:anime:48374:full';
+  const missing = async () => {
+    throw missingError();
+  };
+  const known = (expiresAt: string, parserVersion = 'v3'): CacheEntry => ({
+    resourceKey: KEY,
+    fetchedAt: '2026-12-24T11:30:00.000Z',
+    expiresAt,
+    sourceStatus: 'not_found',
+    parserVersion,
+  });
+  const IN_HALF_AN_HOUR = '2026-12-24T12:30:00.000Z';
+  const HALF_AN_HOUR_AGO = '2026-12-24T11:30:00.000Z';
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('writes the 404 down for an hour, before letting the lease go', async () => {
+    const dependencies = deps(null);
+
+    await expect(withCache(dependencies, KEY, 21_600, 'v3', async () => null, missing, 'req')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      status: 404,
+    });
+
+    expect(dependencies.put.mock.calls).toEqual([
+      [
+        {
+          resourceKey: KEY,
+          fetchedAt: '2026-12-24T12:00:00.000Z',
+          expiresAt: '2026-12-24T13:00:00.000Z',
+          sourceStatus: 'not_found',
+          parserVersion: 'v3',
+        },
+      ],
+    ]);
+    expect(dependencies.put.mock.invocationCallOrder[0]).toBeLessThan(dependencies.release.mock.invocationCallOrder[0]);
+  });
+
+  it('answers the next request from it, without a lease or a fetch', async () => {
+    const dependencies = deps(known(IN_HALF_AN_HOUR));
+    const refresh = vi.fn(async () => 'new');
+
+    await expect(withCache(dependencies, KEY, 21_600, 'v3', async () => null, refresh, 'req')).rejects.toEqual(
+      missingError(),
+    );
+
+    expect(refresh).not.toHaveBeenCalled();
+    expect(dependencies.acquire).not.toHaveBeenCalled();
+    expect(dependencies.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the hour is over', known(HALF_AN_HOUR_AGO)],
+    ['the parser changed', known(IN_HALF_AN_HOUR, 'v2')],
+  ])('asks MyAnimeList again once %s', async (_reason, row) => {
+    const refresh = vi.fn(async () => 'new');
+
+    const result = await withCache(deps(row), KEY, 21_600, 'v3', async () => null, refresh, 'req');
+
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ data: 'new', cached: false, stale: false });
+  });
+
+  // The retention cron deletes the cache entry of a title and keeps its detail row, which the random
+  // routes draw from. That row was not served after its entry was gone, and a 404 must not bring it back.
+  it.each([
+    ['fresh', known(IN_HALF_AN_HOUR), 0],
+    ['expired', known(HALF_AN_HOUR_AGO), 1],
+  ])('does not serve a leftover copy as if a %s 404 were its bookkeeping', async (_state, row, fetches) => {
+    const refresh = vi.fn(missing);
+    const waitUntil = background();
+
+    await expect(
+      withCache({ ...deps(row), waitUntil }, KEY, 21_600, 'v3', async () => 'leftover', refresh, 'req'),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    expect(refresh).toHaveBeenCalledTimes(fetches);
+  });
+
+  it('keeps serving a stored copy, whose bookkeeping it leaves alone', async () => {
+    const dependencies = deps({ ...entry('v3', '2026-12-01T00:00:00.000Z'), resourceKey: KEY });
+
+    const result = await withCache(dependencies, KEY, 21_600, 'v3', async () => 'stored', missing, 'req');
+
+    expect(result).toMatchObject({ data: 'stored', stale: true, refreshFailed: true });
+    expect(dependencies.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a user', 'user:nobody:profile', missingError()],
+    ['an outage', KEY, new ServiceError('UPSTREAM_TIMEOUT', 504, 'Unable to refresh this resource.')],
+    ['a private club', KEY, new ServiceError('PRIVATE_CLUB', 403, 'This club restricts public access.')],
+  ])('does not write down %s', async (_case, key, error) => {
+    const dependencies = deps(null);
+    const refresh = async () => {
+      throw error;
+    };
+
+    await expect(withCache(dependencies, key, 21_600, 'v3', async () => null, refresh, 'req')).rejects.toBe(error);
+
+    expect(dependencies.put).not.toHaveBeenCalled();
+  });
+
+  it('answers the 404 when writing it down fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dependencies = deps(null);
+    dependencies.put.mockRejectedValueOnce(new Error('D1 blip'));
+
+    await expect(withCache(dependencies, KEY, 21_600, 'v3', async () => null, missing, 'req')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+
+    expect(dependencies.release).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });
 
@@ -756,6 +893,12 @@ describe('sourceError', () => {
       message: CHALLENGED,
       sourceBlocked: false,
     });
+  });
+
+  it('says a 404 is MyAnimeList answering, not a failed refresh', () => {
+    const error = sourceError({ kind: 'not_found', metadata: { ...metadata, status: 404 } });
+
+    expect(error).toMatchObject({ code: 'NOT_FOUND', status: 404, message: expect.stringContaining('does not exist') });
   });
 
   it('keeps the generic message for any other suspicious page', () => {

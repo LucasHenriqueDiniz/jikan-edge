@@ -9,7 +9,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 ## 2026-12-24
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
-(`rank` and dates on the rankings); `1e1a9405` (the producer search).
+(`rank` and dates on the rankings); `1e1a9405` (the producer search); to be confirmed (the remembered
+`404`).
 
 ### Added
 
@@ -32,6 +33,13 @@ Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new sit
   status is still `404`, and every other client, curl and `fetch` included, still gets the same JSON.
   *Before:* `GET /nope` in a browser → `{"error":{"code":"NOT_FOUND",…}}`. *After:* a page that links to
   the home page and the docs.
+- **A `404` from MyAnimeList is remembered for an hour.** Every request for an id that does not exist there
+  used to ask MyAnimeList again, 0.7 to 2 seconds each. Now the first one does, and the next hour answers
+  from the database. A title approved, or an episode listed, less than an hour after somebody asked for it
+  shows up when that hour ends. Users are not included. The message also says whose answer it is.
+  *Before:* `GET /v1/anime/48374/full` → `404`, `"Unable to refresh this resource."`. *After:* `404`,
+  `"MyAnimeList answers 404 for this resource: it does not exist there, or it was removed or merged into
+  another entry."`
 - **The site was redrawn, and its fonts are its own.** No page loads anything from Google Fonts any
   more. Every address, every section link and every API response is the same.
 
