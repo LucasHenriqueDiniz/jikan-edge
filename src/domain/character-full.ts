@@ -8,5 +8,5 @@ export interface CharacterFull extends CharacterDetail {
   voices: VoiceActor[];
 }
 
-// v3: carries the character-html-v3 detail fields (see CHARACTER_PARSER_VERSION).
-export const CHARACTER_FULL_PARSER_VERSION = 'character-full-html-v3';
+// v4: carries the character-html-v4 detail fields (see CHARACTER_PARSER_VERSION).
+export const CHARACTER_FULL_PARSER_VERSION = 'character-full-html-v4';

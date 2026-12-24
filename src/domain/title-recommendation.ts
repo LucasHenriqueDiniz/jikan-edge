@@ -5,4 +5,5 @@ export interface TitleRecommendation {
   votes: number;
 }
 
-export const TITLE_RECOMMENDATIONS_PARSER_VERSION = 'title-recommendations-html-v2';
+// v3: two recommendations were counted as one.
+export const TITLE_RECOMMENDATIONS_PARSER_VERSION = 'title-recommendations-html-v3';

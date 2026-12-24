@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  backgroundSection,
   anchorTexts,
   capture,
   COMPANY_LOGO_IMAGE,
@@ -345,5 +347,21 @@ describe('externalUrl', () => {
       const url = externalUrl(href);
       if (url !== null) expect(z.string().url().safeParse(url).success, href).toBe(true);
     }
+  });
+});
+
+// Berserk's page from its Background to the next section, fetched on 2026-12-24. The heading has no id
+// and holds the "Edit" link, unlike an anime's, so `background` was null for every manga.
+describe('backgroundSection on a manga page', () => {
+  const berserk = readFileSync('tests/fixtures/manga/background-berserk-real.html', 'utf8');
+
+  it('reads the text between its heading and the next section', () => {
+    const background = backgroundSection(`<span itemprop="description">Guts.</span>${berserk}`);
+    expect(background).toMatch(/^Berserk won the Excellence Award at the sixth Tezuka Osamu Cultural Prize in 2002\./);
+    expect(background).toMatch(/Kouji Mori's supervision\.$/);
+  });
+
+  it('is null when the page has no such heading', () => {
+    expect(backgroundSection(berserk.replace('Background</h2>', 'Something else</h2>'))).toBeNull();
   });
 });

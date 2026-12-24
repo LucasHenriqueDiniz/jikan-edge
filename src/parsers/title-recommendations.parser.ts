@@ -12,14 +12,15 @@ export const entrySchema = z.object({
 // Unlike the global "recent recommendations" feed (recommendations.parser.ts), the per-title
 // page fixes one side of the pair to the title itself, so each card only shows the OTHER
 // (recommended) work. "Read recommendations by N more users" only appears when more than one
-// user recommended the same pairing — its absence means exactly 1 vote, not 0.
+// user recommended the same pairing — its absence means exactly 1 vote, not 0. With two in all, MAL
+// writes "1 more user".
 function parseCard(chunk: string): TitleRecommendation | null {
   const idMatch = chunk.match(/^(\d+)\//);
   if (!idMatch) return null;
   const malId = Number(idMatch[1]);
   const title = decodeHtml(chunk.match(/<strong>([^<]+)<\/strong>/i)?.[1] ?? '');
   const imageUrl = imageFrom(chunk);
-  const moreVotes = chunk.match(/Read recommendations by <strong>(\d+)<\/strong> more users/i)?.[1];
+  const moreVotes = chunk.match(/Read recommendations by <strong>(\d+)<\/strong> more users?\b/i)?.[1];
   const votes = moreVotes ? Number(moreVotes) + 1 : 1;
   const parsed = entrySchema.safeParse({ malId, title, imageUrl, votes });
   return parsed.success ? parsed.data : null;

@@ -328,7 +328,7 @@ Fields the classic layout never carried now come populated when the source is th
 
 **Random picks without a table scan (2026-11-18).** The pick was `SELECT payload_json, fetched_at FROM <table> ORDER BY RANDOM() LIMIT 1`, and SQLite reads every row — payload included — to sort them by a random key. From 2026-11-11 to 17 only the anime pick ran on production: 71 calls, 4,178,452 rows read (58,851 per call), 20% of every row D1 read that week, at p50 72 ms and p99 1.09 s of SQL. D1 runs one query at a time, so each call held the database for everyone else. `RandomRepository.sample` now reads by key, one statement per round:
 
-1. `max(key)` in a CTE — an index search (`mal_id` is the rowid alias; `users`, keyed by text, uses its implicit `rowid`).
+1. `max(key)` in a CTE — an index search (`mal_id` is the rowid alias; `users`, keyed by text, used its implicit `rowid` until 2026-12-24).
 2. 32 random keys in `[1, max]`, drawn by a recursive CTE with SQLite's `random()` (sign bit masked, so the modulo stays uniform), and the table LEFT JOINed on them — every probe a rowid lookup. A table no larger than 32 keys is probed whole. The LEFT JOIN always yields a row, so one answer tells an empty table (`top` null) from a round that found nothing (`hit` null).
 3. One of the rows found, picked uniformly in the Worker. Every stored key is equally likely to be probed and then chosen, so the pick stays uniform over what is stored.
 4. Three rounds that find nothing → the random sort **over the key alone**, then the row by that key. Only a table that is mostly gaps gets there (96 probes all miss one time in twenty at 3% density, one in a million at 13%), and such a table is small.
@@ -339,7 +339,7 @@ Fields the classic layout never carried now come populated when the source is th
 | rows read per pick, production D1 | 58,851 (anime, 7-day mean) | 164 in each of 15 rounds by hand, all five tables — D1 counts the CTE's rows and two per key looked up |
 | SQL time per pick, production D1 | p50 72 ms, p99 1.09 s (7 days) | 3.5–20.2 ms |
 | keys found per round of 32 | — | anime 15–20, manga 9–13, characters 14–21, people 12–14, users 32 |
-| `users` rowids stored | — | 200 of 200 probed (max rowid 4,722): a refresh is an upsert, and nothing deletes a user |
+| `users` rowids stored | — | 200 of 200 probed (max rowid 4,722): a refresh is an upsert, and nothing deletes a user. Since 2026-12-24 the users draw no longer uses rowids: it picks among the profile entries of `cache_entries` |
 
 Through the app on the preview D1 (`wrangler dev --remote`, 20 calls per route): anime 20×`200` with 17 distinct ids out of the 61 stored (a uniform draw expects 17.1); manga 20×`200` over its 2 rows; users 20×`200` over its 2 profiles; characters and people 20×`404 NO_LOCAL_ENTRIES` — both tables are empty there.
 
@@ -671,6 +671,22 @@ Until this date `/v1/anime/:id/videos/episodes`, `/v1/anime|manga/:id/news`, `/v
 **Cache.** The keys carry `:page:N` on every page, and the stored value is `{ items, hasNextPage }`. The old keys (`…:news`, `…:userupdates`, `catalog:watch:promos:recent`) are no longer read, and the retention cron deletes them. `/v1/anime/:id/videos` is unchanged and keeps its own key, so MAL's first video page is fetched once for each of the two routes.
 
 **`/v1/users/:username/friends` still stops at the first page**, 100 friends, and refuses `page` with that reason. MAL has more under `?p=`, but the page has been behind its challenge since 2026-12-07, so what it does past the first page could not be measured. `/v1/people/:id/news`, `/v1/watch/episodes` and the two `popular` lists also return one page.
+
+## Every route compared with its page (2026-12-24)
+
+One real request to each of the 97 routes, and the MyAnimeList page behind each of the 80 that read one, fetched from a home connection one every nine seconds with this API's user agent. Every field of the detail routes was compared; on the lists, the count, the order and six rows. The nine profile routes were asked to the API only: their pages are the blocked ones, and nothing was sent to them.
+
+| Field | What was wrong | Why |
+| --- | --- | --- |
+| `background` on manga | `null` for every manga | An anime writes `<h2 id="background">`. A manga writes `<h2 style="…"><div class="floatRightHeader">…Edit…</div>Background</h2>`, with no id. A title without a Background has no heading on either. |
+| `about` on characters | ended in `\n\n<div` | The block was cut at `class="normal_header"`, which is inside the next section's tag. The real fixture had been cut at the same place, so the test could not see it. |
+| `title` on `top/anime` and `top/manga` | `Gintama&#039;` | Read from the cover's `alt`, which MAL escapes twice. The heading's link is escaped once. |
+| `votes` on a title's recommendations | `1` when two people recommended it | The page says "1 more user", singular; the pattern asked for "users". |
+| `themes`, `themeSongs` | a song was missing | A third shape of the row, plain text with no span: `S1: "bliss" by milet (eps Special Broadcast: 1-4)`. |
+| External links, `website` | `…/The_World&#039;s_Finest…`, a dead link | Only `&amp;` was decoded, or nothing. |
+| `random/users` | `502` on nearly every call | See "Random picks" above: it drew from `users` (4,794 rows), of which 21 still had the cache entry the profile flow falls back on. |
+
+Two more were left as issues, because they change what a field holds: #70 (the producer directory page links 931 of the 2,861 producers) and #71 (`startDate` and rank on the rankings).
 
 ## Health and configuration errors
 

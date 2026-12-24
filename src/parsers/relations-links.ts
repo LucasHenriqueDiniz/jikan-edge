@@ -54,7 +54,7 @@ export function extractExternalLinks(html: string): ExternalLink[] {
   for (const match of html.matchAll(
     /<a href="([^"]+)" target="_blank" class="link ga-click" data-ga-click-type="external-links-[^"]*"[^>]*>(?:<i[^>]*>\s*<\/i>|<img[^>]*>)<div class="caption">([^<]+)<\/div><\/a>/gi,
   )) {
-    const url = externalUrl(match[1].replace(/&amp;/g, '&'));
+    const url = externalUrl(decodeHtml(match[1]));
     if (url === null || seen.has(url)) continue;
     seen.add(url);
     links.push({ name: decodeHtml(match[2]), url });

@@ -34,3 +34,13 @@ describe('a type with two words', () => {
     expect(parseTopManga(withoutCount)[0]).toMatchObject({ malId: 23751, type: 'Light Novel', volumes: null });
   });
 });
+
+// The row of 143441 in `topmanga.php`, fetched on 2026-12-24. The cover's `alt` is escaped twice
+// (`Reader&amp;#039;s`), the heading once.
+describe('a title with an apostrophe', () => {
+  const row = readFileSync('tests/fixtures/manga/top-manga-entity-title-real.html', 'utf8');
+
+  it('comes out as text, without HTML entities', () => {
+    expect(parseTopManga(row)).toMatchObject([{ malId: 143441, title: "Omniscient Reader's Viewpoint" }]);
+  });
+});

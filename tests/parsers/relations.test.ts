@@ -94,6 +94,14 @@ describe('external links', () => {
     expect(extractExternalLinks(html)).toEqual([]);
   });
 
+  // The Wikipedia link of 56732, answered by the API with the entity in it on 2026-12-24: a dead link.
+  it('decodes an apostrophe in the address (56732)', () => {
+    const html = officialSite('https://en.wikipedia.org/wiki/The_World&#039;s_Finest_Assassin#Anime');
+    expect(extractExternalLinks(html)).toEqual([
+      { name: 'Official Site', url: "https://en.wikipedia.org/wiki/The_World's_Finest_Assassin#Anime" },
+    ]);
+  });
+
   it('completes a bare host (38778)', () => {
     expect(extractExternalLinks(officialSite('aochan-anime.com'))).toEqual([
       { name: 'Official Site', url: 'https://aochan-anime.com' },

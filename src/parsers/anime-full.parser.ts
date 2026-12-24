@@ -11,6 +11,15 @@ const themeSongSchema = z.object({
 });
 export const themeSongsSchema = z.object({ openings: z.array(themeSongSchema), endings: z.array(themeSongSchema) });
 
+// A third shape, plain text with no span at all: `S1: "bliss" by milet (eps Special Broadcast: 1-4)`,
+// the second ending of Frieren (2026-12-24).
+const PLAIN_SONG = /^(?:[^\s"]+:\s*)?"(.+)"(?:\s+by\s+(.+?))?(?:\s+\((eps?\b[^)]*)\))?$/i;
+
+function plainSong(row: string): ThemeSong | null {
+  const match = decodeHtml(row.split(/<input|<\/td>/i)[0]).match(PLAIN_SONG);
+  return match ? { title: match[1], artist: match[2] ?? null, episodes: match[3] ?? null } : null;
+}
+
 function extractSongs(block: string): ThemeSong[] {
   const songs: ThemeSong[] = [];
   for (const row of block.split('<td width="84%">').slice(1)) {
@@ -22,7 +31,11 @@ function extractSongs(block: string): ThemeSong[] {
     const rawTitle =
       row.match(/class="theme-song-title">([^<]+)<\/span>/i)?.[1] ??
       row.match(/class="theme-song-index">[^<]*<\/span>&nbsp;("[^"]+")/i)?.[1];
-    if (!rawTitle) continue;
+    if (!rawTitle) {
+      const plain = plainSong(row);
+      if (plain) songs.push(plain);
+      continue;
+    }
     const title = decodeHtml(rawTitle.replace(/^"+|"+$/g, ''));
     if (!title) continue;
     const artist = decodeHtml(row.match(/class="theme-song-artist">\s*by\s*([^<]+)<\/span>/i)?.[1] ?? '') || null;

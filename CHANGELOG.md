@@ -6,6 +6,34 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-24
+
+Published version: to be confirmed.
+
+### Fixed
+
+Found by comparing the 80 routes that read a MyAnimeList page with the page itself.
+
+- **A manga's `background` has its text.** It was `null` for every manga in `/v1/manga/{id}` and
+  `/full`: MyAnimeList writes that heading differently on manga and anime pages.
+  *Before:* `GET /v1/manga/2` → `"background": null`. *After:* `"Berserk won the Excellence Award at the
+  sixth Tezuka Osamu Cultural Prize in 2002. …"`.
+- **A character's `about` no longer ends in `<div`.** It did in `/v1/characters/{id}` and `/full` for
+  every character whose page has another section after the biography, which is nearly all of them.
+- **Ranking titles are plain text.** In `/v1/top/anime` and `/v1/top/manga`, a title with an apostrophe
+  or an ampersand kept MyAnimeList's HTML entity.
+  *Before:* `"Gintama&#039;"`. *After:* `"Gintama'"`.
+- **A recommendation made by two people counts two votes.** `/v1/anime/{id}/recommendations` and
+  `/v1/manga/{id}/recommendations` answered `votes: 1` for it. Three or more were right.
+- **Theme songs written as plain text are listed.** `/v1/anime/{id}/themes` and `/full` skipped them.
+  *Before:* `GET /v1/anime/52991/themes` → one ending. *After:* two, with "bliss" by milet.
+- **Links are decoded.** An address with an apostrophe or an ampersand, in the external links of an
+  anime, a manga or a producer and in a person's `website`, came with the HTML entity in it, and did
+  not open.
+- **`/v1/random/users` answers again.** It drew any user ever saved, and nearly all of them have no copy
+  left to serve since MyAnimeList blocked profile pages, so it answered `502` almost every time. It now
+  draws only among the profiles that can be served.
+
 ## 2026-12-22
 
 Published versions: `090b4f98` (a season not opened yet); `15f77518` (the IPv6 rate limit);

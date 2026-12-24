@@ -11,4 +11,5 @@ export interface AnimeFull extends AnimeDetail {
 // stale, incomplete themeSongs indefinitely.
 //
 // v4: carries the anime-html-v3 detail fields (relations from the table, the anchored synopsis).
-export const ANIME_FULL_PARSER_VERSION = 'anime-full-html-v4';
+// v5: theme songs written as plain text were dropped.
+export const ANIME_FULL_PARSER_VERSION = 'anime-full-html-v5';
