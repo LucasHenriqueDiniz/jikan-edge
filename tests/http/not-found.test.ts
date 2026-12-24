@@ -80,6 +80,15 @@ describe('the not-found page of the site', () => {
     expect(((await response.json()) as ErrorBody).error.message).toBe('Route not found.');
   });
 
+  it.each([
+    ['fail', async () => Promise.reject(new Error('assets are down'))],
+    ['have no such page', async () => new Response('missing', { status: 404 })],
+  ])('falls back to JSON when the assets %s', async (_, fetch) => {
+    const response = await app.request('http://localhost/nope', browser, { ASSETS: { fetch } });
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toContain('application/json');
+  });
+
   it('falls back to JSON where there are no assets', async () => {
     const response = await app.request('http://localhost/nope', browser);
     expect(response.headers.get('content-type')).toContain('application/json');

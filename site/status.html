@@ -158,7 +158,7 @@ async function check() {
     await wait(120);
   }
   const total = items.length;
-  $('#verdict h2').textContent = bad === total ? 'The API is not answering you' : bad ? bad + (bad === 1 ? ' line has' : ' lines have') + ' a problem right now' : 'Running, except user profiles';
+  $('#verdict h2').textContent = bad === total ? 'The API is not answering you' : skipped === total ? 'Not checked: too many requests from your connection' : bad ? bad + (bad === 1 ? ' line has' : ' lines have') + ' a problem right now' : 'Running, except user profiles';
   $('#verdict p').textContent = (total - bad - skipped) + ' of ' + total + ' answered' + (old ? ', ' + old + ' with an old copy' : '') + '. Checked at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', from your browser.';
   setTimeout(() => { again.disabled = false; }, 10000);
 }

@@ -50,9 +50,10 @@
     document.dispatchEvent(new Event('jk:call'));
     return fetch(BASE + path, options).then(function (response) {
       var ms = Math.round(performance.now() - started);
-      return response.json().then(function (body) {
+      // An error page from the network in front of the API is not JSON. It is still an answer, with its status.
+      return response.json().catch(function (error) { if (error && error.name === 'AbortError') throw error; return null; }).then(function (body) {
         return {
-          path: path, status: response.status, ok: response.ok, ms: ms, body: body,
+          path: path, status: response.status, ok: response.ok && body !== null, ms: ms, body: body,
           cache: response.headers.get('X-Cache-Status') || 'unknown',
           blocked: response.headers.get('X-Stale-Reason') === 'source-blocked',
           version: response.headers.get('X-Worker-Version'),
@@ -66,10 +67,10 @@
     });
   }
 
-  /** Where an answer came from: a sentence, and which way the train went. */
   /** How quick an answer was, from 1 (instant) to 0 (seconds). Steep where most answers fall, flat at both ends. */
   function pace(ms) { return 1 / (1 + Math.pow(ms / 150, 1.6)); }
 
+  /** Where an answer came from: a sentence, and which way the train went. */
   function origin(result) {
     var meta = result.meta;
     if (!result.status) return { html: '<b>No answer.</b> The API could not be reached from this browser.', way: 'none' };
@@ -130,6 +131,7 @@
     return src ? '<img class="t-cover" src="' + esc(src) + '" alt="" width="225" height="320" referrerpolicy="no-referrer">' : '<div class="t-cover none" aria-hidden="true">' + esc((name || '?').charAt(0)) + '</div>';
   }
   function fact(path, label, value) { return value === null || value === undefined || value === '' ? '' : field(path, '<small>' + label + '</small><b>' + value + '</b>'); }
+  function count(key, label, value) { return typeof value === 'number' ? fact('data.' + key, label, number(value)) : ''; }
   function names(list) { return (list || []).map(function (item) { return esc(item.name); }).join(', '); }
   function stub(parts, url) {
     var href = link(url);
@@ -161,7 +163,7 @@
       field(titlePath, esc(title), 't-title') + (jp ? field(jpPath, esc(jp), 't-jp') : '') +
       '<div class="t-nums">' +
         fact('data.score', 'Score', d.score ? '★ ' + esc(d.score) : null) +
-        fact('data.episodes', 'Episodes', d.episodes) + fact('data.volumes', 'Volumes', d.volumes) + fact('data.chapters', 'Chapters', d.chapters) +
+        count('episodes', 'Episodes', d.episodes) + count('volumes', 'Volumes', d.volumes) + count('chapters', 'Chapters', d.chapters) +
         fact('data.rank', 'Rank', d.rank ? '#' + esc(d.rank) : null) +
         (typeof d.members === 'number' ? fact('data.members', 'Members', short(d.members)) : '') +
         fact('data.favorites', 'Favorites', typeof d.favorites === 'number' ? short(d.favorites) : null) +
@@ -183,7 +185,8 @@
     var type = e.mediaType || kind(path);
     return id && /^(anime|manga|characters|people)$/.test(type) && !/\/(characters|staff|voices|news|forum|reviews)(\?|$)/.test(path) ? '/v1/' + type + '/' + id : null;
   }
-  function list(items, path, heading, prefix, max) {
+  function list(entries, path, heading, prefix, max) {
+    var items = entries.map(function (e) { return e || {}; });
     var pictures = items.filter(entryImage).length;
     if (items.length && pictures < items.length / 2) return rows(items, heading, prefix);
     return '<div class="t-list"><h3>' + heading + '</h3><div class="t-grid">' + items.slice(0, max || 8).map(function (e, i) {
@@ -240,7 +243,7 @@
       if (d.malId || d.username || d.canonicalUsername) return detail(d);
       var inside = Object.keys(d).filter(function (k) { return Array.isArray(d[k]) && d[k].length; });
       if (inside.length) {
-        var first = inside.reduce(function (a, b) { return entryImage(d[b][0]) && !entryImage(d[a][0]) ? b : a; });
+        var first = inside.reduce(function (a, b) { return entryImage(d[b][0] || {}) && !entryImage(d[a][0] || {}) ? b : a; });
         return list(d[first], result.path, esc(first.charAt(0).toUpperCase() + first.slice(1)) + ': ' + d[first].length, 'data.' + first) + stub([saved, '<span><small>Also here</small><b>' + esc(inside.filter(function (k) { return k !== first; }).slice(0, 4).join(', ') || 'nothing else') + '</b></span>']);
       }
       return '<div class="t-list"><h3>Answer</h3><div class="t-rows">' + Object.keys(d).slice(0, 7).map(function (k) {
@@ -360,7 +363,7 @@
   function toPath(text) {
     var value = text.trim();
     if (!value) return null;
-    value = value.replace(/^https?:\/\/[^/]+/i, '');
+    value = value.replace(/^https?:\/\/[^/]+/i, '').replace(/^\/{2,}/, '/');
     if (/^\/?(v1|v4|health)(\/|\?|$)/.test(value)) return value.charAt(0) === '/' ? value : '/' + value;
     if (value.charAt(0) === '/') return value;
     if (/^(anime|manga|characters|people|users|seasons|schedules|top|genres|producers|clubs|magazines|watch|reviews|recommendations|random)(\/|\?)/.test(value)) return '/v1/' + value;

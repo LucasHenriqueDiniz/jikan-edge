@@ -45,6 +45,15 @@ describe('the pages of the site', () => {
     expect(missing).toEqual([]);
   });
 
+  it.each(pages)('%s links only to sections that exist', (name) => {
+    const targets = [...read(name).matchAll(/href="(?:\/([\w-]*))?#([^"]+)"/g)];
+    const missing = targets.filter(([, page, id]) => {
+      const file = page === undefined ? name : `${page || 'index'}.html`;
+      return !read(file).includes(`id="${id}"`);
+    });
+    expect(missing.map(([href]) => href)).toEqual([]);
+  });
+
   it('name the donation page in one place, site/_redirects', () => {
     const files = [...pages, 'site.js', 'site.css', 'llms.txt'];
     expect(files.filter((name) => /lucashdo\.com\/(?:doar|donate)|ko-fi|buymeacoffee/i.test(read(name)))).toEqual([]);
@@ -75,7 +84,8 @@ describe('the route list of the docs', () => {
 
   it('is as long as the pages say', () => {
     const routes = contract.filter((path) => path.startsWith('/v1/')).length;
-    for (const name of ['index.html', 'docs.html', 'examples.html']) expect(read(name)).toContain(`${routes} `);
+    for (const name of ['index.html', 'docs.html', 'examples.html'])
+      expect(read(name).replace(/<[^>]+>/g, '')).toMatch(new RegExp(`\\b${routes} (?:GET )?routes`));
     expect(read('index.html')).toContain(`<b>${routes}</b> routes`);
   });
 });

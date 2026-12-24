@@ -415,7 +415,7 @@ const SEATS = 14;
     best known of each day after it. MyAnimeList lists only what is still airing, so one day alone can be nearly empty. */
 function passengers(result) {
   const data = (result.ok && result.body && result.body.data) || [];
-  if (Array.isArray(data)) return { list: data.filter((e) => e.malId), total: data.length };
+  if (Array.isArray(data)) return { list: data.filter((e) => e && e.malId), total: data.length };
   const now = JK.tokyo().getUTCDay();
   const days = WEEK.map((_, i) => WEEK[(now + i) % 7]);
   const list = days.flatMap((day, i) => [...(data[day] || [])].sort((a, b) => (b.members || 0) - (a.members || 0)).slice(0, i ? 2 : 4)

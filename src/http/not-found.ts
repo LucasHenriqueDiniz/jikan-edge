@@ -38,8 +38,8 @@ const API_PATH = /^\/(?:v1|v4|health)(?:\/|$)/;
  */
 export async function notFoundPage(c: AppContext): Promise<Response | null> {
   if (!c.env?.ASSETS || API_PATH.test(c.req.path) || !c.req.header('Accept')?.includes('text/html')) return null;
-  const page = await c.env.ASSETS.fetch(new URL('/404', c.req.url));
-  if (!page.ok) return null;
+  const page = await c.env.ASSETS.fetch(new URL('/404', c.req.url)).catch(() => null);
+  if (!page?.ok) return null;
   c.header('Cache-Control', NO_STORE);
   c.header('X-Cache-Status', 'error');
   c.header('Content-Type', 'text/html; charset=utf-8');
