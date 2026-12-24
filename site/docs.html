@@ -279,13 +279,13 @@ pnpm install</pre>
 
       <section id="g-seasons" class="group" style="--line:var(--l-seasons)">
         <h2><span class="badge" aria-hidden="true">S</span>Seasons &amp; Schedules <small>5 routes</small></h2>
-        <p class="note"><code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only.</p>
+        <p class="note"><code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only. Each entry has <code>broadcast</code>: the day, time and time zone on the title’s MyAnimeList page, and the same moment in <code>broadcast.utc</code>. The days of the groups are Japan’s, so the UTC day can be the one before. MyAnimeList does not say which episode is next or which week has none, so neither does this API. To follow the week in a calendar, subscribe to <code>https://jikan.lucashdo.com/v1/schedules?format=ics</code> (in Google Calendar: Other calendars, From URL).</p>
         <ul class="rt">
           <li data-ex="/v1/seasons"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons</code><p>Season archive, grouped by year.</p></div></div></li>
           <li data-ex="/v1/seasons/now"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/now</code><p>Current season.</p></div></div></li>
           <li data-ex="/v1/seasons/2026/spring"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/:year/:season</code><p>Specific season.</p></div></div></li>
           <li data-ex="/v1/seasons/upcoming"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/upcoming</code><p>Upcoming seasons.</p></div></div></li>
-          <li data-ex="/v1/schedules?filter=monday"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/schedules?filter=</code><p>Weekly airing schedule — monday…sunday, other, unknown.</p></div></div></li>
+          <li data-ex="/v1/schedules?filter=monday"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/schedules?filter=&amp;format=</code><p>Weekly airing schedule — monday…sunday, other, unknown. <code>format=ics</code> answers a calendar.</p></div></div></li>
         </ul>
       </section>
 

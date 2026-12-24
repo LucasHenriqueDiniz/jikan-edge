@@ -143,7 +143,7 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/seasons/now': ['continuing'],
   '/v1/seasons/upcoming': [],
   '/v1/seasons/:year/:season': ['continuing'],
-  '/v1/schedules': ['filter'],
+  '/v1/schedules': ['filter', 'format'],
 
   // Watch / recommendations / reviews / random
   '/v1/watch/episodes': [],

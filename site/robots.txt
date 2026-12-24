@@ -4,10 +4,14 @@
 # responses, not pages. Crawling them would burn this instance's per-IP rate limit and fill the D1
 # cache with entities nobody asked for, and the results are worthless in a search index. The route
 # reference a crawler actually wants is /docs, which is HTML.
+#
+# /v1/schedules is the exception: `?format=ics` is a calendar people subscribe to, and Google Calendar
+# does not fetch an address this file refuses. It is one cached list.
 
 User-agent: *
 Allow: /
 Disallow: /v1/
+Allow: /v1/schedules
 Disallow: /health
 
 Sitemap: https://jikan.lucashdo.com/sitemap.xml

@@ -103,7 +103,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/reviews/anime` | `https://myanimelist.net/reviews.php?t=anime` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/reviews/manga` | `https://myanimelist.net/reviews.php?t=manga` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/magazines` | `https://myanimelist.net/manga/magazine` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/schedules` | `https://myanimelist.net/anime/season/schedule` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/schedules?filter=&format=` | `https://myanimelist.net/anime/season/schedule`; the hours from the stored `anime` rows, no fetch | `catalog_lists`, `cache_entries`, `anime` | 6 h |
 
 `page` starts at 1 and goes up to 1000; `limit` is 1–300 (default 100) on the user lists, which paginate over D1, and 1–50 on four searches and the four rankings since 2026-12-24 (see "`limit`, types and a maximum score"); on every other route it is a 400 `UNSUPPORTED_PARAMETER`. Usernames accept only alphanumeric ASCII, `_` and `-`, up to 32 characters. Numeric IDs (anime/manga/character/producer/club) must be positive integers (400 otherwise). `:season` accepts `winter`/`spring`/`summer`/`fall`. Every response includes `meta`; errors include `error.code` and `requestId`.
 
@@ -744,9 +744,21 @@ What the searches and the rankings refused most after the filters above: `limit`
 
 **Checked against the site (2026-12-24)**, through the preview deployment, place by place and `rank` by `rank`: `limit` on `/v1/top/anime` (40 places), one type (35, anime and manga), a type with `filter` (37, down to the end of the airing tab), several types with `filter` (60) and three searches by members, with `limit`, two types and `max_score` (70). All the same. A search with no `order_by` cannot be compared that way: MyAnimeList itself gave 12 of 50 titles in the same place in two calls 1.5 s apart (`q=love`), so the titles that tie move between pages there. The end of a list is told by a page with fewer than 50 rows, so a row the parser dropped would end it early: 98 full pages of rankings and searches saved that day all give 50.
 
-**Time.** After the first page the pages of a filter are read five at a time. One by one, the worst ranking (`filter=bypopularity&type=ona`, 15 pages) took 15 s with nothing cached.
+**Time.** After the first page the pages of a filter are read five at a time. The worst ranking (`filter=bypopularity` with a rare type, 15 pages) takes 5.5 s with nothing cached and 1.0 to 1.6 s with everything cached, where one by one it took 15 s and 2.7 s.
 
 **Cost.** A request that was refused now reads at most 2 pages with `limit`, 15 in the worst ranking and 5 in the worst search, and only those not cached. All the filtered rankings together are at most 110 pages every 6 hours, however many people ask (anime: 7 airing, 13 upcoming, 15 each for `bypopularity`, `favorite` and no `filter`; manga: 15 for each of three), 440 a day against the 282,000 read on 2026-12-24. No D1 table or index was added: an order of our own would have cost about 1.9 million row writes a month.
+
+## The schedule has hours (2026-12-24)
+
+MyAnimeList's schedule page gives the day of each title and not the hour. The hour is on the title's own page ("Sundays at 23:15 (JST)"), which this API stores for nearly every title: of the 63 titles scheduled on a day on 2026-12-24, 62 had an hour stored, and all 62 name the same day as the schedule.
+
+**`broadcast` on each entry.** The day, time, time zone and text of the title's page, `utc` with the same moment in UTC, and `fetchedAt`, when that page was read. The conversion is a constant nine hours: Japan has no daylight saving time. Any other time zone, and a title with no day and time, gives `utc: null`. The groups stay MyAnimeList's, which are days in Japan: a title at 00:30 on Monday is under `monday` with `utc.day` "Sundays". When the two pages disagree on the day, both are answered as they are and `utc` is `null`: the schedule is the newer page, and the hour may have changed with the day. Of the 83 titles listed that day, 62 had an hour, 19 a text with none ("Not scheduled once per week", "Unknown") and 2 were not stored.
+
+**No request added.** The week is joined to the stored rows when it is refreshed, in one read by key of some 130 rows, every six hours at most (`AnimeRepository.broadcasts`). A title never read here has `broadcast: null`; it is not fetched for this.
+
+**What it does not say, on purpose.** The number of the next episode and the weeks with no broadcast. MyAnimeList publishes neither, and counting from the premiere is wrong after the first week that is skipped (decision D7).
+
+**`format=ics`** is the same week as iCalendar (`src/http/schedule-calendar.ts`), a weekly event per title at the published hour. It starts at the first slot after the schedule was read, or at the premiere when that is still to come; a title whose premiere has no day yet has no event. The events have no end, because the schedule has none: a title leaves the file when it leaves the schedule, so the address has to be subscribed to and not imported once. `site/robots.txt` lets `/v1/schedules` through, because Google Calendar does not fetch what that file refuses.
 
 ## A 404 is remembered (2026-12-24)
 

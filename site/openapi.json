@@ -6689,6 +6689,14 @@
             "required": false,
             "name": "filter",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
           }
         ],
         "responses": {
@@ -6753,6 +6761,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -6763,7 +6832,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -6816,6 +6886,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -6826,7 +6957,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -6879,6 +7011,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -6889,7 +7082,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -6942,6 +7136,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -6952,7 +7207,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -7005,6 +7261,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7015,7 +7332,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -7068,6 +7386,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7078,7 +7457,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -7131,6 +7511,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7141,7 +7582,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -7194,6 +7636,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7204,7 +7707,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             },
@@ -7257,6 +7761,67 @@
                                       "number",
                                       "null"
                                     ]
+                                  },
+                                  "broadcast": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "timezone": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "string": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "utc": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "day": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "day",
+                                          "time"
+                                        ]
+                                      },
+                                      "fetchedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time",
+                                      "timezone",
+                                      "string",
+                                      "utc",
+                                      "fetchedAt"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7267,7 +7832,8 @@
                                   "type",
                                   "episodes",
                                   "startDate",
-                                  "members"
+                                  "members",
+                                  "broadcast"
                                 ]
                               }
                             }
@@ -7333,6 +7899,67 @@
                                   "number",
                                   "null"
                                 ]
+                              },
+                              "broadcast": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "day": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "time": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "timezone": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "string": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "utc": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": "string"
+                                      },
+                                      "time": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "day",
+                                      "time"
+                                    ]
+                                  },
+                                  "fetchedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "day",
+                                  "time",
+                                  "timezone",
+                                  "string",
+                                  "utc",
+                                  "fetchedAt"
+                                ]
                               }
                             },
                             "required": [
@@ -7343,7 +7970,8 @@
                               "type",
                               "episodes",
                               "startDate",
-                              "members"
+                              "members",
+                              "broadcast"
                             ]
                           }
                         }
@@ -7357,6 +7985,11 @@
                     "data",
                     "meta"
                   ]
+                }
+              },
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

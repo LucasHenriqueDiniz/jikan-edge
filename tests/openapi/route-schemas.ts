@@ -10,7 +10,7 @@
 // query-contract test fails for a route missing from QUERY_CONTRACT.
 import { z } from 'zod';
 import type { MoreInfo } from '../../src/domain/more-info';
-import { SCHEDULE_DAYS } from '../../src/domain/schedule';
+import { SCHEDULE_DAYS, type ScheduleEntry } from '../../src/domain/schedule';
 import type { AnimeStatistics, MangaStatistics, UserStatistics } from '../../src/domain/user';
 import type { Favorite, Favorites } from '../../src/domain/user-favorites';
 import type { UserUpdate, UserUpdates } from '../../src/domain/user-updates';
@@ -123,6 +123,18 @@ const moreInfo = z.object({ text: z.string().nullable() }) satisfies z.ZodType<M
 // The season routes add `continuing` after the card parser has run (it depends on where the card
 // sits on the page, not on the card), so their entry is the card plus that flag.
 const seasonEntry = seasonNow.entrySchema.extend({ continuing: z.boolean() });
+const scheduleEntry = seasonNow.entrySchema.extend({
+  broadcast: z
+    .object({
+      day: z.string().nullable(),
+      time: z.string().nullable(),
+      timezone: z.string().nullable(),
+      string: z.string().nullable(),
+      utc: z.object({ day: z.string(), time: z.string() }).nullable(),
+      fetchedAt: z.string(),
+    })
+    .nullable(),
+}) satisfies z.ZodType<ScheduleEntry>;
 
 const list = (schema: z.ZodTypeAny) => z.array(schema);
 
@@ -245,8 +257,8 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
   '/v1/seasons/:year/:season': list(seasonEntry),
   // Keyed by day without `?filter=`, one day's list with it.
   '/v1/schedules': z.union([
-    z.object(Object.fromEntries(SCHEDULE_DAYS.map((day) => [day, z.array(seasonNow.entrySchema)]))),
-    z.array(seasonNow.entrySchema),
+    z.object(Object.fromEntries(SCHEDULE_DAYS.map((day) => [day, z.array(scheduleEntry)]))),
+    z.array(scheduleEntry),
   ]),
 
   '/v1/watch/episodes': list(watchEpisodes.entrySchema),

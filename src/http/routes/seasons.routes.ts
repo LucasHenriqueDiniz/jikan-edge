@@ -2,6 +2,7 @@ import type { App } from '../app-context';
 import { cacheHeader } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
+import { CALENDAR_TYPE, scheduleCalendar } from '../../http/schedule-calendar';
 import { ServiceError } from '../../services/cacheable';
 import type { AnimeService } from '../../services/anime.service';
 
@@ -15,6 +16,12 @@ function continuingParam(raw: string | undefined): boolean {
 
 import type { AppContext } from '../app-context';
 type Factory<T> = (c: AppContext) => T;
+
+function wantsCalendar(raw: string | undefined): boolean {
+  if (raw === undefined || raw === '' || raw.toLowerCase() === 'json') return false;
+  if (raw.toLowerCase() === 'ics') return true;
+  throw new ServiceError('INVALID_FILTER', 400, '"format" must be "json" or "ics".');
+}
 
 // 5 routes, moved out of src/app.ts unchanged.
 export function registerSeasonsRoutes(app: App, deps: { animeService: Factory<AnimeService> }): void {
@@ -94,8 +101,13 @@ export function registerSeasonsRoutes(app: App, deps: { animeService: Factory<An
 
   app.get('/v1/schedules', async (c) => {
     try {
+      const asCalendar = wantsCalendar(c.req.query('format'));
       const result = await animeService(c).schedule(c.req.query('filter'), c.get('requestId'));
       cacheHeader(c, result);
+      if (asCalendar) {
+        const entries = Array.isArray(result.data) ? result.data : Object.values(result.data).flat();
+        return c.body(scheduleCalendar(entries, result.fetchedAt), 200, { 'Content-Type': CALENDAR_TYPE });
+      }
       return c.json(
         success(result.data, {
           cached: result.cached,

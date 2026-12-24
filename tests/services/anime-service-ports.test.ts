@@ -74,6 +74,12 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
       async put(detail) {
         animeRows.set(detail.malId, detail);
       },
+      async broadcasts(malIds) {
+        return malIds.flatMap((malId) => {
+          const row = animeRows.get(malId);
+          return row ? [{ malId, broadcast: row.broadcast, fetchedAt: '2026-12-23T00:00:00.000Z' }] : [];
+        });
+      },
     },
     catalogLists: {
       async get<T>(resourceKey: string): Promise<T | null> {
