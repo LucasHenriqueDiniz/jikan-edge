@@ -8,6 +8,7 @@ import { FavoritesRepository } from '../repositories/favorites.repository';
 import { MangaRepository } from '../repositories/manga.repository';
 import { PersonRepository } from '../repositories/person.repository';
 import { ProducerRepository } from '../repositories/producer.repository';
+import { ProducerCensusRepository } from '../repositories/producer-census.repository';
 import { RandomRepository } from '../repositories/random.repository';
 import { RefreshLockRepository } from '../repositories/refresh-lock.repository';
 import { RetentionRepository } from '../repositories/retention.repository';
@@ -52,6 +53,7 @@ export class D1CatalogStore implements CatalogStore {
   readonly randomPicks: RandomRepository;
   readonly catalogLists: CatalogListRepository;
   readonly retention: RetentionRepository;
+  readonly producerCensus: ProducerCensusRepository;
 
   constructor(binding: D1Database, retryPolicy: D1RetryPolicy = D1_RETRY_POLICY) {
     const db = retryingD1(binding, retryPolicy);
@@ -69,5 +71,6 @@ export class D1CatalogStore implements CatalogStore {
     this.randomPicks = new RandomRepository(db);
     this.catalogLists = new CatalogListRepository(db);
     this.retention = new RetentionRepository(db);
+    this.producerCensus = new ProducerCensusRepository(db);
   }
 }

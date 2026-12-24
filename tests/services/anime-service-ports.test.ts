@@ -97,6 +97,7 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
     users: unread('users'),
     randomPicks: unread('randomPicks'),
     retention: unread('retention'),
+    producerCensus: unread('producerCensus'),
   };
   return { store, held, released };
 }

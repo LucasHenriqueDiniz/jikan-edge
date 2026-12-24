@@ -9,7 +9,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 ## 2026-12-24
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
-(`rank` and dates on the rankings).
+(`rank` and dates on the rankings); to be confirmed (the producer search).
 
 ### Added
 
@@ -55,6 +55,11 @@ Found by comparing the 80 routes that read a MyAnimeList page with the page itse
 - **Links are decoded.** An address with an apostrophe or an ampersand, in the external links of an
   anime, a manga or a producer and in a person's `website`, came with the HTML entity in it, and did
   not open.
+- **The producer search finds every studio of the anime we have.** `/v1/producers` had 931 of MyAnimeList's
+  2,861 producers, the ones its directory page links; it now has about 2,840. For the new ones, `count` is
+  how many anime saved by this API name the company, and it matched MyAnimeList's own number in 911 of the
+  922 producers that have both. The entries that were already there are the same.
+  *Before:* `GET /v1/producers?q=mappa` → `[]`. *After:* `[{ "malId": 569, "name": "MAPPA", "count": 127, … }]`.
 - **`/v1/random/users` answers again.** It drew any user ever saved, and nearly all of them have no copy
   left to serve since MyAnimeList blocked profile pages, so it answered `502` almost every time. It now
   draws only among the profiles that can be served.
