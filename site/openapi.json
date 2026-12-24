@@ -79,6 +79,13 @@
           },
           "pagination": {
             "$ref": "#/components/schemas/Pagination"
+          },
+          "notStored": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Only with \"ids\": the ids asked for that are not stored here."
           }
         },
         "required": [
@@ -2526,6 +2533,14 @@
               "type": "string"
             },
             "required": false,
+            "name": "ids",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "page",
             "in": "query"
           },
@@ -2667,93 +2682,639 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "malId": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0
-                          },
-                          "url": {
-                            "type": "string",
-                            "format": "uri"
-                          },
-                          "title": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "imageUrl": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uri"
-                          },
-                          "synopsis": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "type": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "score": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "startDate": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "endDate": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "members": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "episodes": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "rating": {
-                            "type": [
-                              "string",
-                              "null"
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "malId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "imageUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "synopsis": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "score": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "startDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "endDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "members": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "episodes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "rating": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "malId",
+                              "url",
+                              "title",
+                              "imageUrl",
+                              "synopsis",
+                              "type",
+                              "score",
+                              "startDate",
+                              "endDate",
+                              "members",
+                              "episodes",
+                              "rating"
                             ]
                           }
                         },
-                        "required": [
-                          "malId",
-                          "url",
-                          "title",
-                          "imageUrl",
-                          "synopsis",
-                          "type",
-                          "score",
-                          "startDate",
-                          "endDate",
-                          "members",
-                          "episodes",
-                          "rating"
-                        ]
-                      }
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "malId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "titleEnglish": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "titleJapanese": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "titleSynonyms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "imageUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "images": {
+                                "type": "object",
+                                "properties": {
+                                  "small": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  },
+                                  "medium": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  },
+                                  "large": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  }
+                                },
+                                "required": [
+                                  "small",
+                                  "medium",
+                                  "large"
+                                ]
+                              },
+                              "trailer": {
+                                "type": "object",
+                                "properties": {
+                                  "youtubeId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "url": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  },
+                                  "embedUrl": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  }
+                                },
+                                "required": [
+                                  "youtubeId",
+                                  "url",
+                                  "embedUrl"
+                                ]
+                              },
+                              "synopsis": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "background": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "episodes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "airing": {
+                                "type": "boolean"
+                              },
+                              "aired": {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "to": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "string": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "string"
+                                ]
+                              },
+                              "season": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "year": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "broadcast": {
+                                "type": "object",
+                                "properties": {
+                                  "day": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "time": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "timezone": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "string": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "day",
+                                  "time",
+                                  "timezone",
+                                  "string"
+                                ]
+                              },
+                              "studios": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "producers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "licensors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "genres": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "themes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "demographics": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "duration": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "rating": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "score": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "scoredBy": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "rank": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "popularity": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "members": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "favorites": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "source": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "relations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "relation": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "anime",
+                                        "manga"
+                                      ]
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "relation",
+                                    "malId",
+                                    "type",
+                                    "title"
+                                  ]
+                                }
+                              },
+                              "externalLinks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "streaming": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    "available": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "url",
+                                    "available"
+                                  ]
+                                }
+                              },
+                              "fetchedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "malId",
+                              "url",
+                              "title",
+                              "titleEnglish",
+                              "titleJapanese",
+                              "titleSynonyms",
+                              "imageUrl",
+                              "images",
+                              "trailer",
+                              "synopsis",
+                              "background",
+                              "type",
+                              "episodes",
+                              "status",
+                              "airing",
+                              "aired",
+                              "season",
+                              "year",
+                              "broadcast",
+                              "studios",
+                              "producers",
+                              "licensors",
+                              "genres",
+                              "themes",
+                              "demographics",
+                              "duration",
+                              "rating",
+                              "score",
+                              "scoredBy",
+                              "rank",
+                              "popularity",
+                              "members",
+                              "favorites",
+                              "source",
+                              "relations",
+                              "externalLinks",
+                              "streaming",
+                              "fetchedAt"
+                            ]
+                          }
+                        }
+                      ]
                     },
                     "meta": {
                       "$ref": "#/components/schemas/Meta"
@@ -8028,6 +8589,14 @@
               "type": "string"
             },
             "required": false,
+            "name": "ids",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "page",
             "in": "query"
           },
@@ -8161,93 +8730,493 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "malId": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0
-                          },
-                          "url": {
-                            "type": "string",
-                            "format": "uri"
-                          },
-                          "title": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "imageUrl": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uri"
-                          },
-                          "synopsis": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "type": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "score": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "startDate": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "endDate": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "members": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "volumes": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "chapters": {
-                            "type": [
-                              "number",
-                              "null"
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "malId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "imageUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "synopsis": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "score": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "startDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "endDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "members": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "volumes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "chapters": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "malId",
+                              "url",
+                              "title",
+                              "imageUrl",
+                              "synopsis",
+                              "type",
+                              "score",
+                              "startDate",
+                              "endDate",
+                              "members",
+                              "volumes",
+                              "chapters"
                             ]
                           }
                         },
-                        "required": [
-                          "malId",
-                          "url",
-                          "title",
-                          "imageUrl",
-                          "synopsis",
-                          "type",
-                          "score",
-                          "startDate",
-                          "endDate",
-                          "members",
-                          "volumes",
-                          "chapters"
-                        ]
-                      }
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "malId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "titleEnglish": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "titleJapanese": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "titleSynonyms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "imageUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "images": {
+                                "type": "object",
+                                "properties": {
+                                  "small": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  },
+                                  "medium": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  },
+                                  "large": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uri"
+                                  }
+                                },
+                                "required": [
+                                  "small",
+                                  "medium",
+                                  "large"
+                                ]
+                              },
+                              "synopsis": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "background": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "volumes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "chapters": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "publishing": {
+                                "type": "boolean"
+                              },
+                              "published": {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "to": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "string": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "string"
+                                ]
+                              },
+                              "authors": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "serializations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "genres": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "themes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "demographics": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "malId",
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "score": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "scoredBy": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "rank": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "popularity": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "members": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "favorites": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "relations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "relation": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "malId": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "anime",
+                                        "manga"
+                                      ]
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "relation",
+                                    "malId",
+                                    "type",
+                                    "title"
+                                  ]
+                                }
+                              },
+                              "externalLinks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "fetchedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "malId",
+                              "url",
+                              "title",
+                              "titleEnglish",
+                              "titleJapanese",
+                              "titleSynonyms",
+                              "imageUrl",
+                              "images",
+                              "synopsis",
+                              "background",
+                              "type",
+                              "volumes",
+                              "chapters",
+                              "status",
+                              "publishing",
+                              "published",
+                              "authors",
+                              "serializations",
+                              "genres",
+                              "themes",
+                              "demographics",
+                              "score",
+                              "scoredBy",
+                              "rank",
+                              "popularity",
+                              "members",
+                              "favorites",
+                              "relations",
+                              "externalLinks",
+                              "fetchedAt"
+                            ]
+                          }
+                        }
+                      ]
                     },
                     "meta": {
                       "$ref": "#/components/schemas/Meta"

@@ -10,7 +10,18 @@ export class AnimeRepository {
       .first<{ payload_json: string }>();
     return row ? (JSON.parse(row.payload_json) as AnimeDetail) : null;
   }
-  // The ids go as one JSON value because D1 takes at most 100 bound values, and a week has some 130 titles.
+  // The ids go as one JSON value: D1 takes at most 100 bound values. A row of the first version, from before
+  // 2026-07-30, has its genres and studios as plain names, which is not the shape a title has now.
+  async getMany(malIds: number[]): Promise<AnimeDetail[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT payload_json FROM anime WHERE mal_id IN (SELECT value FROM json_each(?)) AND parser_version<>'anime-html-v1'`,
+      )
+      .bind(JSON.stringify(malIds))
+      .all<{ payload_json: string }>();
+    return results.map((row) => JSON.parse(row.payload_json) as AnimeDetail);
+  }
+  // One JSON value, for the same reason: a week has some 130 titles.
   // A payload written before 2026-07-30 has no `broadcast`, or a string there.
   async broadcasts(malIds: number[]): Promise<StoredBroadcast[]> {
     const { results } = await this.db

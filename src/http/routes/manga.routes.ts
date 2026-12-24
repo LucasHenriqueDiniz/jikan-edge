@@ -2,6 +2,7 @@ import type { App } from '../app-context';
 import { cacheHeader, sliceBody, sliceRequest } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
+import { idsParam, titlesBody } from '../../http/titles-by-id';
 import { paginationMeta } from '../../domain/pagination';
 import {
   NEWS_PAGE_SIZE,
@@ -26,6 +27,8 @@ export function registerMangaRoutes(
 
   app.get('/v1/manga', async (c) => {
     try {
+      const ids = idsParam(c);
+      if (ids !== undefined) return c.json(titlesBody(c, await mangaService(c).stored(ids)));
       const filters = {
         type: c.req.query('type'),
         status: c.req.query('status'),

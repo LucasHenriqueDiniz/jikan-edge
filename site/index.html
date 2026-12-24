@@ -320,6 +320,9 @@ Key differences to apply:
    max_score, genres, genres_exclude, sfw, producers (anime, one id), magazines (manga, one id),
    order_by, sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not
    "has any". top/anime and top/manga take type and filter, and refuse rating.
+   Instead of one request per title, /v1/anime?ids=1,5,21 and /v1/manga?ids= answer up to 50
+   titles in the shape of the detail route, from what is stored; meta.notStored lists the ids
+   to ask for one by one.
 7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
 8. Not served (adjust or remove features that depend on them):
    clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,

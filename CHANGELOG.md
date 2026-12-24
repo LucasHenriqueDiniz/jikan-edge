@@ -10,8 +10,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
-remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`); to be
-confirmed (the hours of the schedule).
+remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`);
+`11132590` (the hours of the schedule); to be confirmed (`ids`).
 
 ### Added
 
@@ -34,6 +34,11 @@ confirmed (the hours of the schedule).
   MyAnimeList has neither, so this API reads its pages in order and keeps the entries that match, up to 250
   places of a search and 750 of a ranking. When the list goes on after that, `meta.pagination.truncatedAt` says
   how many places were read, and `hasNextPage` is `false`. The field is absent everywhere else.
+- **Several titles in one request.** `/v1/anime?ids=1,5,21` and `/v1/manga?ids=2,13` answer up to 50 titles, in
+  the order asked, each in the shape of its detail route. They come from what is stored here, and
+  MyAnimeList is not asked: an id that is not stored is in `meta.notStored`, and `fetchedAt` says how old each
+  title is. It counts as one request in the rate limits.
+  *Before:* 50 titles were 50 requests, most of a minute's budget. *After:* one.
 - **The schedule has hours, in Japan and in UTC, and a calendar to subscribe to.** Each entry of
   `/v1/schedules` has `broadcast`, the weekly slot on the title's MyAnimeList page and the same moment in UTC:
   `{ day: "Sundays", time: "23:15", timezone: "JST", string, utc: { day: "Sundays", time: "14:15" }, fetchedAt }`,

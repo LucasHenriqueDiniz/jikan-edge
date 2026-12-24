@@ -62,6 +62,10 @@ export function buildDocument() {
       refreshFailed: z.boolean(),
       fetchedAt: z.string().openapi({ description: 'When the payload was read from MyAnimeList.' }),
       pagination: pagination.optional(),
+      notStored: z
+        .array(z.number().int())
+        .optional()
+        .openapi({ description: 'Only with "ids": the ids asked for that are not stored here.' }),
     }),
   );
   const error = registry.register(

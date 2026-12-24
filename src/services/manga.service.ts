@@ -2,6 +2,7 @@ import type { RuntimeConfig } from '../config/env';
 import { MANGA_PARSER_VERSION, TOP_MANGA_PARSER_VERSION, type MangaDetail, type MangaListEntry } from '../domain/manga';
 import { TOP_MANGA_FILTERS, TOP_MANGA_TYPES, TOP_PAGE_SIZE } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { storedTitles, type StoredTitles } from './stored-titles';
 import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
 import type { ExternalLink, RelationEntry } from '../domain/anime';
 import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
@@ -93,6 +94,11 @@ export class MangaService {
     if (!Number.isInteger(malId) || malId <= 0 || String(malId) !== rawId)
       throw new ServiceError('INVALID_MANGA_ID', 400, 'Manga id is invalid.');
     return malId;
+  }
+
+  /** Several titles as they are stored, without asking MyAnimeList for any. */
+  async stored(rawIds: string): Promise<StoredTitles<MangaDetail>> {
+    return storedTitles(rawIds, 'INVALID_MANGA_ID', (malIds) => this.manga.getMany(malIds));
   }
 
   async detail(rawId: string, requestId: string): Promise<ServiceResponse<MangaDetail>> {

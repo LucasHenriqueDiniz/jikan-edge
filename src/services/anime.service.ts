@@ -85,6 +85,7 @@ import {
   videosUrl,
 } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { storedTitles, type StoredTitles } from './stored-titles';
 import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
 import {
@@ -153,6 +154,11 @@ export class AnimeService {
     if (!Number.isInteger(malId) || malId <= 0 || String(malId) !== rawId)
       throw new ServiceError('INVALID_ANIME_ID', 400, 'Anime id is invalid.');
     return malId;
+  }
+
+  /** Several titles as they are stored, without asking MyAnimeList for any. */
+  async stored(rawIds: string): Promise<StoredTitles<AnimeDetail>> {
+    return storedTitles(rawIds, 'INVALID_ANIME_ID', (malIds) => this.anime.getMany(malIds));
   }
 
   async detail(rawId: string, requestId: string): Promise<ServiceResponse<AnimeDetail>> {

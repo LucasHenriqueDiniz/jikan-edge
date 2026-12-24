@@ -22,6 +22,11 @@ export interface DetailStore<T> {
   put(detail: T, fetchedAt: string, version: string): Promise<void>;
 }
 
+/** A title, which can also be read with others in one statement. Ids that are not stored are left out. */
+export interface TitleStore<T> extends DetailStore<T> {
+  getMany(malIds: number[]): Promise<T[]>;
+}
+
 /** The broadcast of one stored anime, and when its page was read. */
 export interface StoredBroadcast {
   malId: number;
@@ -92,11 +97,11 @@ export interface CatalogStore {
     acquire(resourceKey: string, owner: string, leaseSeconds?: number): Promise<boolean>;
     release(resourceKey: string, owner: string): Promise<void>;
   };
-  readonly anime: DetailStore<AnimeDetail> & {
+  readonly anime: TitleStore<AnimeDetail> & {
     /** Of these titles, the ones stored here. Read by key, in one statement. */
     broadcasts(malIds: number[]): Promise<StoredBroadcast[]>;
   };
-  readonly manga: DetailStore<MangaDetail>;
+  readonly manga: TitleStore<MangaDetail>;
   readonly characters: DetailStore<CharacterDetail>;
   readonly people: DetailStore<PersonDetail>;
   readonly clubs: DetailStore<ClubDetail>;

@@ -25,6 +25,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/random/characters` | none (drawn from the local D1 catalog) | `characters` | — |
 | GET | `/v1/random/people` | none (drawn from the local D1 catalog) | `people` | — |
 | GET | `/v1/random/users` | draws an already-saved profile and returns it through the normal profile flow | `users`, `cache_entries` | 6 h |
+| GET | `/v1/anime?ids=`, `/v1/manga?ids=` | none | `anime`, `manga` | none: what is stored, of any age |
 | GET | `/v1/anime?q=&page=&limit=` | `https://myanimelist.net/anime.php?q=` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id` | `https://myanimelist.net/anime/:id` | `anime`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/full` | same detail URL, richer parse (openings/endings) | `catalog_lists`, `cache_entries` | 6 h |
@@ -752,13 +753,29 @@ What the searches and the rankings refused most after the filters above: `limit`
 
 MyAnimeList's schedule page gives the day of each title and not the hour. The hour is on the title's own page ("Sundays at 23:15 (JST)"), which this API stores for nearly every title: of the 63 titles scheduled on a day on 2026-12-24, 62 had an hour stored, and all 62 name the same day as the schedule.
 
-**`broadcast` on each entry.** The day, time, time zone and text of the title's page, `utc` with the same moment in UTC, and `fetchedAt`, when that page was read. The conversion is a constant nine hours: Japan has no daylight saving time. Any other time zone, and a title with no day and time, gives `utc: null`. The groups stay MyAnimeList's, which are days in Japan: a title at 00:30 on Monday is under `monday` with `utc.day` "Sundays". When the two pages disagree on the day, both are answered as they are and `utc` is `null`: the schedule is the newer page, and the hour may have changed with the day. Of the 83 titles listed that day, 62 had an hour, 19 a text with none ("Not scheduled once per week", "Unknown") and 2 were not stored.
+**`broadcast` on each entry.** The day, time, time zone and text of the title's page, `utc` with the same moment in UTC, and `fetchedAt`, when that page was read. The conversion is a constant nine hours: Japan has no daylight saving time. Any other time zone, and a title with no day and time, gives `utc: null`. The groups stay MyAnimeList's, which are days in Japan: a title at 00:30 on Monday is under `monday` with `utc.day` "Sundays". When the two pages disagree on the day, both are answered as they are and `utc` is `null`: the schedule is the newer page, and the hour may have changed with the day. Of the 83 titles listed that day, 62 had an hour and 21 a text with none ("Not scheduled once per week", "Unknown", "Sundays at Unknown").
 
 **No request added.** The week is joined to the stored rows when it is refreshed, in one read by key of some 130 rows, every six hours at most (`AnimeRepository.broadcasts`). A title never read here has `broadcast: null`; it is not fetched for this.
 
 **What it does not say, on purpose.** The number of the next episode and the weeks with no broadcast. MyAnimeList publishes neither, and counting from the premiere is wrong after the first week that is skipped (decision D7).
 
 **`format=ics`** is the same week as iCalendar (`src/http/schedule-calendar.ts`), a weekly event per title at the published hour. It starts at the first slot after the schedule was read, or at the premiere when that is still to come; a title whose premiere has no day yet has no event. The events have no end, because the schedule has none: a title leaves the file when it leaves the schedule, so the address has to be subscribed to and not imported once. `site/robots.txt` lets `/v1/schedules` through, because Google Calendar does not fetch what that file refuses.
+
+## Several titles in one request (2026-12-24)
+
+`/v1/anime?ids=` and `/v1/manga?ids=` answer up to 50 titles out of the `anime` and `manga` tables, which hold nearly the whole catalog. Details were asked for one by one some 339,000 times in the seven days to 2026-12-24.
+
+| Decision | Why |
+| --- | --- |
+| Each title is the answer of its detail route, not a search entry | Whoever asks for details one by one changes the address and nothing else |
+| What is not stored goes in `meta.notStored`, with a `200` | Fetching it would turn one request into as many as 50 pages of MyAnimeList. The caller decides whether an id is worth a request of its own |
+| Nothing is refreshed, however old | The same reason. `meta.stale` is `true` when the oldest title has outlived the 6 hours of the detail route, which is the usual case; each title says its own age in `fetchedAt` |
+| `X-Cache-Status: local` | As on the random picks: nothing upstream was asked. An answer with something in `notStored` has `Cache-Control: no-cache`, because that title may be stored a minute later |
+| **One request in the rate limits, whatever the number of ids** | The limits protect MyAnimeList and the CPU of the Worker. This asks MyAnimeList nothing, and 50 titles are one D1 statement by key (26 ms, 100 rows read, 737 KB for 50 of the best known anime), less than many single pages cost. Counting 50 would leave no reason to use it |
+| 50 at most | The answer stays under 2 MB with the longest titles stored (36 KB for the longest of that sample) |
+| `ids` with any other parameter is `400 INVALID_QUERY` | It is not a search: a filter that did nothing would be a silent lie |
+
+A row written by the first version of the parsers, before 2026-07-30, has its genres and studios as plain names. It counts as not stored. A title MyAnimeList deleted after it was read here is still answered, with the `fetchedAt` of that day, where its detail route answers `404`: nothing here asks MyAnimeList whether it still exists.
 
 ## A 404 is remembered (2026-12-24)
 
