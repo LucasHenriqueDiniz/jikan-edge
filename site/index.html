@@ -315,10 +315,10 @@ Key differences to apply:
    honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
 6. Query parameters are strict: anything the route does not accept returns 400 rather than being
    ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
-   has it and this API does not, and the message says why. Refused on search: sfw, max_score,
-   producers, genres_exclude, unapproved, kids. Accepted:
-   q, page, type, status, rating (anime), score, min_score, genres, magazines (manga), order_by,
-   sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not "has any".
+   has it and this API does not, and the message says why. Refused on search: limit, max_score,
+   unapproved, kids. Accepted: q, page, type, status, rating (anime), score, min_score, genres,
+   genres_exclude, sfw, producers (anime, one id), magazines (manga, one id), order_by, sort,
+   letter, start_date, end_date. Multiple genre ids mean "has all of them", not "has any".
 7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
 8. Not served (adjust or remove features that depend on them):
    clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,

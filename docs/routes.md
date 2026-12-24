@@ -137,7 +137,7 @@ The new source is richer than the old one, so the payload changed shape: each en
 - Synopsis, `about` and `moreinfo` preserve paragraphs. `decodeHtml` replaced every tag with a space, so MAL's `<br>` became a space and the synopsis came out as a wall of text (Cowboy Bebop: 1,027 characters, zero breaks). Long fields moved to `richText`. In the same batch, the named-entity table gained what it lacked (`&mdash;` leaked raw in `/v1/anime/5114` and `/v1/manga/2`) and the **order** was fixed: tags are stripped **before** decoding, otherwise a user-written `&lt;b&gt;` became a real tag and got swallowed.
 - New search filters: `sort=asc|desc`, `letter`, `min_score` (alias of `score`), `start_date`/`end_date` (`YYYY-MM-DD`) and `magazines` (manga only).
 
-**`genres_exclude` was published and withdrawn on the same day — and the reason matters more than the filter.** The first probe compared only the **count**: `genre[]=12` returned 17 results and `genre[]=12&gx=1` returned 20, so I took it as confirmed that `gx` inverted the selection. Comparing the **ids**, 16 of the 18 results from `gx=1` are exactly the same entries as the list without inversion — MAL is ignoring the flag. Excluding a genre reliably would require filtering after the fetch, which would break the page size the route reports. It now answers 400 `UNSUPPORTED_PARAMETER` with that evidence in the message. The same investigation took down `producers`: the `p=` field exists on the page, but searching "gundam" with and without it returns the same set.
+**`genres_exclude` was published and withdrawn on the same day — and the reason matters more than the filter.** The first probe compared only the **count**: `genre[]=12` returned 17 results and `genre[]=12&gx=1` returned 20, so I took it as confirmed that `gx` inverted the selection. Comparing the **ids**, 16 of the 18 results from `gx=1` are exactly the same entries as the list without inversion — MAL is ignoring the flag. Excluding a genre reliably would require filtering after the fetch, which would break the page size the route reports. It now answers 400 `UNSUPPORTED_PARAMETER` with that evidence in the message. The same investigation took down `producers`: the `p=` field exists on the page, but searching "gundam" with and without it returns the same set. **Both verdicts were wrong and both filters are served since 2026-12-24; see "Filters that were refused by mistake".**
 
 **Multiple `genres` is AND, not OR** — MAL's behavior, not our choice: for "love", genre 12 returns 16 results and 49 returns 3, but the two together return **zero**. An entry has to carry every id passed.
 
@@ -698,22 +698,39 @@ One real request to each of the 97 routes, and the MyAnimeList page behind each 
 
 Two more were left as issues and answered the same day: #70 (the producer directory page links 931 of the 2,861 producers) with the companies of the stored anime, and #71 (`startDate` and rank on the rankings) with new fields.
 
+## Filters that were refused by mistake (2026-12-24)
+
+`/v1/anime` answered some 39,700 `400`s in the seven days to 2026-12-24, more than its `200`s. Analytics does not keep the query, so a live sample was read with names of parameters only: of 19 refusals, 10 were `producers`, 3 `sfw`, 3 a `q` of more than 64 characters and 1 `order_by=popularity`. MyAnimeList's search does all four.
+
+| Parameter | Sent as | Evidence |
+| --- | --- | --- |
+| `producers` (anime, one id) | `p=` | Of the titles returned for MAPPA (127), Aniplex with `type=tv` (426) and Sunrise with `q=gundam` (145), the first 100 of each were compared with the stored details: 300 of 300 name the company as studio, producer or licensor. MAPPA's 127 is also what the producer census counts |
+| `genres_exclude` | `genre_ex[]=`, one per id | The 100 anime with the most members, minus the 58 that carry Action, are the first 42 of the list that excludes Action, in the same order. The same holds for manga with Action (53) and Romance (20) |
+| `sfw` | `genre_ex[]=12` | `r=6` (Rx) with `genre_ex[]=12` finds nothing, so no anime rated Rx is outside the genre Hentai. Jikan's `sfw` leaves out the Rx rating and that genre; for manga it also leaves out the type Doujinshi, which this does not |
+| `order_by=popularity` | `o=7` with the direction reversed | Popularity is the place in the members ranking. Without `sort` it starts with the most members |
+
+**Why July got them wrong.** `producers` was tried with "gundam" and Sunrise, which made nearly every Gundam: 145 of 166 results stay, and the first page looks the same. `genres_exclude` was tried with `gx=1`, which does nothing; `genre_ex[]` was not tried.
+
+**`q` goes up to 100 characters**, MyAnimeList's limit in its five searches ("Your search text must be no more than 100 characters in length."). It was 64.
+
+**Cost.** A request that used to be refused now reads one MyAnimeList page when it is not cached. If all 39,700 were such requests and none were cached, that is 5,700 pages a day, 2% of the 282,000 read on 2026-12-24.
+
 ## A 404 is remembered (2026-12-24)
 
 In the seven days to 2026-12-24 Workers Observability had about 221,000 `404`s in 2.4 million requests (sampled, so orders of magnitude). Some 130,000 were `/v4/*`, answered without reading anything. Some 53,000 were `/v1/anime/:id/full`, and each of those cost a MyAnimeList request, two D1 lease writes and one to two seconds, because `withCache` kept nothing when a refresh ended in `NOT_FOUND`.
 
 **The ids do not exist.** The most asked for were 48374, 42455, 56057 and 54061; MyAnimeList's own public page answers `404` for the four (checked 2026-12-24). Three of the four are still among the MyAnimeList ids AniList gives, so an app that takes its ids from there keeps asking.
 
-**What changed.** When a refresh ends in `NOT_FOUND` and there is no copy to serve, `withCache` writes the `cache_entries` row with `source_status = 'not_found'` and an expiry one hour ahead (`rememberMissing` in `cacheable.ts`). Until then the same key answers `404` from one D1 read, with no lease and no fetch, and so does a request that was waiting for that refresh. It follows the parser version like any other row.
+**What changed.** When a refresh ends in `NOT_FOUND` and there is no copy to serve, `withCache` writes the `cache_entries` row with `source_status = 'not_found'` and an expiry one hour ahead (`rememberMissing` in `cacheable.ts`). Until then the same key answers `404` from two primary-key reads in D1, with no lease and no fetch, and so does a request that was waiting for that refresh. It follows the parser version like any other row.
 
 | Decision | Why |
 | --- | --- |
-| One hour, not the six of a page | A title just approved or an episode just listed was a `404` minutes before. One hour already turns any number of requests into at most 24 a day per id |
+| One hour, not the six of a page | A title just approved or an episode just listed was a `404` minutes before. One hour already turns any number of requests into at most 24 a day per route and id |
 | Not under `user:` | A name can be registered at any moment, and a name somebody typed is not something to keep |
 | An expired `not_found` row counts as no row | The retention cron deletes a title's cache entry and keeps its detail row; read as that copy's bookkeeping, the row would serve a deleted title as stale |
 | A stored copy is still served stale | Unchanged: nothing is written over the bookkeeping of a copy that exists |
 
-The message of the `404` was "Unable to refresh this resource.", which reads like a failure worth retrying. It now says that MyAnimeList is the one answering `404`. The code and the status are the same.
+The message of the `404` was "Unable to refresh this resource.", which reads like a failure worth retrying. It now says that MyAnimeList has no such page. The code and the status are the same. An episode with no page, which MyAnimeList answers with a `200` that says so, is remembered too: the first `404` keeps its own message, the repeats carry the general one.
 
 ## Health and configuration errors
 
