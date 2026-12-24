@@ -57,7 +57,6 @@ export function sourceError(
   data = 'this data',
 ): ServiceError {
   const mapping: Record<string, [string, ServiceErrorStatus]> = {
-    not_found: ['NOT_FOUND', 404],
     private: ['PRIVATE_PROFILE', 403],
     rate_limited: ['UPSTREAM_RATE_LIMITED', 429],
     timeout: ['UPSTREAM_TIMEOUT', 504],
@@ -66,6 +65,7 @@ export function sourceError(
   };
   if (result.reason === 'restricted_club')
     return new ServiceError('PRIVATE_CLUB', 403, 'This club restricts public access on MyAnimeList.');
+  if (result.kind === 'not_found') return missingError();
   const [code, status] = mapping[result.kind];
   if (result.reason !== 'challenge_or_login') return new ServiceError(code, status, 'Unable to refresh this resource.');
   // Where the fetch landed, not what was asked for: a user search that matches one user is redirected
@@ -77,6 +77,18 @@ export function sourceError(
     sourceBlocked: /^\/(?:profile|animelist|mangalist)\//.test(pathname),
   });
 }
+
+/**
+ * MyAnimeList's own 404. The message says whose answer it is: until 2026-12-24 it was "Unable to refresh
+ * this resource.", which reads like a failure worth retrying, and ids that MyAnimeList deleted or merged
+ * were asked for thousands of times a week.
+ */
+export const missingError = (): ServiceError =>
+  new ServiceError(
+    'NOT_FOUND',
+    404,
+    'MyAnimeList answers 404 for this resource: it does not exist there, or it was removed or merged into another entry.',
+  );
 
 /**
  * The message for a profile page MyAnimeList answered with a bot challenge, which it has done for every
@@ -173,10 +185,48 @@ export const REFRESH_RETRY_AFTER_SECONDS = 5;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+// `source_status` of a `cache_entries` row that holds MyAnimeList's 404 instead of the bookkeeping of a
+// stored copy.
+const MISSING = 'not_found';
+
+// How long a 404 is believed before MyAnimeList is asked again. Shorter than the six hours a page is
+// kept: a title that was just approved or an episode that was just listed was a 404 minutes ago.
+const MISSING_TTL_SECONDS = 3_600;
+
+/** Whether the row says MyAnimeList has no such page, recently enough and as this parser version reads it. */
+function isKnownMissing(deps: CacheDeps, cache: CacheEntry | null, parserVersion: string): boolean {
+  return cache?.sourceStatus === MISSING && cache.parserVersion === parserVersion && deps.cache.isFresh(cache);
+}
+
+/**
+ * Stores that MyAnimeList answered 404, so that asking again costs one read instead of a MyAnimeList
+ * request and two lease writes. Awaited while the lease is still held, so a request waiting for it reads
+ * this row instead of asking MyAnimeList too. Best effort: the caller gets the same 404 either way.
+ *
+ * Not for users: a name that does not exist can be registered at any moment, and a name somebody typed
+ * is not something to keep.
+ */
+async function rememberMissing(deps: CacheDeps, key: string, parserVersion: string): Promise<void> {
+  if (key.startsWith('user:')) return;
+  const now = Date.now();
+  try {
+    await deps.cache.put({
+      resourceKey: key,
+      fetchedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + MISSING_TTL_SECONDS * 1_000).toISOString(),
+      sourceStatus: MISSING,
+      parserVersion,
+    });
+  } catch (error) {
+    console.warn(JSON.stringify({ type: 'cache_bookkeeping_failed', key, error: String(error) }));
+  }
+}
+
 /**
  * The value another request's refresh wrote, or `null` while there is none. The cache row is read
  * first and the payload only once the row shows the refresh finished. The row has to be fresh and
- * written by this parser version; anything else is not the refresh being waited for.
+ * written by this parser version; anything else is not the refresh being waited for. A refresh that
+ * found no such page wrote that instead, and it is thrown as the 404 it is.
  */
 async function landedRefresh<T>(
   deps: CacheDeps,
@@ -186,6 +236,7 @@ async function landedRefresh<T>(
   read: () => Promise<T | null>,
 ): Promise<ServiceResponse<T> | null> {
   const cache = await deps.cache.get(key);
+  if (isKnownMissing(deps, cache, parserVersion)) throw missingError();
   if (!cache || cache.parserVersion !== parserVersion || !deps.cache.isFresh(cache)) return null;
   const stored = await read();
   if (!stored) return null;
@@ -208,10 +259,10 @@ async function landedRefresh<T>(
  * would make the wait the expensive part.
  *
  * When the row has not landed, the look also tries the lease. The other request releases it when its
- * refresh ends, written or not, and a refresh that ended without writing anything failed — MyAnimeList
- * answered 404, or did not answer. Waiting on after that only ran out the clock: anime 99999991 in
- * production (5774f35e) answered the waiting request 503 at 6.9 s, where the request that fetched had
- * its 404 at 1.87 s. Taking the lease lets this request fetch and answer what MyAnimeList says.
+ * refresh ends, written or not, and a refresh that ended without writing anything failed. Waiting on
+ * after that only ran out the clock: anime 99999991 in production (5774f35e, before a 404 was written
+ * down) answered the waiting request 503 at 6.9 s, where the request that fetched had its 404 at 1.87 s.
+ * Taking the lease lets this request fetch and answer what MyAnimeList says.
  */
 async function awaitRunningRefresh<T>(
   deps: CacheDeps,
@@ -298,7 +349,11 @@ export async function withCache<T>(
   owner: string,
   leaseSeconds?: number,
 ): Promise<ServiceResponse<T>> {
-  const [cache, stored] = await Promise.all([deps.cache.get(key), read()]);
+  const [row, stored] = await Promise.all([deps.cache.get(key), read()]);
+  if (isKnownMissing(deps, row, parserVersion)) throw missingError();
+  // An expired 404 says nothing about a stored copy: a detail row outlives its cache entry, and read as
+  // that copy's bookkeeping it would bring back, as stale, a title MyAnimeList deleted.
+  const cache = row?.sourceStatus === MISSING ? null : row;
   if (cache && stored && cache.parserVersion === parserVersion && deps.cache.isFresh(cache))
     return {
       data: stored,
@@ -416,7 +471,11 @@ export async function withCache<T>(
     // answering MyAnimeList's error over a value that is already stored.
     const landed = locked ? null : await landedRefresh(deps, key, ttl, parserVersion, read);
     if (landed) return landed;
-    const { value, fetchedAt } = await runRefresh();
+    const { value, fetchedAt } = await runRefresh().catch(async (error) => {
+      const answers404 = error instanceof ServiceError && error.code === 'NOT_FOUND' && !(stored && cache);
+      if (answers404) await rememberMissing(deps, key, parserVersion);
+      throw error;
+    });
     return { data: value, cached: false, stale: false, refreshFailed: false, fetchedAt, ttlSeconds: ttl };
   } catch (error) {
     // A row D1 will not accept is a different animal from an upstream outage, and it is the more

@@ -467,7 +467,7 @@ Found in the post-deploy check of 2026-11-16: 501 of the 1,224 `404`s between 20
 | `/v1/anime/99999999/episodes` | 404 in 0.72 s | 404 in 1.12 s |
 | `/v1/anime/1/episodes` | 200, 26 episodes | 200, 26 episodes |
 
-**Cost moved, not removed.** An id with no title now costs two MAL fetches (the episode page and the title page) instead of one, and is still not cached, since no 404 is. None of the repeated 404s in the sample was such an id. No parser-version bump: nothing that used to succeed changes.
+**Cost moved, not removed.** An id with no title now costs two MAL fetches (the episode page and the title page) instead of one, and is still not cached, since no 404 is (it is since 2026-12-24, see "A 404 is remembered"). None of the repeated 404s in the sample was such an id. No parser-version bump: nothing that used to succeed changes.
 
 ## Cache retention (2026-11-16)
 
@@ -697,6 +697,23 @@ One real request to each of the 97 routes, and the MyAnimeList page behind each 
 | `random/users` | `502` on nearly every call | See "Random picks" above: it drew from `users` (4,794 rows), of which 21 still had the cache entry the profile flow falls back on. |
 
 Two more were left as issues and answered the same day: #70 (the producer directory page links 931 of the 2,861 producers) with the companies of the stored anime, and #71 (`startDate` and rank on the rankings) with new fields.
+
+## A 404 is remembered (2026-12-24)
+
+In the seven days to 2026-12-24 Workers Observability had about 221,000 `404`s in 2.4 million requests (sampled, so orders of magnitude). Some 130,000 were `/v4/*`, answered without reading anything. Some 53,000 were `/v1/anime/:id/full`, and each of those cost a MyAnimeList request, two D1 lease writes and one to two seconds, because `withCache` kept nothing when a refresh ended in `NOT_FOUND`.
+
+**The ids do not exist.** The most asked for were 48374, 42455, 56057 and 54061; MyAnimeList's own public page answers `404` for the four (checked 2026-12-24). Three of the four are still among the MyAnimeList ids AniList gives, so an app that takes its ids from there keeps asking.
+
+**What changed.** When a refresh ends in `NOT_FOUND` and there is no copy to serve, `withCache` writes the `cache_entries` row with `source_status = 'not_found'` and an expiry one hour ahead (`rememberMissing` in `cacheable.ts`). Until then the same key answers `404` from one D1 read, with no lease and no fetch, and so does a request that was waiting for that refresh. It follows the parser version like any other row.
+
+| Decision | Why |
+| --- | --- |
+| One hour, not the six of a page | A title just approved or an episode just listed was a `404` minutes before. One hour already turns any number of requests into at most 24 a day per id |
+| Not under `user:` | A name can be registered at any moment, and a name somebody typed is not something to keep |
+| An expired `not_found` row counts as no row | The retention cron deletes a title's cache entry and keeps its detail row; read as that copy's bookkeeping, the row would serve a deleted title as stale |
+| A stored copy is still served stale | Unchanged: nothing is written over the bookkeeping of a copy that exists |
+
+The message of the `404` was "Unable to refresh this resource.", which reads like a failure worth retrying. It now says that MyAnimeList is the one answering `404`. The code and the status are the same.
 
 ## Health and configuration errors
 

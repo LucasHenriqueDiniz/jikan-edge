@@ -170,7 +170,8 @@
         <b>6 h</b> for most resources and <b>2 h</b> for user lists. A cache miss fetches the public page once, parses it,
         and persists the normalized result (a 30 s per-resource lease prevents thundering herds). If a refresh fails and a
         stale copy exists, you still get <code>200</code> with <code>meta.stale: true</code>. Valid cached data is never
-        replaced by a suspicious upstream document.</p>
+        replaced by a suspicious upstream document. When MyAnimeList answers <code>404</code>, that answer is kept for
+        <b>1 h</b>, except for users.</p>
             </section>
 
       <section id="self-hosting">
