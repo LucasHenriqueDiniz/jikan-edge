@@ -77,7 +77,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/characters/:id/manga` | same detail URL (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/characters/:id/voices` | same detail URL (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/characters/:id/pictures` | `https://myanimelist.net/character/:id/x/pics` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/producers?q=` | `https://myanimelist.net/anime/producer` (full directory; `q` filtered locally) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/producers?q=` | `https://myanimelist.net/anime/producer`, plus the companies of the stored anime (`q` filtered locally) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/producers/:id` | `https://myanimelist.net/anime/producer/:id` | `producers`, `cache_entries` | 6 h |
 | GET | `/v1/producers/:id/full` | same detail URL, richer parse | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/producers/:id/external` | same route as `full` (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
@@ -375,7 +375,15 @@ Measured side by side against Tenrai on the 70 routes both serve, then every div
 
 **Payload shape changes** (one-way for consumers, rewritten in place by migration `0013` so the stale fallback cannot serve the old shape): `alternateNames` string → list; character `nicknames` new, taken out of `name`. The episode list's cache key gained `:page:1`; its old rows are deleted with the other old-version list rows rather than renamed, because a rename collides with the rows the new code writes before the migration runs.
 
-**Producer search** was left as it is: `/anime/producer` lists 930 producers and lacks some (Toei Video, 141). The search form's `<select name="p">` lists 2,833 — a complete public list — but only ids and names, so moving the search onto it would change the entry shape. Recorded for a later decision.
+**Producer search** was left as it was then: `/anime/producer` lists 930 producers and lacks some (Toei Video, 141). The search form's `<select name="p">` lists 2,833, but only ids and names, so moving the search onto it would change the entry shape. Answered on 2026-12-24, below.
+
+**The producers the directory leaves out (2026-12-24, #70).** `?q=mappa`, `?q=wit studio` and `?q=aniplex` answered an empty list: MyAnimeList's directory page links 931 of its 2,861 producers. The other names come from the anime this API has stored, whose pages name their studios, producers and licensors with the id. Nothing new is asked of MyAnimeList.
+
+- **`count` is a number for all of them, and for these it is ours**: how many stored anime name the company in any of the three roles, one anime once. Checked against MyAnimeList's own number for the 922 producers that have both: 911 equal, 920 within one, 45 titles apart in 21,864. Counting only studios matched 540. Where the directory has a number, the directory's is the one served.
+- **What runs.** The cron `23 */6 * * *` calls `ProducerCensusService`: it reads `anime` in ranges of 1,500 ids with a pause between them, and stores one list under `catalog:producers:census`. A failure keeps the list of the run before. The route merges that list into the directory on every read, so the directory's own cache and parser version did not change.
+- **Cost.** A run is 44 reads, about 3 s of SQL (70 ms each, 199 ms at worst in two runs), 216 thousand rows read and one written. Four a day are 26 million rows read a month, 0.1% of the 25 billion the plan includes. Each call of the route reads one more row, of 132 KB.
+- **The guard.** The companies are added only while the census is within 5% of the directory's titles. A self-hosted instance with few anime stored keeps answering the directory alone, instead of saying that MAPPA has two.
+- **Still missing: 24 producers** of the 2,861, small ones that no stored anime names (`Kadokawa Games`, `CBC Radio`). They are left out rather than listed with an invented zero.
 
 ## Empty title pages answered 502 (2026-11-05)
 
@@ -688,7 +696,7 @@ One real request to each of the 97 routes, and the MyAnimeList page behind each 
 | External links, `website` | `…/The_World&#039;s_Finest…`, a dead link | Only `&amp;` was decoded, or nothing. |
 | `random/users` | `502` on nearly every call | See "Random picks" above: it drew from `users` (4,794 rows), of which 21 still had the cache entry the profile flow falls back on. |
 
-Two more were left as issues: #70 (the producer directory page links 931 of the 2,861 producers) and #71 (`startDate` and rank on the rankings, answered the same day with new fields).
+Two more were left as issues and answered the same day: #70 (the producer directory page links 931 of the 2,861 producers) with the companies of the stored anime, and #71 (`startDate` and rank on the rankings) with new fields.
 
 ## Health and configuration errors
 

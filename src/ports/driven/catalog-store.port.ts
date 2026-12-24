@@ -5,6 +5,7 @@ import type { MediaType, UserMediaListEntry } from '../../domain/list-entry';
 import type { MangaDetail } from '../../domain/manga';
 import type { PersonDetail } from '../../domain/person';
 import type { ProducerDetail } from '../../domain/producer';
+import type { CompanyTitles } from '../../domain/producer-list';
 import type { RandomKind } from '../../domain/random';
 import type { UserProfile, UserStatistics } from '../../domain/user';
 import type { Favorites } from '../../domain/user-favorites';
@@ -131,6 +132,14 @@ export interface CatalogStore {
    */
   readonly retention: {
     pruneExpiredBefore(cutoff: string, limit: number): Promise<PrunedBatch>;
+  };
+  /**
+   * The companies the stored anime name, for the producers MyAnimeList's directory leaves out. It reads
+   * a range of ids per call, for the same reason as `retention`: the caller paces the work.
+   */
+  readonly producerCensus: {
+    topAnimeId(): Promise<number>;
+    companiesBetween(after: number, upTo: number): Promise<CompanyTitles[]>;
   };
 }
 

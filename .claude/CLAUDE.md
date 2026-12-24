@@ -18,7 +18,7 @@ To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge
 
 ## Layout
 
-`src/source/` MAL client, URLs, page markers · `src/parsers/` pure HTML parsers (`html.ts` = shared helpers) · `src/domain/` · `src/ports/driven/` interfaces the services depend on · `src/repositories/` + `src/adapters/` D1 · `src/services/` (`cacheable.ts` = `withCache`) · `src/http/` routes, query contract, errors · `src/scheduled.ts` retention cron · `migrations/` · `tests/` (`fixtures/*-real.html` are real MAL bytes) · `site/` the site, pages sharing `site.css` and `site.js` (`changelog.html`, `openapi.json` generated) · `docs/routes.md` per-route contract and its evidence · `docs/architecture/ARCHITECTURE.md` structure of record, with the accepted divergences and known gaps · `docs/README.md` index of the rest.
+`src/source/` MAL client, URLs, page markers · `src/parsers/` pure HTML parsers (`html.ts` = shared helpers) · `src/domain/` · `src/ports/driven/` interfaces the services depend on · `src/repositories/` + `src/adapters/` D1 · `src/services/` (`cacheable.ts` = `withCache`) · `src/http/` routes, query contract, errors · `src/scheduled.ts` crons (retention, producer census) · `migrations/` · `tests/` (`fixtures/*-real.html` are real MAL bytes) · `site/` the site, pages sharing `site.css` and `site.js` (`changelog.html`, `openapi.json` generated) · `docs/routes.md` per-route contract and its evidence · `docs/architecture/ARCHITECTURE.md` structure of record, with the accepted divergences and known gaps · `docs/README.md` index of the rest.
 
 ## Working rules
 

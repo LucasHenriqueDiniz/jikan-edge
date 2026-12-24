@@ -4,7 +4,13 @@ import { PRODUCER_PARSER_VERSION, type ProducerDetail } from '../domain/producer
 import { PRODUCER_FULL_PARSER_VERSION, type ProducerFull } from '../domain/producer-full';
 import { parseProducerDetail } from '../parsers/producer-detail.parser';
 import { parseProducerFull } from '../parsers/producer-full.parser';
-import { PRODUCER_LIST_PARSER_VERSION, type ProducerListEntry } from '../domain/producer-list';
+import {
+  type CompanyTitles,
+  completeDirectory,
+  PRODUCER_CENSUS_KEY,
+  PRODUCER_LIST_PARSER_VERSION,
+  type ProducerListEntry,
+} from '../domain/producer-list';
 import { parseProducersList } from '../parsers/producers-list.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -59,10 +65,11 @@ export class ProducerService {
       },
       requestId,
     );
+    // MyAnimeList's directory leaves two thirds of the producers out: the census has the rest.
+    const census = await this.catalog.get<CompanyTitles[]>(PRODUCER_CENSUS_KEY);
+    const data = completeDirectory(result.data, census, producerDetailUrl);
     const query = (rawQuery ?? '').trim().toLowerCase();
-    return query
-      ? { ...result, data: result.data.filter((entry) => entry.name.toLowerCase().includes(query)) }
-      : result;
+    return { ...result, data: query ? data.filter((entry) => entry.name.toLowerCase().includes(query)) : data };
   }
 
   async detail(rawId: string, requestId: string): Promise<ServiceResponse<ProducerDetail>> {
