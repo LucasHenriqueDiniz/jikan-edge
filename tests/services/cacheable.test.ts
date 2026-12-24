@@ -898,7 +898,11 @@ describe('sourceError', () => {
   it('says a 404 is MyAnimeList answering, not a failed refresh', () => {
     const error = sourceError({ kind: 'not_found', metadata: { ...metadata, status: 404 } });
 
-    expect(error).toMatchObject({ code: 'NOT_FOUND', status: 404, message: expect.stringContaining('does not exist') });
+    expect(error).toMatchObject({
+      code: 'NOT_FOUND',
+      status: 404,
+      message: expect.stringContaining('MyAnimeList has no such page'),
+    });
   });
 
   it('keeps the generic message for any other suspicious page', () => {

@@ -79,15 +79,15 @@ export function sourceError(
 }
 
 /**
- * MyAnimeList's own 404. The message says whose answer it is: until 2026-12-24 it was "Unable to refresh
- * this resource.", which reads like a failure worth retrying, and ids that MyAnimeList deleted or merged
- * were asked for thousands of times a week.
+ * MyAnimeList has no such page: a 404, or a page that says so. The message says whose answer it is: until
+ * 2026-12-24 it was "Unable to refresh this resource.", which reads like a failure worth retrying, and ids
+ * that MyAnimeList deleted or merged were asked for thousands of times a week.
  */
 export const missingError = (): ServiceError =>
   new ServiceError(
     'NOT_FOUND',
     404,
-    'MyAnimeList answers 404 for this resource: it does not exist there, or it was removed or merged into another entry.',
+    'MyAnimeList has no such page: it never existed there, or it was removed or merged into another entry.',
   );
 
 /**
@@ -199,8 +199,8 @@ function isKnownMissing(deps: CacheDeps, cache: CacheEntry | null, parserVersion
 }
 
 /**
- * Stores that MyAnimeList answered 404, so that asking again costs one read instead of a MyAnimeList
- * request and two lease writes. Awaited while the lease is still held, so a request waiting for it reads
+ * Stores that MyAnimeList has no such page, so that asking again costs two primary-key reads instead of a
+ * MyAnimeList request and two lease writes. Awaited while the lease is still held, so a request waiting for it reads
  * this row instead of asking MyAnimeList too. Best effort: the caller gets the same 404 either way.
  *
  * Not for users: a name that does not exist can be registered at any moment, and a name somebody typed
