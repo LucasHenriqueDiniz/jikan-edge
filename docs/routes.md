@@ -148,6 +148,8 @@ The new source is richer than the old one, so the payload changed shape: each en
 
 **`?filter=` on `top/anime` and `top/manga` (2026-07-30)**, mapped to MAL's `type=`. **The vocabulary differs between the two media, and this was measured, not deduced by symmetry**: anime accepts Jikan's four (`airing`, `upcoming`, `bypopularity`, `favorite`) and each one changes the top entry; manga accepts **only `bypopularity` and `favorite`** — comparing id sets, `publishing` and `upcoming` return exactly the same list as the unfiltered page (50 of 50 identical), because `topmanga.php` has no such tabs. Jikan lists all four for manga; two of them do nothing there. An invalid value is a 400 `INVALID_FILTER` with that medium's accepted list. **The validation is ours out of necessity**: MAL silently ignores an unknown `type=` and serves the unfiltered list with a 200, so passing the raw value through would turn `?filter=bogus` into a wrong list that looks right. The filter goes into the cache key.
 
+**`rank`, `aired` and `published` on the rankings (2026-12-24, #71).** The four routes answer `rank`, the number MAL prints in the row's first cell, so with `?filter=` it is the position in that list and not the detail's `rank`. `top/anime` gained `aired` and `top/manga` gained `published`, `{ from, to, string }` like the detail's. The line on the page has a month at most, so `from`/`to` are `"1998-04"`, `"1998"` or `null`, the partial dates search and seasons already use. Shapes seen in 450 rows of nine pages: `Apr 1998 - Apr 1999`, `Aug 1989 -`, `2001 - 2001`, `2001 - Sep 2003`, `2027 -` and `-`. **`startDate` still holds the whole line, on purpose**: it is not a date, but apps read it as it is, and the right dates have their own field. A copy saved before this change and served while MAL is down lacks the new fields until the next refresh.
+
 **Fix of 2026-12-22 — `type` was cut to its first word.** `Light Novel (6 vols)` gave `Light` and `TV Special (1 eps)` gave `TV`. The type is now everything before the parenthesis: 10 `Light Novel` on the first page of `top/manga` and 3 `TV Special` on that of `top/anime`, the detail routes' own words.
 
 **A deliberate divergence, not a gap**: `duration` keeps MAL's punctuation (`"24 min. per ep."`, against Jikan's `"24 min per ep"`) — it is what the page says, and this API reports the source rather than tidying it.
@@ -686,7 +688,7 @@ One real request to each of the 97 routes, and the MyAnimeList page behind each 
 | External links, `website` | `…/The_World&#039;s_Finest…`, a dead link | Only `&amp;` was decoded, or nothing. |
 | `random/users` | `502` on nearly every call | See "Random picks" above: it drew from `users` (4,794 rows), of which 21 still had the cache entry the profile flow falls back on. |
 
-Two more were left as issues, because they change what a field holds: #70 (the producer directory page links 931 of the 2,861 producers) and #71 (`startDate` and rank on the rankings).
+Two more were left as issues: #70 (the producer directory page links 931 of the 2,861 producers) and #71 (`startDate` and rank on the rankings, answered the same day with new fields).
 
 ## Health and configuration errors
 

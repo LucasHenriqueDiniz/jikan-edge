@@ -1,15 +1,18 @@
 import { z } from 'zod';
+import type { DateRange } from '../domain/anime';
 import type { MangaListEntry } from '../domain/manga';
-import { decodeHtml, imageFrom, numeric, ParserError } from './html';
+import { dateRangeSchema, decodeHtml, imageFrom, numeric, ParserError, parseMonthRange, rankingPosition } from './html';
 
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
+  rank: z.number().int().positive().nullable(),
   title: z.string().min(1),
   imageUrl: z.string().url().nullable(),
   score: z.number().nullable(),
   type: z.string().nullable(),
   volumes: z.number().nullable(),
   startDate: z.string().nullable(),
+  published: dateRangeSchema,
   members: z.number().nullable(),
 });
 
@@ -28,17 +31,20 @@ function rowInformation(row: string): {
   type: string | null;
   volumes: number | null;
   startDate: string | null;
+  published: DateRange;
   members: number | null;
 } {
   const match = row.match(/<div class="information[^"]*">([\s\S]*?)<\/div>/i);
-  if (!match) return { type: null, volumes: null, startDate: null, members: null };
+  if (!match) return { type: null, volumes: null, startDate: null, published: parseMonthRange(null), members: null };
   const segments = match[1].split(/<br\s*\/?>/i).map((segment) => decodeHtml(segment));
   const [typeVolumes, startDate, membersText] = segments;
   const volumesMatch = typeVolumes?.match(/\((\d+)/);
   return {
     type: typeVolumes?.match(/^([^(]+?)\s*(?:\(|$)/)?.[1] ?? null,
     volumes: volumesMatch ? Number(volumesMatch[1]) : null,
+    // The whole line, and not a date: apps read it since before `published` existed, so it stays as it is.
     startDate: startDate || null,
+    published: parseMonthRange(startDate || null),
     members: numeric(membersText?.match(/([\d,]+)/)?.[1] ?? null),
   };
 }
@@ -51,7 +57,14 @@ export function parseTopManga(html: string): MangaListEntry[] {
     if (!malId) continue;
     const { title, imageUrl } = rowImage(row);
     const score = numeric(row.match(/class="text on score-label[^"]*">([\d.]+)<\/span>/i)?.[1] ?? null);
-    const candidate = { malId, title: title ?? '', imageUrl, score, ...rowInformation(row) };
+    const candidate = {
+      malId,
+      rank: rankingPosition(row),
+      title: title ?? '',
+      imageUrl,
+      score,
+      ...rowInformation(row),
+    };
     const parsed = entrySchema.safeParse(candidate);
     if (parsed.success) entries.push(parsed.data);
   }

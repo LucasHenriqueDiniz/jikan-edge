@@ -5,6 +5,7 @@ export interface TopCharacterWorkRef {
 
 export interface TopCharacterEntry {
   malId: number;
+  rank: number | null;
   name: string;
   nameKanji: string | null;
   imageUrl: string | null;
@@ -13,4 +14,5 @@ export interface TopCharacterEntry {
   favorites: number | null;
 }
 
-export const TOP_CHARACTERS_PARSER_VERSION = 'top-characters-html-v2';
+// v3: `rank`.
+export const TOP_CHARACTERS_PARSER_VERSION = 'top-characters-html-v3';

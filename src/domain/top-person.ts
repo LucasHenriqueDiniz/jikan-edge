@@ -1,5 +1,6 @@
 export interface TopPersonEntry {
   malId: number;
+  rank: number | null;
   name: string;
   nameKanji: string | null;
   imageUrl: string | null;
@@ -7,4 +8,5 @@ export interface TopPersonEntry {
   favorites: number | null;
 }
 
-export const TOP_PEOPLE_PARSER_VERSION = 'top-people-html-v2';
+// v3: `rank`.
+export const TOP_PEOPLE_PARSER_VERSION = 'top-people-html-v3';

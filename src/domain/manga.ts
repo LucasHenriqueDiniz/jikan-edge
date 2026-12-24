@@ -37,14 +37,17 @@ export interface MangaDetail {
   fetchedAt: string;
 }
 
+// A row of the ranking. `rank` and `published` read like `TopAnimeEntry`'s `rank` and `aired`.
 export interface MangaListEntry {
   malId: number;
+  rank: number | null;
   title: string;
   imageUrl: string | null;
   score: number | null;
   type: string | null;
   volumes: number | null;
   startDate: string | null;
+  published: DateRange;
   members: number | null;
 }
 
@@ -57,4 +60,5 @@ export const MANGA_PARSER_VERSION = 'manga-html-v4';
 //
 // v2: `type` was cut to its first word ("Light Novel" came out as "Light").
 // v3: titles still held HTML entities ("Omniscient Reader&#039;s Viewpoint").
-export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v3';
+// v4: `rank` and `published`.
+export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v4';

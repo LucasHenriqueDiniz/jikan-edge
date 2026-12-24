@@ -10,6 +10,7 @@ describe('top people parser', () => {
     expect(entries).toEqual([
       {
         malId: 118,
+        rank: 1,
         name: 'Kamiya, Hiroshi',
         nameKanji: '神谷 浩史',
         imageUrl: 'https://cdn.myanimelist.net/images/voiceactors/1/66163.jpg',
@@ -18,6 +19,7 @@ describe('top people parser', () => {
       },
       {
         malId: 185,
+        rank: 2,
         name: 'Hanazawa, Kana',
         nameKanji: '花澤 香菜',
         imageUrl: 'https://cdn.myanimelist.net/images/voiceactors/3/69318.jpg',

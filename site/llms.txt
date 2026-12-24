@@ -19,7 +19,7 @@ The former base URL `https://jikan-edge.lucas-hdo.workers.dev` still points at t
 - Rate limits, per IP (an IPv6 client counts as its /64 network), global across every route (not per route): 30 requests / 10 s burst, 60 requests / minute sustained. Exceeding either answers `429 RATE_LIMITED` with a `Retry-After` header. Treat the numbers as an operational target, not an exact contract — enforcement is per Cloudflare colo and eventually consistent.
 - `page` starts at 1 and is capped at 1000 (each distinct page costs a real upstream fetch on a cache miss). `limit` (the two user-list routes only) is 1–300, default 100.
 - Genres, themes, demographics, studios, authors, producers and licensors are `{ malId, name, url }[]`, not `string[]` — the id was always in the page, just unexposed before.
-- `aired`/`published` are `{ from, to, string }`; `from`/`to` are `null` when MAL's own page does not give a full day/month/year.
+- `aired`/`published` are `{ from, to, string }`; `from`/`to` are `null` when MAL's own page does not give a full day/month/year. In the rankings (`/v1/top/anime`, `/v1/top/manga`), which only show months, they are `YYYY-MM` or `YYYY`; `startDate` there is MAL's whole text, not a date.
 
 ## Docs
 

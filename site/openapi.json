@@ -6063,6 +6063,13 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "rank": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
                           "title": {
                             "type": "string",
                             "minLength": 1
@@ -6098,6 +6105,34 @@
                               "null"
                             ]
                           },
+                          "aired": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "to": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "string": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to",
+                              "string"
+                            ]
+                          },
                           "members": {
                             "type": [
                               "number",
@@ -6107,12 +6142,14 @@
                         },
                         "required": [
                           "malId",
+                          "rank",
                           "title",
                           "imageUrl",
                           "score",
                           "type",
                           "episodes",
                           "startDate",
+                          "aired",
                           "members"
                         ]
                       }
@@ -9744,6 +9781,13 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "rank": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
                           "title": {
                             "type": "string",
                             "minLength": 1
@@ -9779,6 +9823,34 @@
                               "null"
                             ]
                           },
+                          "published": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "to": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "string": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to",
+                              "string"
+                            ]
+                          },
                           "members": {
                             "type": [
                               "number",
@@ -9788,12 +9860,14 @@
                         },
                         "required": [
                           "malId",
+                          "rank",
                           "title",
                           "imageUrl",
                           "score",
                           "type",
                           "volumes",
                           "startDate",
+                          "published",
                           "members"
                         ]
                       }
@@ -9943,6 +10017,13 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "rank": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
                           "name": {
                             "type": "string",
                             "minLength": 1
@@ -10009,6 +10090,7 @@
                         },
                         "required": [
                           "malId",
+                          "rank",
                           "name",
                           "nameKanji",
                           "imageUrl",
@@ -11812,6 +11894,13 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "rank": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          },
                           "name": {
                             "type": "string",
                             "minLength": 1
@@ -11844,6 +11933,7 @@
                         },
                         "required": [
                           "malId",
+                          "rank",
                           "name",
                           "nameKanji",
                           "imageUrl",
