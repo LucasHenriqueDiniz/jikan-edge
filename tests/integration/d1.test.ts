@@ -122,6 +122,41 @@ describe('D1 integration: persistence and cache', () => {
     if (!expired) throw new Error('expected the overwritten entry to be readable back');
     expect(cache.isFresh(expired)).toBe(false);
   });
+  // D1 bills rows written and an index entry counts as one, so the lease table carries no index besides
+  // its key (migration 0015, issue #65). An index added back shows here as a 2 or a 3.
+  it('writes one row to take a lease, one to take over an expired one and one to release it', async () => {
+    const written: number[] = [];
+    const counting = {
+      prepare: (sql: string) => ({
+        bind: (...values: unknown[]) => ({
+          run: async () => {
+            const result = await bindings.DB.prepare(sql)
+              .bind(...values)
+              .run();
+            written.push(result.meta.rows_written);
+            return result;
+          },
+        }),
+      }),
+    } as unknown as D1Database;
+    const locks = new RefreshLockRepository(counting);
+    expect(await locks.acquire('anime:1:detail', 'first', -1)).toBe(true);
+    expect(await locks.acquire('anime:1:detail', 'second')).toBe(true);
+    await locks.release('anime:1:detail', 'second');
+    expect(written).toEqual([1, 1, 1]);
+  });
+  it('gives a lease to one of many refreshes racing for a key, and to the next once it is released', async () => {
+    const locks = new RefreshLockRepository(bindings.DB);
+    const owners = Array.from({ length: 12 }, (_, i) => `owner-${i}`);
+    const taken = await Promise.all(owners.map((owner) => locks.acquire('manga:2:detail', owner)));
+    expect(taken.filter(Boolean)).toHaveLength(1);
+    const winner = owners[taken.indexOf(true)];
+    // Releasing with another owner's id leaves the lease where it is.
+    await locks.release('manga:2:detail', 'someone-else');
+    expect(await locks.acquire('manga:2:detail', 'late')).toBe(false);
+    await locks.release('manga:2:detail', winner);
+    expect(await locks.acquire('manga:2:detail', 'late')).toBe(true);
+  });
   it('moves the expiry of a failed refresh forward only, and only for the copy it read', async () => {
     const cache = new CacheRepository(bindings.DB);
     const row = { resourceKey: 'failing', fetchedAt, sourceStatus: 'success', parserVersion: 'test' };
