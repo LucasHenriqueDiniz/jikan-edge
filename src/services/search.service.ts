@@ -31,7 +31,10 @@ import {
   withCache,
 } from './cacheable';
 
-const MAX_QUERY_LENGTH = 64;
+// MyAnimeList's own limit, on its five searches: "Your search text must be no more than 100 characters in
+// length." (2026-12-24). It counts characters, not bytes: 100 kana search normally. Until then this was
+// 64, which refused the full title of many an anime made from a light novel.
+const MAX_QUERY_LENGTH = 100;
 
 // An exact-title search on MAL 303-redirects to the entity's detail page; MalClient follows the
 // redirect, so metadata.finalUrl is a detail URL like https://myanimelist.net/anime/1/Cowboy_Bebop.
@@ -288,7 +291,11 @@ export class SearchService {
   private validateQuery(rawQuery: string | undefined): string {
     const query = (rawQuery ?? '').trim();
     if (!query || query.length > MAX_QUERY_LENGTH)
-      throw new ServiceError('INVALID_QUERY', 400, 'Query parameter "q" is required and must be 1-64 characters.');
+      throw new ServiceError(
+        'INVALID_QUERY',
+        400,
+        `Query parameter "q" is required and must be 1-${MAX_QUERY_LENGTH} characters.`,
+      );
     return query;
   }
 

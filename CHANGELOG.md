@@ -10,7 +10,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); to be confirmed (the remembered
-`404`).
+`404`, and searches of up to 100 characters).
 
 ### Added
 
@@ -68,6 +68,11 @@ Found by comparing the 80 routes that read a MyAnimeList page with the page itse
   how many anime saved by this API name the company, and it matched MyAnimeList's own number in 911 of the
   922 producers that have both. The entries that were already there are the same.
   *Before:* `GET /v1/producers?q=mappa` → `[]`. *After:* `[{ "malId": 569, "name": "MAPPA", "count": 127, … }]`.
+- **A search takes up to 100 characters.** The limit was 64, shorter than MyAnimeList's own, so searching a
+  long title by its full name was refused. It applies to `q` in `/v1/anime`, `/v1/manga`, `/v1/characters`,
+  `/v1/people` and `/v1/users`.
+  *Before:* `GET /v1/anime?q=Yuusha Party wo Tsuihou sareta Beast Tamer, Saikyoushu no Nekomimi Shoujo to Deau`
+  → `400 INVALID_QUERY`. *After:* `200`, with that anime first.
 - **`/v1/random/users` answers again.** It drew any user ever saved, and nearly all of them have no copy
   left to serve since MyAnimeList blocked profile pages, so it answered `502` almost every time. It now
   draws only among the profiles that can be served.

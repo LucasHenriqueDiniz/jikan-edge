@@ -139,7 +139,7 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 
 | Parameter | Accepted values | Notes |
 | --- | --- | --- |
-| `q` | 1–64 characters | Optional — a filters-only search with no `q` is valid |
+| `q` | 1–100 characters, MyAnimeList's own limit | Optional — a filters-only search with no `q` is valid |
 | `page` | 1–1000 | 50 results per page |
 | `type` | anime: `tv` `ova` `movie` `special` `ona` `music` `cm` `pv` `tv_special` · manga: `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` | |
 | `status` | `airing`/`publishing`, `complete`/`finished`, `upcoming` · manga also `hiatus`, `discontinued` | |
