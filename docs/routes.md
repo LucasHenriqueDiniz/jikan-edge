@@ -756,7 +756,7 @@ It mirrors Jikan's own public policy (3 req/s, 60 req/min). Exceeded → 429 `RA
 
 ## Cache flow
 
-A fresh hit makes no fetch to MAL. A miss makes one fetch from the source, writes the normalized data and then `cache_entries`. Stale cache is returned if the refresh fails; with no cache, the failure becomes an HTTP error. The lease is per resource and lasts 30 seconds. Since 2026-08-27 the refresh is **no longer synchronous** on the request that crosses the TTL — see "Internal stale-while-revalidate" above. Since 2026-11-18 a request that finds the lease taken and nothing stored waits for that refresh instead of answering `503` — see "A request that arrives during another one's refresh waits for it" above.
+A fresh hit makes no fetch to MAL. A miss makes one fetch from the source, writes the normalized data and then `cache_entries`. Stale cache is returned if the refresh fails; with no cache, the failure becomes an HTTP error. The lease is per resource and lasts 30 seconds; taking it writes one row in D1 and releasing it another (three and one until migration `0015`). Since 2026-08-27 the refresh is **no longer synchronous** on the request that crosses the TTL — see "Internal stale-while-revalidate" above. Since 2026-11-18 a request that finds the lease taken and nothing stored waits for that refresh instead of answering `503` — see "A request that arrives during another one's refresh waits for it" above.
 
 ### D1 row size ceiling and `507 PAYLOAD_TOO_LARGE` (2026-08-27)
 

@@ -11,7 +11,14 @@
   "routes": [{ "pattern": "jikan.lucashdo.com", "custom_domain": true }],
   // Static landing site at "/" — asset-first routing keeps /v1/* and /health on the Worker.
   "assets": { "directory": "./site" },
-  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // Every request logs one `operation_metric` line (route, status, cache, timing), and every warning and
+  // error is kept. What is off is the automatic log of each invocation, 92% of the bytes (2.7 KB against
+  // 0.24 KB, measured 2026-12-24): since 2026-12-01 Cloudflare bills logs by volume, and at this traffic
+  // they alone were about to fill the 50 GB included. `wrangler tail` still shows whole invocations, live.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false }
+  },
   // Cache retention (src/scheduled.ts): every ten minutes, delete cache entries expired more than 14
   // days ago, in paced batches. Without it nothing is ever deleted and D1 grows toward its fixed
   // 10 GB ceiling — 4.46 GB on 2026-11-16, most of it one scraper's friends lists.

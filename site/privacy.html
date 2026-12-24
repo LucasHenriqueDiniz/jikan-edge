@@ -105,7 +105,7 @@ footer a { color: var(--paper-dim); }
     <h1>Privacy</h1>
     <p class="lede">jikan-edge is a stateless-by-design API: no accounts, no cookies, no client-side storage.
     This page explains, plainly, what actually happens to a request.</p>
-    <p class="stamp">Last updated 2026-12-21 · applies to the maintainer's public instance at
+    <p class="stamp">Last updated 2026-12-24 · applies to the maintainer's public instance at
     jikan.lucashdo.com (and its legacy hostname jikan-edge.lucas-hdo.workers.dev, the same Worker)
     — see the note on self-hosted copies below.</p>
 
@@ -129,9 +129,10 @@ footer a { color: var(--paper-dim); }
 
     <section id="logs">
       <h2>Request logs</h2>
-      <p>Cloudflare Workers Observability is enabled for this deployment, which means Cloudflare's own
-      infrastructure logs requests (method, path, status, timing) for operating and debugging the Worker. Those logs
-      are Cloudflare's, governed by
+      <p>Cloudflare Workers Observability is enabled for this deployment, which means Cloudflare stores what the
+      Worker writes to its log: one line per request (path, status, cache status, timing), plus warnings and errors.
+      The automatic log Workers can keep of each call, with its headers, is turned off. Those logs are kept by
+      Cloudflare, governed by
       <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy</a>,
       not something this application controls or exports elsewhere. The metrics this application itself emits
       (<code>console.log</code>, visible only in that same Cloudflare log stream) record route, cache status and
