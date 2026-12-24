@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime API code examples · jikan-edge</title>
+<meta name="description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
+<link rel="canonical" href="https://jikan.lucashdo.com/examples">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jikan-edge">
+<meta property="og:url" content="https://jikan.lucashdo.com/examples">
+<meta property="og:title" content="Anime API code examples · jikan-edge">
+<meta property="og:description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
+<meta property="og:image" content="https://jikan.lucashdo.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
+<meta name="twitter:title" content="Anime API code examples · jikan-edge">
+<meta name="twitter:description" content="Short, working examples for a free anime and manga API with no key: show an anime card, list what airs today, search as you type, read a user's statistics and respect the rate limit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples" aria-current="page">Examples</a>
+      <a href="/status">Status</a>
+      <a href="/changelog">Changelog</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="sky band">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap band-text">
+  <h1>Examples</h1>
+  <p>Short pieces of code to copy, with their result next to them. No key and no library: paste one
+  into a page or a script and it runs.</p>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+<div class="wrap">
+  <div class="doc" style="padding-bottom:80px">
+    <section class="recipe" id="card">
+      <div>
+        <h2>Show an anime card</h2>
+        <p>One request gives the cover, the score and the number of episodes. The id is the number in the title's MyAnimeList address. In Python, send a <code>User-Agent</code> of your own: the default one is refused with a <code>403</code>.</p>
+        <div class="code" data-code>
+          <div class="code-head"><button type="button" class="pill" data-tab="card-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="card-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="card-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
+          <pre id="card-JavaScript"><span class="cl"><span class="k">const</span> url = <span class="s">'https://jikan.lucashdo.com/v1/anime/52991'</span>;
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> (<span class="k">await</span> fetch(url)).json();
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> cover = <span class="k">new</span> Image();
+</span><span class="cl">cover.src = data.images.medium;
+</span><span class="cl">cover.alt = <span class="s">''</span>;
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> card = document.createElement(<span class="s">'article'</span>);
+</span><span class="cl"><span class="k">const</span> facts = <span class="s">`★ ${data.score}, ${data.episodes} episodes`</span>;
+</span><span class="cl">card.append(cover, <span class="s">`${data.title}: ${facts}`</span>);
+</span><span class="cl">document.body.append(card);
+</span></pre>
+          <pre id="card-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">url = <span class="s">"https://jikan.lucashdo.com/v1/anime/52991"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl">anime = json.load(urlopen(request))[<span class="s">"data"</span>]
+</span><span class="cl">
+</span><span class="cl">print(anime[<span class="s">"title"</span>], anime[<span class="s">"score"</span>], anime[<span class="s">"episodes"</span>])
+</span></pre>
+          <pre id="card-curl" hidden><span class="cl"><span class="k">curl</span> https://jikan.lucashdo.com/v1/anime/<span class="n">52991</span>
+</span></pre>
+        </div>
+      </div>
+      <div class="live"><div class="ticket" data-live="/v1/anime/52991"></div></div>
+    </section>
+
+    <section class="recipe" id="today">
+      <div>
+        <h2>List what is on TV today</h2>
+        <p>The schedule is grouped by the day it airs in Japan, so the day has to be Tokyo's, not yours. It has only what is still airing: a show leaves after its last episode, so the end of a season is short.</p>
+        <div class="code" data-code>
+          <div class="code-head"><button type="button" class="pill" data-tab="today-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="today-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="today-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
+          <pre id="today-JavaScript"><span class="cl"><span class="k">const</span> today = <span class="k">new</span> Date().toLocaleDateString(<span class="s">'en-US'</span>, {
+</span><span class="cl" style="--in:2">  weekday: <span class="s">'long'</span>,
+</span><span class="cl" style="--in:2">  timeZone: <span class="s">'Asia/Tokyo'</span>,
+</span><span class="cl">}).toLowerCase();
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com/v1/schedules'</span>;
+</span><span class="cl"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">`${api}?filter=${today}`</span>);
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> response.json();
+</span><span class="cl">
+</span><span class="cl"><span class="k">for</span> (<span class="k">const</span> { title, score } <span class="k">of</span> data) {
+</span><span class="cl" style="--in:2">  console.log(title, score ?? <span class="s">'no score yet'</span>);
+</span><span class="cl">}
+</span></pre>
+          <pre id="today-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">tokyo = datetime.now(timezone(timedelta(hours=<span class="n">9</span>)))
+</span><span class="cl">today = tokyo.strftime(<span class="s">"%A"</span>).lower()
+</span><span class="cl">
+</span><span class="cl">url = f<span class="s">"https://jikan.lucashdo.com/v1/schedules?filter={today}"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl"><span class="k">for</span> anime <span class="k">in</span> json.load(urlopen(request))[<span class="s">"data"</span>]:
+</span><span class="cl" style="--in:4">    print(anime[<span class="s">"title"</span>], anime[<span class="s">"score"</span>] <span class="k">or</span> <span class="s">"no score yet"</span>)
+</span></pre>
+          <pre id="today-curl" hidden><span class="cl">day=$(TZ=Asia/Tokyo LC_ALL=C date +%A | tr A-Z a-z)
+</span><span class="cl"><span class="k">curl</span> <span class="s">"https://jikan.lucashdo.com/v1/schedules?filter=$day"</span>
+</span></pre>
+        </div>
+      </div>
+      <div class="live"><div class="ticket" data-live="today"></div></div>
+    </section>
+
+    <section class="recipe" id="search">
+      <div>
+        <h2>Search while someone types</h2>
+        <p>Wait for a pause in the typing and drop the request before it, or a fast typist reaches the limit of 30 requests in 10 seconds.</p>
+        <div class="code" data-code>
+          <div class="code-head"><button type="button" class="pill" data-tab="search-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
+          <pre id="search-JavaScript"><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com/v1/anime?'</span>;
+</span><span class="cl"><span class="k">const</span> input = document.querySelector(<span class="s">'input'</span>);
+</span><span class="cl"><span class="k">let</span> timer, request;
+</span><span class="cl">
+</span><span class="cl">input.addEventListener(<span class="s">'input'</span>, () =&gt; {
+</span><span class="cl" style="--in:2">  clearTimeout(timer);
+</span><span class="cl" style="--in:2">  timer = setTimeout(search, <span class="n">400</span>);
+</span><span class="cl">});
+</span><span class="cl">
+</span><span class="cl"><span class="k">async</span> <span class="k">function</span> search() {
+</span><span class="cl" style="--in:2">  request?.abort();
+</span><span class="cl" style="--in:2">  request = <span class="k">new</span> AbortController();
+</span><span class="cl" style="--in:2">  <span class="k">const</span> q = input.value.trim();
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (!q) <span class="k">return</span>;
+</span><span class="cl">
+</span><span class="cl" style="--in:2">  <span class="k">const</span> { signal } = request;
+</span><span class="cl" style="--in:2">  <span class="k">const</span> url = api + <span class="k">new</span> URLSearchParams({ q });
+</span><span class="cl" style="--in:2">  <span class="k">try</span> {
+</span><span class="cl" style="--in:4">    <span class="k">const</span> response = <span class="k">await</span> fetch(url, { signal });
+</span><span class="cl" style="--in:4">    <span class="k">const</span> { data, error } = <span class="k">await</span> response.json();
+</span><span class="cl" style="--in:4">    <span class="k">if</span> (error) <span class="k">throw</span> <span class="k">new</span> Error(error.message);
+</span><span class="cl" style="--in:4">    console.log(data.map((anime) =&gt; anime.title));
+</span><span class="cl" style="--in:2">  } <span class="k">catch</span> (reason) {
+</span><span class="cl" style="--in:4">    <span class="k">if</span> (reason.name !== <span class="s">'AbortError'</span>) <span class="k">throw</span> reason;
+</span><span class="cl" style="--in:2">  }
+</span><span class="cl">}
+</span></pre>
+        </div>
+      </div>
+      <div class="live"><label class="find" style="background:var(--panel)"><span class="vh">Search anime</span><input type="search" id="type" placeholder="Type a title…" value="frieren" autocomplete="off"></label><div class="ticket" data-live="search"></div></div>
+    </section>
+
+    <section class="recipe" id="stats">
+      <div>
+        <h2>Read a user's numbers</h2>
+        <p>Statistics and lists of any user with a public list. Favorites and the rest of the profile are <a href="/status">stopped for now</a>.</p>
+        <div class="code" data-code>
+          <div class="code-head"><button type="button" class="pill" data-tab="stats-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="stats-Python" aria-pressed="false">Python</button><button type="button" class="pill" data-tab="stats-curl" aria-pressed="false">curl</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
+          <pre id="stats-JavaScript"><span class="cl"><span class="k">const</span> user = <span class="s">'https://jikan.lucashdo.com/v1/users/Xinil'</span>;
+</span><span class="cl"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">`${user}/statistics`</span>);
+</span><span class="cl"><span class="k">const</span> { data, meta } = <span class="k">await</span> response.json();
+</span><span class="cl">
+</span><span class="cl">console.log(data.anime.completed, <span class="s">'anime completed'</span>);
+</span><span class="cl">console.log(data.manga.chaptersRead, <span class="s">'chapters read'</span>);
+</span><span class="cl">console.log(<span class="s">'counted at'</span>, meta.fetchedAt);
+</span></pre>
+          <pre id="stats-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl">url = <span class="s">"https://jikan.lucashdo.com/v1/users/Xinil/statistics"</span>
+</span><span class="cl">request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl">stats = json.load(urlopen(request))[<span class="s">"data"</span>]
+</span><span class="cl">
+</span><span class="cl">print(stats[<span class="s">"anime"</span>][<span class="s">"completed"</span>], <span class="s">"anime completed"</span>)
+</span><span class="cl">print(stats[<span class="s">"manga"</span>][<span class="s">"chaptersRead"</span>], <span class="s">"chapters read"</span>)
+</span></pre>
+          <pre id="stats-curl" hidden><span class="cl"><span class="k">curl</span> https://jikan.lucashdo.com/v1/users/Xinil/statistics
+</span></pre>
+        </div>
+      </div>
+      <div class="live"><div class="ticket" data-live="/v1/users/Xinil/statistics"></div></div>
+    </section>
+
+    <section class="recipe" id="limit">
+      <div>
+        <h2>Wait when you reach the limit</h2>
+        <p>A <code>429</code> says how many seconds to wait, in <code>Retry-After</code>. So does a <code>503</code> worth repeating. Any other error is final: repeating it gives the same answer.</p>
+        <div class="code" data-code>
+          <div class="code-head"><button type="button" class="pill" data-tab="limit-JavaScript" aria-pressed="true">JavaScript</button><button type="button" class="pill" data-tab="limit-Python" aria-pressed="false">Python</button><button type="button" class="pill copy" data-copy-code>Copy</button></div>
+          <pre id="limit-JavaScript"><span class="cl"><span class="k">const</span> api = <span class="s">'https://jikan.lucashdo.com'</span>;
+</span><span class="cl">
+</span><span class="cl"><span class="k">async</span> <span class="k">function</span> get(path, tries = <span class="n">3</span>) {
+</span><span class="cl" style="--in:2">  <span class="k">const</span> response = <span class="k">await</span> fetch(api + path);
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (response.ok) <span class="k">return</span> response.json();
+</span><span class="cl">
+</span><span class="cl" style="--in:2">  <span class="k">const</span> { headers } = response;
+</span><span class="cl" style="--in:2">  <span class="k">const</span> seconds = Number(headers.get(<span class="s">'Retry-After'</span>));
+</span><span class="cl" style="--in:2">  <span class="k">if</span> (!seconds || tries === <span class="n">1</span>) {
+</span><span class="cl" style="--in:4">    <span class="k">throw</span> <span class="k">new</span> Error((<span class="k">await</span> response.json()).error.code);
+</span><span class="cl" style="--in:2">  }
+</span><span class="cl" style="--in:2">  <span class="k">await</span> <span class="k">new</span> Promise((go) =&gt; setTimeout(go, seconds * <span class="n">1000</span>));
+</span><span class="cl" style="--in:2">  <span class="k">return</span> get(path, tries - <span class="n">1</span>);
+</span><span class="cl">}
+</span><span class="cl">
+</span><span class="cl"><span class="k">const</span> { data } = <span class="k">await</span> get(<span class="s">'/v1/manga/2'</span>);
+</span></pre>
+          <pre id="limit-Python" hidden><span class="cl"><span class="k">import</span> json
+</span><span class="cl"><span class="k">import</span> time
+</span><span class="cl"><span class="k">from</span> urllib.error <span class="k">import</span> HTTPError
+</span><span class="cl"><span class="k">from</span> urllib.request <span class="k">import</span> Request, urlopen
+</span><span class="cl">
+</span><span class="cl"><span class="k">def</span> get(path):
+</span><span class="cl" style="--in:4">    url = <span class="s">"https://jikan.lucashdo.com"</span> + path
+</span><span class="cl" style="--in:4">    request = Request(url, headers={<span class="s">"User-Agent"</span>: <span class="s">"my-app/1.0"</span>})
+</span><span class="cl" style="--in:4">    <span class="k">for</span> attempt <span class="k">in</span> range(<span class="n">3</span>):
+</span><span class="cl" style="--in:8">        <span class="k">try</span>:
+</span><span class="cl" style="--in:12">            <span class="k">return</span> json.load(urlopen(request))
+</span><span class="cl" style="--in:8">        <span class="k">except</span> HTTPError <span class="k">as</span> error:
+</span><span class="cl" style="--in:12">            wait = int(error.headers.get(<span class="s">"Retry-After"</span>, <span class="n">0</span>))
+</span><span class="cl" style="--in:12">            <span class="k">if</span> <span class="k">not</span> wait:
+</span><span class="cl" style="--in:16">                <span class="k">raise</span>
+</span><span class="cl" style="--in:12">            time.sleep(wait)
+</span><span class="cl" style="--in:4">    <span class="k">raise</span> RuntimeError(<span class="s">"Still busy after three tries"</span>)
+</span><span class="cl">
+</span><span class="cl">manga = get(<span class="s">"/v1/manga/2"</span>)[<span class="s">"data"</span>]
+</span></pre>
+        </div>
+      </div>
+      <div class="live"><div class="ticket" id="limit-ticket" style="--line:#ffb8ab"><div class="t-err"><strong>429</strong><span class="stamp-code">RATE_LIMITED</span><p>Too many requests.</p><p><b>Retry-After: 10</b></p></div><div class="t-stub"><span><small>What the API sends. This one is a sample, not a live answer.</small></span></div></div></div>
+    </section>
+
+    <section>
+      <h2>Next</h2>
+      <p>All 97 routes, with a runner for each, are in the <a href="/docs">documentation</a>. For a typed client, generate it
+      from <a href="/openapi.json">openapi.json</a>. If an AI agent writes your code, give it <a href="/llms.txt">llms.txt</a>.</p>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
+  </div>
+</footer>
+<script type="module">
+const { $, $$, call, SKELETON } = JK;
+
+$$('[data-code]').forEach((block) => {
+  const tabs = $$('[data-tab]', block);
+  tabs.forEach((tab) => tab.addEventListener('click', () => tabs.forEach((other) => {
+    other.setAttribute('aria-pressed', String(other === tab));
+    document.getElementById(other.dataset.tab).hidden = other !== tab;
+  })));
+  $('[data-copy-code]', block).addEventListener('click', (e) => JK.copy($('pre:not([hidden])', block).textContent, e.currentTarget, 'Copied'));
+});
+
+function show(paper, result) {
+  paper.style.setProperty('--line', JK.lineOf(result.path));
+  paper.innerHTML = JK.ticket(result);
+  JK.arrive(paper);
+}
+const today = JK.tokyo().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+const near = new IntersectionObserver((entries) => entries.forEach((entry) => {
+  if (!entry.isIntersecting) return;
+  near.unobserve(entry.target);
+  const wanted = entry.target.dataset.live;
+  if (wanted === 'search') { search(); return; }
+  call(wanted === 'today' ? '/v1/schedules?filter=' + today : wanted).then((result) => show(entry.target, result));
+}), { rootMargin: '200px' });
+$$('[data-live]').forEach((paper) => { paper.innerHTML = SKELETON; near.observe(paper); });
+JK.arrive($('#limit-ticket'));
+
+// The search box runs the recipe printed beside it.
+const input = $('#type'), paper = $('[data-live="search"]');
+const idle = '<div class="t-err"><p>Type a title above. Results appear when you pause.</p></div><div class="t-stub"></div>';
+let timer, request;
+input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 400); });
+async function search() {
+  request?.abort();
+  request = new AbortController();
+  const q = input.value.trim();
+  if (!q) { paper.innerHTML = idle; return; }
+  paper.className = 'ticket'; paper.innerHTML = SKELETON;
+  try { show(paper, await call('/v1/anime?' + new URLSearchParams({ q }), { signal: request.signal })); } catch (reason) { if (reason.name !== 'AbortError') throw reason; }
+}
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+</script>
+</body>
+</html>

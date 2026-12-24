@@ -8,7 +8,24 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-24
 
-Published version: to be confirmed.
+Published versions: `749928f9` (everything under Fixed); to be confirmed (the new site).
+
+### Added
+
+- **A page for the state of the service, and one with working examples.** [`/status`](https://jikan.lucashdo.com/status)
+  calls nine routes from your browser and says what answered, how fast and how old the data is; it also
+  says what is stopped, and why. [`/examples`](https://jikan.lucashdo.com/examples) has five short pieces
+  of code in JavaScript, Python and curl next to their live result.
+
+### Changed
+
+- **A browser that opens an address that does not exist gets a page.** It used to show the JSON error.
+  Only a request that asks for `text/html` by name, outside `/v1`, `/v4` and `/health`, gets it: the
+  status is still `404`, and every other client, curl and `fetch` included, still gets the same JSON.
+  *Before:* `GET /nope` in a browser → `{"error":{"code":"NOT_FOUND",…}}`. *After:* a page that links to
+  the home page and the docs.
+- **The site was redrawn, and its fonts are its own.** No page loads anything from Google Fonts any
+  more. Every address, every section link and every API response is the same.
 
 ### Fixed
 

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API status · jikan-edge</title>
+<meta name="description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
+<link rel="canonical" href="https://jikan.lucashdo.com/status">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jikan-edge">
+<meta property="og:url" content="https://jikan.lucashdo.com/status">
+<meta property="og:title" content="API status · jikan-edge">
+<meta property="og:description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
+<meta property="og:image" content="https://jikan.lucashdo.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
+<meta name="twitter:title" content="API status · jikan-edge">
+<meta name="twitter:description" content="Is the jikan-edge anime and manga API up right now? Live checks of each group of routes, made from your browser, and what is known to be stopped.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status" aria-current="page">Status</a>
+      <a href="/changelog">Changelog</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="sky band">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap band-text">
+  <h1>Service status</h1>
+  <p>Each line below is a real request, made from your browser when this page opened. Nothing here is a
+  recording, and no history is kept.</p>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+<div class="wrap">
+  <div class="doc" style="padding-bottom:80px">
+    <div class="verdict" id="verdict" aria-live="polite">
+      <div><h2>Checking the lines…</h2><p>Nine requests, one after the other.</p></div>
+      <button type="button" class="btn" id="again" disabled>Check again</button>
+    </div>
+    <ul class="ops" id="ops">
+      <li class="op wait" data-path="/health" style="--line:var(--l-general)"><span class="badge" aria-hidden="true">+</span><div><h3>API and database</h3><p><code>/health</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/anime/1" style="--line:var(--l-anime)"><span class="badge" aria-hidden="true">A</span><div><h3>Anime</h3><p><code>/v1/anime/1</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/manga/2" style="--line:var(--l-manga)"><span class="badge" aria-hidden="true">M</span><div><h3>Manga</h3><p><code>/v1/manga/2</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/characters/1" style="--line:var(--l-characters)"><span class="badge" aria-hidden="true">C</span><div><h3>Characters and people</h3><p><code>/v1/characters/1</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/top/anime" style="--line:var(--l-top)"><span class="badge" aria-hidden="true">T</span><div><h3>Rankings</h3><p><code>/v1/top/anime</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/seasons/now" style="--line:var(--l-seasons)"><span class="badge" aria-hidden="true">S</span><div><h3>Seasons and schedule</h3><p><code>/v1/seasons/now</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/anime?q=cowboy+bebop" style="--line:var(--l-genres)"><span class="badge" aria-hidden="true">Q</span><div><h3>Search</h3><p><code>/v1/anime?q=cowboy+bebop</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/users/Xinil/statistics" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User lists and statistics</h3><p><code>/v1/users/Xinil/statistics</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op wait" data-path="/v1/random/anime" style="--line:var(--l-random)"><span class="badge" aria-hidden="true">R</span><div><h3>Random</h3><p><code>/v1/random/anime</code></p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Waiting</span></li>
+      <li class="op off" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">U</span><div><h3>User profiles</h3><p>Profile, favorites, friends, clubs, reviews. Not checked here.</p></div><i class="bit" aria-hidden="true"><b></b><b></b><b></b></i><span class="say">Stopped</span></li>
+    </ul>
+    <noscript><p>The checks need JavaScript. <a href="/health">/health</a> answers the same question in JSON.</p></noscript>
+
+    <div class="duo">
+    <div id="profiles">
+      <h2>Why user profiles are stopped</h2>
+      <p>Since 7 December 2026 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API
+      runs. Profile, <code>full</code>, <code>about</code>, <code>favorites</code>, <code>userupdates</code>,
+      <code>friends</code>, <code>clubs</code>, <code>reviews</code> and <code>recommendations</code> of a user
+      cannot be refreshed. A page saved before that is still served, marked <code>meta.stale: true</code>; any other
+      answers <code>502 UPSTREAM_SUSPICIOUS</code>. Trying again does not help while the block lasts. Anime lists,
+      manga lists and statistics still update, from MyAnimeList's official API.</p>
+      <p>This page does not test those routes: each test would send one more request to a page MyAnimeList blocks.</p>
+    </div>
+    <div>
+      <h2>What the words mean</h2>
+      <ul>
+        <li><b>Running</b>: it answered, with fresh data.</li>
+        <li><b>Old copy</b>: it answered with saved data past its time. A new copy is usually on its way.</li>
+        <li><b>No answer</b>: it failed for you just now. Try again before you conclude it is down.</li>
+        <li><b>The trains</b>: each one runs at the speed of its answer. A fast answer makes a fast train, a slow one
+        a slow train, and no answer leaves it standing at a red signal.</li>
+      </ul>
+      <p>For a monitor, <a href="/health"><code>/health</code></a> answers in JSON and says whether the database is
+      reachable. What changed and when is in the <a href="/changelog">changelog</a>. A problem that lasts belongs in a
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/issues" target="_blank" rel="noopener">GitHub issue</a>.
+      <span id="version"></span></p>
+    </div>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
+  </div>
+</footer>
+<script type="module">
+const { $, $$, call } = JK;
+const items = $$('.op[data-path]');
+const again = $('#again');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function read(item, result) {
+  const say = $('.say', item), note = $('p', item);
+  const path = '<code>' + JK.esc(result.path) + '</code>';
+  const body = result.body || {};
+  // Pixels a second: about 580 for an instant answer, 340 at 150 ms, 125 at 900 ms, never under 100.
+  item.style.setProperty('--speed', (100 + 480 * JK.pace(result.ms)).toFixed(0));
+  if (result.status === 429) { note.innerHTML = path + ' reached the rate limit of your connection. That is not a failure.'; return ['wait', 'Not checked', say]; }
+  if (result.path === '/health') {
+    const database = body.data && body.data.checks && body.data.checks.database;
+    const fine = result.ok && database === 'ok';
+    note.innerHTML = path + (result.ok ? ' answered in ' + result.ms + ' ms. Database: ' + JK.esc(database) + '.' : ' did not answer.');
+    if (result.version) $('#version').textContent = 'Version running now: ' + result.version.slice(0, 8) + '.';
+    return [fine ? 'ok' : 'bad', fine ? 'Running' : result.ok ? 'Degraded' : 'No answer', say];
+  }
+  if (!result.ok) { note.innerHTML = path + (result.status ? ' answered ' + result.status + ' ' + JK.esc((body.error || {}).code || '') + '.' : ' did not answer.'); return ['bad', 'No answer', say]; }
+  const old = result.cache === 'stale';
+  note.innerHTML = path + ' answered in ' + result.ms + ' ms' + (result.cache === 'miss' ? ', fetched from MyAnimeList just now.' : result.cache === 'local' ? ', from what is saved.' : ', with data from ' + JK.age(result.meta.fetchedAt) + ' ago.');
+  return [old ? 'old' : 'ok', old ? 'Old copy' : 'Running', say];
+}
+
+async function check() {
+  again.disabled = true;
+  items.forEach((item) => { item.className = 'op wait'; $('.say', item).textContent = 'Checking'; });
+  let bad = 0, old = 0, skipped = 0;
+  for (const item of items) {
+    const [state, word, say] = read(item, await call(item.dataset.path));
+    item.className = 'op ' + state; say.textContent = word;
+    if (state === 'bad') bad += 1; if (state === 'old') old += 1; if (state === 'wait') skipped += 1;
+    await wait(120);
+  }
+  const total = items.length;
+  $('#verdict h2').textContent = bad === total ? 'The API is not answering you' : skipped === total ? 'Not checked: too many requests from your connection' : bad ? bad + (bad === 1 ? ' line has' : ' lines have') + ' a problem right now' : skipped ? 'Checked in part: too many requests from your connection' : 'Running, except user profiles';
+  $('#verdict p').textContent = (total - bad - skipped) + ' of ' + total + ' answered' + (old ? ', ' + old + ' with an old copy' : '') + '. Checked at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', from your browser.';
+  setTimeout(() => { again.disabled = false; }, 10000);
+}
+// The loop each train runs on, drawn to the size of its line.
+const size = new ResizeObserver((entries) => entries.forEach(({ target, contentRect: { width: w, height: h } }) => {
+  const r = h / 2 - 3;
+  target.style.setProperty('--path', `path("M${r + 3} 3H${w - r - 3}A${r} ${r} 0 0 1 ${w - r - 3} ${h - 3}H${r + 3}A${r} ${r} 0 0 1 ${r + 3} 3Z")`);
+  target.style.setProperty('--len', (2 * (w - h) + 2 * Math.PI * r).toFixed(1));
+  target.style.setProperty('--fit', Math.min(1, w / 420).toFixed(2)); // a short loop on a phone keeps its trains readable
+}));
+$$('.op .bit').forEach((line) => size.observe(line));
+again.addEventListener('click', check);
+check();
+setInterval(() => { if (!document.hidden && !again.disabled) check(); }, 300000);
+</script>
+</body>
+</html>

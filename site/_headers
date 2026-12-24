@@ -6,8 +6,8 @@
 
 # Security headers for the pages and files in site/. Like the rule above, this file reaches static
 # assets only: /v1/*, /health and every other Worker response never read it, so it cannot touch the
-# API's CORS. No Content-Security-Policy: the pages run inline scripts and load Google Fonts, and a
-# policy that blocks needs testing against both first.
+# API's CORS. No Content-Security-Policy: the pages run inline scripts and load covers from MyAnimeList's
+# image server, and a policy that blocks needs testing against both first.
 #
 # X-Frame-Options stops another site from framing these pages; it has no effect on og.png or any
 # other file embedded with <img>. Permissions-Policy leaves the clipboard alone, which the copy
@@ -18,3 +18,7 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000
+
+# The fonts never change under the same name, so a second page costs no font request.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

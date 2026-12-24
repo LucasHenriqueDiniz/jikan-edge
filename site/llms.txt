@@ -26,8 +26,10 @@ The former base URL `https://jikan-edge.lucas-hdo.workers.dev` still points at t
 - Full route reference, live try-it-out: https://jikan.lucashdo.com/docs
 - Route reference source, with the evidence behind each route's behaviour: https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md
 - Self-hosting guide (run your own copy on your own Cloudflare account): https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md
+- Working examples in JavaScript, Python and curl: https://jikan.lucashdo.com/examples
 - Changelog: https://jikan.lucashdo.com/changelog
 - Privacy: https://jikan.lucashdo.com/privacy
+- Service status, live checks made from the browser: https://jikan.lucashdo.com/status
 - Health check (also reports whether this instance's database is reachable): https://jikan.lucashdo.com/health
 
 ## Known limitations

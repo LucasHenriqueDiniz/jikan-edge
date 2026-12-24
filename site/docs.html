@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Documentation — jikan-edge</title>
+<title>Anime API docs · jikan-edge</title>
 <meta name="description" content="Full route reference for jikan-edge: 97 GET routes over public MyAnimeList data, with response conventions, rate limits and a live try-it-out runner.">
 <link rel="canonical" href="https://jikan.lucashdo.com/docs">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/docs">
-<meta property="og:title" content="Documentation — jikan-edge">
+<meta property="og:title" content="Anime API docs · jikan-edge">
 <meta property="og:description" content="Full route reference for jikan-edge: 97 GET routes over public MyAnimeList data, with response conventions, rate limits and a live try-it-out runner.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="Documentation — jikan-edge">
+<meta name="twitter:title" content="Anime API docs · jikan-edge">
 <meta name="twitter:description" content="Route reference for all 97 jikan-edge endpoints, with a live try-it-out runner.">
 <script type="application/ld+json">
 {
@@ -31,191 +31,83 @@
 }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-<style>
-:root {
-  --ink: #0b0e14;
-  --ink-2: #10141d;
-  --panel: #131826;
-  --line: #232a3a;
-  --paper: #e9e5d9;
-  --paper-dim: #9aa0ae;
-  /* WCAG AA: #5d6474 measured 2.98-3.26:1 on --ink, --ink-2 and --panel; this is 4.53:1 or more on all three. */
-  --paper-faint: #7a8191;
-  --vermillion: #ff4b33;
-  --gold: #d8b46a;
-  --teal: #6fd3c7;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --display: "Bricolage Grotesque", system-ui, sans-serif;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { background: var(--ink); color: var(--paper); font-family: var(--display); font-weight: 350; line-height: 1.6; }
-::selection { background: var(--vermillion); color: var(--ink); }
-a { color: inherit; }
-code { font-family: var(--mono); font-size: .85em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--gold); }
-.topline { height: 3px; background: linear-gradient(90deg, var(--vermillion) 0%, var(--vermillion) 30%, var(--gold) 60%, transparent 100%); }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-header { padding: 18px 0; border-bottom: 1px solid var(--line); }
-header .wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
-.brand .kanji { color: var(--vermillion); font-size: 20px; line-height: 1; }
-.brand .name { font-weight: 700; font-size: 17px; letter-spacing: -.02em; }
-.brand .name em { font-style: normal; color: var(--vermillion); }
-.brand .docs-tag { font-family: var(--mono); font-size: 11px; color: var(--paper-faint); letter-spacing: .15em; text-transform: uppercase; }
-header nav { margin-left: auto; display: flex; gap: 4px; }
-header nav a { text-decoration: none; color: var(--paper-dim); font-size: 14px; padding: 6px 12px; border-radius: 999px; }
-header nav a:hover { color: var(--paper); background: var(--panel); }
-
-.layout { display: grid; grid-template-columns: 230px 1fr; gap: 40px; padding: 40px 0 80px; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static !important; max-height: none !important; } }
-.sidebar { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.sidebar h4 { font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--paper-faint); margin: 18px 0 6px; }
-.sidebar h4:first-child { margin-top: 0; }
-.sidebar a { display: block; text-decoration: none; color: var(--paper-dim); font-size: 13.5px; padding: 4px 10px; border-left: 2px solid var(--line); }
-.sidebar a:hover { color: var(--vermillion); border-left-color: var(--vermillion); }
-/* Marks the section being read. The weight and the bar on the left carry the state together, so it
-   does not depend on color alone. */
-.sidebar a.active { color: var(--paper); border-left-color: var(--vermillion); background: var(--vermillion-soft); font-weight: 600; }
-.sidebar a:focus-visible { outline: 2px solid var(--vermillion); outline-offset: -2px; }
-
-main h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
-main .lede { color: var(--paper-dim); margin-top: 12px; max-width: 70ch; }
-.basebar {
-  margin-top: 20px; font-family: var(--mono); font-size: 13px;
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 8px;
-  padding: 10px 14px; display: inline-flex; gap: 10px; align-items: center; cursor: pointer;
-}
-.basebar:hover { border-color: var(--vermillion); }
-.basebar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
-.basebar .copy { color: var(--paper-faint); font-size: 11px; }
-
-section { margin-top: 56px; scroll-margin-top: 24px; }
-section > h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-section > h2 .count { font-family: var(--mono); font-size: 12px; color: var(--vermillion); font-weight: 400; margin-left: 10px; }
-section > p.note { color: var(--paper-dim); font-size: 14.5px; margin-top: 12px; max-width: 78ch; }
-/* Numbered steps: the setup sequence is an order, and running prose hid that. */
-.steps { list-style: none; counter-reset: step; margin: 20px 0 0; max-width: 78ch; }
-.steps > li { counter-increment: step; position: relative; padding-left: 38px; margin-top: 18px; }
-.steps > li::before {
-  content: counter(step); position: absolute; left: 0; top: 1px;
-  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 12px; color: var(--ink); background: var(--vermillion);
-}
-.steps > li > b { display: block; font-size: 15px; font-weight: 600; }
-.steps > li > span { display: block; color: var(--paper-dim); font-size: 14px; margin-top: 3px; }
-.steps pre.block { margin-top: 10px; }
-/* Block label: separates the command from its response, which used to share the same <pre>. */
-.blk-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--paper-faint); margin: 14px 0 -4px; }
-/* A caveat that changes the plan decision; it deserves weight, not a sentence buried in a paragraph. */
-.callout { display: flex; gap: 12px; margin-top: 24px; padding: 14px 16px; max-width: 78ch;
-  border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 10px; background: var(--ink-2); }
-.callout .ico { color: var(--gold); font-size: 15px; line-height: 1.5; }
-.callout p { color: var(--paper-dim); font-size: 14px; margin: 0; }
-.callout b { color: var(--paper); }
-
-/* conventions blocks */
-.conv { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 20px; }
-.conv .card { background: var(--ink-2); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
-.conv .card h3 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
-.conv .card p, .conv .card li { font-size: 13.5px; color: var(--paper-dim); }
-.conv .card ul { margin: 6px 0 0 16px; }
-.conv .card li { margin-bottom: 4px; }
-pre.block {
-  font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: var(--paper-dim);
-  background: var(--ink-2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 14px 16px; margin-top: 10px; overflow-x: auto;
-}
-pre.block .k { color: var(--gold); } pre.block .s { color: var(--teal); } pre.block .n { color: var(--vermillion); }
-
-/* route rows */
-.route { border: 1px solid var(--line); border-radius: 10px; background: var(--ink-2); margin-top: 12px; overflow: hidden; }
-.route-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
-.route-row .method { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--teal); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; }
-.route-row .path { font-family: var(--mono); font-size: 13.5px; color: var(--paper); word-break: break-all; }
-.route-row .desc { font-size: 13px; color: var(--paper-faint); flex-basis: 100%; margin-left: 2px; }
-.route-row .desc b { color: var(--paper-dim); font-weight: 550; }
-.route-row .try {
-  margin-left: auto; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
-  color: var(--vermillion); background: transparent; border: 1px solid var(--vermillion);
-  border-radius: 6px; padding: 4px 12px; transition: all .15s; white-space: nowrap;
-}
-.route-row .try:hover { background: var(--vermillion); color: var(--ink); }
-.route-out { display: none; border-top: 1px dashed var(--line); padding: 12px 16px; font-family: var(--mono); font-size: 12px; }
-.route-out.open { display: block; }
-.route-out .meta { display: flex; gap: 14px; color: var(--paper-faint); font-size: 11.5px; margin-bottom: 8px; flex-wrap: wrap; }
-.route-out .meta .ok { color: var(--teal); } .route-out .meta .err { color: var(--vermillion); }
-.route-out pre { max-height: 320px; overflow: auto; white-space: pre; line-height: 1.55; color: var(--paper-dim); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.route-out pre .k { color: var(--gold); } .route-out pre .s { color: var(--teal); } .route-out pre .n { color: var(--vermillion); }
-
-/* not served table */
-.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--ink-2); margin-top: 16px; }
-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-th { text-align: left; font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--paper-faint); padding: 10px 14px; border-bottom: 1px solid var(--line); }
-td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--paper-dim); }
-td:first-child { white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-.tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--vermillion); color: var(--vermillion); white-space: nowrap; }
-
-footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--paper-faint); font-size: 13px; }
-footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
-footer a { color: var(--paper-dim); }
-</style>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
 </head>
 <body>
-<div class="topline"></div>
-
-<header>
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="kanji">時間</span>
-      <span class="name">jikan<em>-edge</em></span>
-      <span class="docs-tag">/ docs</span>
-    </a>
-    <nav>
-      <a href="/">Home</a>
-      <a href="/#try">Playground</a>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status">Status</a>
       <a href="/changelog">Changelog</a>
       <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
     </nav>
   </div>
 </header>
-
-<div class="wrap">
-  <div class="layout">
-    <aside class="sidebar" id="sidebar">
-      <h4>Guide</h4>
-      <a href="#conventions">Conventions</a>
-      <a href="#rate-limits">Rate limits</a>
-      <a href="#caching">Caching</a>
-      <a href="#self-hosting">Self-hosting</a>
-      <a href="#llms">For LLMs &amp; agents</a>
-      <h4>Routes</h4>
-      <!-- group links injected by JS -->
-      <span id="sidebar-groups"></span>
-      <a href="#not-served">Not served</a>
-    </aside>
-
-    <main>
-      <h1>API Documentation</h1>
-      <p class="lede">97 GET routes under <code>/v1</code>, mirroring the Jikan v4 functional surface over public
-      MyAnimeList pages. No authentication, fully open CORS. Every route below has a <b>try</b> button that fires
-      a real request from your browser.</p>
-      <div class="basebar" id="basebar" title="Click to copy" role="button" tabindex="0">
-        <span class="dot"></span><span id="base-text">https://jikan.lucashdo.com</span><span class="copy">copy</span>
+<main id="main">
+<div class="sky band">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap band-text">
+  <h1>API documentation</h1>
+  <p>97 GET routes under <code>/v1</code>, mirroring the Jikan v4 functional surface over public
+  MyAnimeList pages. No authentication, fully open CORS. Every route below has a <b>Try</b> button that fires
+  a real request from your browser.</p>
+  <div class="hero-cta"><button type="button" class="baseurl" data-copy="base" aria-label="Copy the base URL"><span data-base>https://jikan.lucashdo.com</span><b data-label>Copy</b></button></div>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+<div class="wrap layout">
+    <aside class="side" aria-label="On this page">
+      <button type="button" class="side-toggle" aria-expanded="false" aria-controls="side-list">On this page <span aria-hidden="true">▾</span></button>
+      <div class="side-list" id="side-list">
+        <h2>Guide</h2>
+        <a href="#conventions">Conventions</a>
+        <a href="#rate-limits">Rate limits</a>
+        <a href="#caching">Caching</a>
+        <a href="#self-hosting">Self-hosting</a>
+        <a href="#llms">For LLMs &amp; agents</a>
+        <h2>Routes</h2>
+        <a href="#g-anime" style="--line:var(--l-anime)"><span class="badge s" aria-hidden="true">A</span>Anime</a>
+        <a href="#g-manga" style="--line:var(--l-manga)"><span class="badge s" aria-hidden="true">M</span>Manga</a>
+        <a href="#g-characters" style="--line:var(--l-characters)"><span class="badge s" aria-hidden="true">C</span>Characters</a>
+        <a href="#g-people" style="--line:var(--l-people)"><span class="badge s" aria-hidden="true">P</span>People</a>
+        <a href="#g-users" style="--line:var(--l-users)"><span class="badge s" aria-hidden="true">U</span>Users</a>
+        <a href="#g-seasons" style="--line:var(--l-seasons)"><span class="badge s" aria-hidden="true">S</span>Seasons &amp; Schedules</a>
+        <a href="#g-top" style="--line:var(--l-top)"><span class="badge s" aria-hidden="true">T</span>Top rankings</a>
+        <a href="#g-genres" style="--line:var(--l-genres)"><span class="badge s" aria-hidden="true">G</span>Genres</a>
+        <a href="#g-producers" style="--line:var(--l-producers)"><span class="badge s" aria-hidden="true">Pr</span>Producers</a>
+        <a href="#g-clubs" style="--line:var(--l-clubs)"><span class="badge s" aria-hidden="true">Cl</span>Clubs</a>
+        <a href="#g-magazines" style="--line:var(--l-magazines)"><span class="badge s" aria-hidden="true">Mz</span>Magazines</a>
+        <a href="#g-watch" style="--line:var(--l-watch)"><span class="badge s" aria-hidden="true">W</span>Watch</a>
+        <a href="#g-reviews" style="--line:var(--l-reviews)"><span class="badge s" aria-hidden="true">R</span>Reviews &amp; Recommendations</a>
+        <a href="#g-random" style="--line:var(--l-random)"><span class="badge s" aria-hidden="true">Rn</span>Random</a>
+        <a href="#g-general" style="--line:var(--l-general)"><span class="badge s" aria-hidden="true">+</span>General</a>
+        <a href="#not-served">Not served</a>
       </div>
+    </aside>
+    <div class="doc">
+      <label class="find"><span class="vh">Find a route</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.500" cy="8.500" r="6" fill="none" stroke="#ffbf47" stroke-width="3"/><path d="M13 13l5 5" stroke="#ffbf47" stroke-width="3" stroke-linecap="round"/></svg><input type="search" id="find" placeholder="Find a route: characters, reviews, schedule…" autocomplete="off" spellcheck="false"><output id="found"></output></label>
 
       <section id="conventions">
         <h2>Conventions</h2>
-        <div class="conv">
-          <div class="card">
+        <div class="duo">
+          <div>
             <h3>Response envelope</h3>
             <p>Every success is wrapped in <code>data</code> + <code>meta</code>. Field names are <b>camelCase</b> —
             functional parity with Jikan, not schema-identical cloning.</p>
-<pre class="block">{
+<pre class="block" tabindex="0">{
   <span class="k">"data"</span>: { … },
   <span class="k">"meta"</span>: {
     <span class="k">"cached"</span>: <span class="n">true</span>,
@@ -225,21 +117,21 @@ footer a { color: var(--paper-dim); }
   }
 }</pre>
           </div>
-          <div class="card">
+          <div>
             <h3>Errors</h3>
             <p>Errors return an <code>error</code> object with a stable machine-readable code and a request id
             you can quote when reporting issues.</p>
-<pre class="block">{
+<pre class="block" tabindex="0">{
   <span class="k">"error"</span>: {
     <span class="k">"code"</span>: <span class="s">"NOT_FOUND"</span>,
     <span class="k">"message"</span>: <span class="s">"Route not found."</span>,
     <span class="k">"requestId"</span>: <span class="s">"…"</span>
   }
 }</pre>
-            <p style="margin-top:8px">Common codes: <code>NOT_FOUND</code>, <code>INVALID_FILTER</code>,
+            <p>Common codes: <code>NOT_FOUND</code>, <code>INVALID_FILTER</code>,
             <code>RATE_LIMITED</code>, <code>UPSTREAM_SUSPICIOUS</code>, <code>NO_LOCAL_ENTRIES</code>.</p>
           </div>
-          <div class="card">
+          <div>
             <h3>Headers</h3>
             <ul>
               <li><code>X-Cache-Status</code> — <code>hit</code>, <code>miss</code>, <code>stale</code>, <code>local</code> (random routes), <code>rate_limited</code>, <code>error</code>, <code>unknown</code> (no cache behind the route, such as <code>/health</code>)</li>
@@ -250,7 +142,7 @@ footer a { color: var(--paper-dim); }
               <li><code>ETag</code> — on a <code>200</code> from <code>/v1</code>, except <code>/v1/random/*</code> (never cacheable); send it back as <code>If-None-Match</code> and an unchanged resource answers <code>304</code></li>
             </ul>
           </div>
-          <div class="card">
+          <div>
             <h3>Parameter rules</h3>
             <ul>
               <li><code>page</code> starts at 1</li>
@@ -261,7 +153,7 @@ footer a { color: var(--paper-dim); }
             </ul>
           </div>
         </div>
-      </section>
+            </section>
 
       <section id="rate-limits">
         <h2>Rate limits</h2>
@@ -270,7 +162,7 @@ footer a { color: var(--paper-dim); }
         <code>429 RATE_LIMITED</code> with a <code>Retry-After</code> header (<code>10</code> or <code>60</code>).
         Enforcement is per Cloudflare colo and eventually consistent — treat the numbers as an operational target,
         not an exact contract.</p>
-      </section>
+            </section>
 
       <section id="caching">
         <h2>Caching</h2>
@@ -279,41 +171,41 @@ footer a { color: var(--paper-dim); }
         and persists the normalized result (a 30 s per-resource lease prevents thundering herds). If a refresh fails and a
         stale copy exists, you still get <code>200</code> with <code>meta.stale: true</code>. Valid cached data is never
         replaced by a suspicious upstream document.</p>
-      </section>
+            </section>
 
       <section id="self-hosting">
-        <h2>Self-hosting <span class="count">MIT, no auth</span></h2>
+        <h2>Self-hosting <small>MIT, no auth</small></h2>
         <p class="note">Run your own copy on your own Cloudflare account. Four commands, no API key, nothing to
         register beyond the Cloudflare account itself.</p>
 
-        <ol class="steps">
+        <ol class="stepper">
           <li>
             <b>Get the code</b>
-            <span>Node 22.13 or newer, pnpm, and a Cloudflare account you can deploy Workers from.</span>
-            <pre class="block">git clone https://github.com/LucasHenriqueDiniz/jikan-edge
+            <p>Node 22.13 or newer, pnpm, and a Cloudflare account you can deploy Workers from.</p>
+            <pre class="block" tabindex="0">git clone https://github.com/LucasHenriqueDiniz/jikan-edge
 cd jikan-edge
 pnpm install</pre>
           </li>
           <li>
             <b>Create the database</b>
-            <span>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
-            Idempotent, so it reuses one you already made.</span>
-            <pre class="block">pnpm run setup</pre>
+            <p>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
+            Idempotent, so it reuses one you already made.</p>
+            <pre class="block" tabindex="0">pnpm run setup</pre>
           </li>
           <li>
             <b>Deploy</b>
-            <span>Publishing stays a separate, deliberate step; <code>setup</code> never does it for you.</span>
-            <pre class="block">npx wrangler deploy</pre>
+            <p>Publishing stays a separate, deliberate step; <code>setup</code> never does it for you.</p>
+            <pre class="block" tabindex="0">npx wrangler deploy</pre>
           </li>
           <li>
             <b>Confirm it came up</b>
-            <span><code>data.checks.database</code> answers <code>ok</code>, <code>not_migrated</code>,
+            <p><code>data.checks.database</code> answers <code>ok</code>, <code>not_migrated</code>,
             <code>not_configured</code> or <code>unavailable</code>, so one call names which of the three is wrong
-            instead of leaving you to interpret a 500.</span>
-            <p class="blk-label">Request</p>
-            <pre class="block">curl https://YOUR-WORKER.workers.dev/health</pre>
-            <p class="blk-label">What a healthy deploy returns</p>
-            <pre class="block">{
+            instead of leaving you to interpret a 500.</p>
+            <p class="lbl">Request</p>
+            <pre class="block" tabindex="0">curl https://YOUR-WORKER.workers.dev/health</pre>
+            <p class="lbl">What a healthy deploy returns</p>
+            <pre class="block" tabindex="0">{
   <span class="k">"data"</span>: {
     <span class="k">"status"</span>: <span class="s">"ok"</span>,
     <span class="k">"service"</span>: <span class="s">"jikan-edge"</span>,
@@ -323,8 +215,7 @@ pnpm install</pre>
           </li>
         </ol>
 
-        <div class="callout">
-          <span class="ico" aria-hidden="true">▲</span>
+        <div class="note-box">
           <p><b>Check the plan before you commit to it.</b> Workers Free caps CPU at <b>10 ms</b> per request, and this
           API measures p95 <b>27 ms</b> on a cache miss, so the heavier routes return <code>Error 1102</code> there.
           Cached responses and the light routes run fine.</p>
@@ -334,16 +225,216 @@ pnpm install</pre>
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">full self-hosting guide</a>
         covers the manual path, a troubleshooting table, and what running this responsibly asks of you: user agent,
         rate limits, cache TTLs and the source policy.</p>
+            </section>
+
+      <section id="g-anime" class="group" style="--line:var(--l-anime)">
+        <h2><span class="badge" aria-hidden="true">A</span>Anime <small>21 routes</small></h2>
+        <p class="note">Search accepts <code>q</code> (1–64 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> (comma-separated ids), <code>order_by</code> (start_date/score/episodes/end_date/type/members/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.</p>
+        <ul class="rt">
+          <li data-ex="/v1/anime?q=cowboy+bebop"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime?q=&amp;page=</code><p>Search anime — text query, filters, or both. 50 per page.</p></div></div></li>
+          <li data-ex="/v1/anime/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id</code><p>Anime detail.</p></div></div></li>
+          <li data-ex="/v1/anime/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/full</code><p>Detail plus theme songs (openings/endings).</p></div></div></li>
+          <li data-ex="/v1/anime/1/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/characters</code><p>Characters with voice actors.</p></div></div></li>
+          <li data-ex="/v1/anime/1/staff"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/staff</code><p>Staff with positions. Derived from the characters page — no extra upstream fetch.</p></div></div></li>
+          <li data-ex="/v1/anime/21/episodes?page=2"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/episodes</code><p>Episode list, 100 per page (<code>?page=</code>), each flagged <code>filler</code>/<code>recap</code>.</p></div></div></li>
+          <li data-ex="/v1/anime/1/episodes/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/episodes/:episode</code><p>Single episode: title, alt title, duration, aired date, synopsis, and the <code>filler</code>/<code>recap</code> flags.</p></div></div></li>
+          <li data-ex="/v1/anime/1/videos"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/videos</code><p>Trailers/PVs, music videos and episode videos.</p></div></div></li>
+          <li data-ex="/v1/anime/21/videos/episodes?page=2"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/videos/episodes?page=</code><p>Episode videos only, newest first, 40 per page.</p></div></div></li>
+          <li data-ex="/v1/anime/1/pictures"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/pictures</code><p>Picture gallery.</p></div></div></li>
+          <li data-ex="/v1/anime/1/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/statistics</code><p>Watching/completed/dropped counts and score distribution.</p></div></div></li>
+          <li data-ex="/v1/anime/1/news"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/news?page=</code><p>News entries for the title, 30 per page.</p></div></div></li>
+          <li data-ex="/v1/anime/1/forum"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/forum</code><p>Forum topics for the title.</p></div></div></li>
+          <li data-ex="/v1/anime/1/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/relations</code><p>Related entries (flat list). Derived from detail — no extra fetch.</p></div></div></li>
+          <li data-ex="/v1/anime/1/themes"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/themes</code><p>Opening/ending theme songs (projection of full).</p></div></div></li>
+          <li data-ex="/v1/anime/1/external"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/external</code><p>External links. Derived from detail.</p></div></div></li>
+          <li data-ex="/v1/anime/1/streaming"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/streaming</code><p>Streaming platforms. May return [] in production — availability is geo-dependent from Cloudflare’s network.</p></div></div></li>
+          <li data-ex="/v1/anime/1/recommendations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/recommendations</code><p>User recommendations for this title (single MAL page, no pagination).</p></div></div></li>
+          <li data-ex="/v1/anime/1/reviews"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/reviews?page=</code><p>Reviews, native MAL pagination.</p></div></div></li>
+          <li data-ex="/v1/anime/1/moreinfo"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/moreinfo</code><p>Curated free-text notes. Most titles have none — returns { "text": null }, not an error.</p></div></div></li>
+          <li data-ex="/v1/anime/1/userupdates"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/userupdates?page=</code><p>Recent member list updates (from the public stats page), 75 per page.</p></div></div></li>
+        </ul>
       </section>
 
-      <!-- route groups injected here -->
-      <div id="groups"></div>
+      <section id="g-manga" class="group" style="--line:var(--l-manga)">
+        <h2><span class="badge" aria-hidden="true">M</span>Manga <small>14 routes</small></h2>
+        <p class="note">Search behaves like anime search (same filters, minus <code>rating</code>; <code>type</code> accepts manga/novel/lightnovel/oneshot/doujin/manhwa/manhua; <code>status</code> also takes hiatus/discontinued; <code>order_by</code> uses volumes instead of episodes). <code>full</code> is a pure alias of detail — the MAL manga page already contains everything (no openings/streaming concept for manga).</p>
+        <ul class="rt">
+          <li data-ex="/v1/manga?q=berserk"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga?q=&amp;page=</code><p>Search manga — text query, filters, or both.</p></div></div></li>
+          <li data-ex="/v1/manga/2"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id</code><p>Manga detail (includes relations and external links).</p></div></div></li>
+          <li data-ex="/v1/manga/2/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/full</code><p>Alias of detail — see group note.</p></div></div></li>
+          <li data-ex="/v1/manga/2/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/characters</code><p>Characters.</p></div></div></li>
+          <li data-ex="/v1/manga/2/pictures"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/pictures</code><p>Picture gallery.</p></div></div></li>
+          <li data-ex="/v1/manga/2/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/statistics</code><p>Reading/completed/dropped counts and score distribution.</p></div></div></li>
+          <li data-ex="/v1/manga/2/news"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/news?page=</code><p>News entries, 30 per page.</p></div></div></li>
+          <li data-ex="/v1/manga/2/forum"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/forum</code><p>Forum topics.</p></div></div></li>
+          <li data-ex="/v1/manga/2/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/relations</code><p>Related entries. Derived from detail.</p></div></div></li>
+          <li data-ex="/v1/manga/2/external"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/external</code><p>External links. Derived from detail.</p></div></div></li>
+          <li data-ex="/v1/manga/2/recommendations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/recommendations</code><p>User recommendations for this title.</p></div></div></li>
+          <li data-ex="/v1/manga/2/reviews"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/reviews?page=</code><p>Reviews, native MAL pagination.</p></div></div></li>
+          <li data-ex="/v1/manga/2/moreinfo"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/moreinfo</code><p>Curated free-text notes (usually null).</p></div></div></li>
+          <li data-ex="/v1/manga/2/userupdates"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/userupdates?page=</code><p>Recent member list updates, 75 per page. <code>volumesRead</code> and <code>chaptersRead</code>, each with its total, say what was read; <code>progress</code> is whichever of the two has a number, volumes first.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-characters" class="group" style="--line:var(--l-characters)">
+        <h2><span class="badge" aria-hidden="true">C</span>Characters <small>7 routes</small></h2>
+        <p class="note">The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.</p>
+        <ul class="rt">
+          <li data-ex="/v1/characters?q=spike"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters?q=&amp;page=</code><p>Search characters (real server-side filtering, 50 per page).</p></div></div></li>
+          <li data-ex="/v1/characters/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id</code><p>Character detail.</p></div></div></li>
+          <li data-ex="/v1/characters/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/full</code><p>Detail + anime + manga + voices in one response.</p></div></div></li>
+          <li data-ex="/v1/characters/1/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/anime</code><p>Animeography.</p></div></div></li>
+          <li data-ex="/v1/characters/1/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/manga</code><p>Mangaography.</p></div></div></li>
+          <li data-ex="/v1/characters/1/voices"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/voices</code><p>Voice actors by language.</p></div></div></li>
+          <li data-ex="/v1/characters/1/pictures"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/pictures</code><p>Picture gallery.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-people" class="group" style="--line:var(--l-people)">
+        <h2><span class="badge" aria-hidden="true">P</span>People <small>8 routes</small></h2>
+        <p class="note">Like characters, the anime (staff positions), manga (author credits) and voices (voice roles) sub-routes derive from one detail page fetch. A search with no match is <code>200</code> with an empty list, as for characters.</p>
+        <ul class="rt">
+          <li data-ex="/v1/people?q=yamadera"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people?q=&amp;page=</code><p>Search people (real server-side filtering, 50 per page).</p></div></div></li>
+          <li data-ex="/v1/people/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id</code><p>Person detail.</p></div></div></li>
+          <li data-ex="/v1/people/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/full</code><p>Detail + anime + manga + voices in one response.</p></div></div></li>
+          <li data-ex="/v1/people/1/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/anime</code><p>Staff positions (e.g. Director, Screenplay).</p></div></div></li>
+          <li data-ex="/v1/people/1/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/manga</code><p>Published manga credits.</p></div></div></li>
+          <li data-ex="/v1/people/1/voices"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/voices</code><p>Voice acting roles (anime + character pairs).</p></div></div></li>
+          <li data-ex="/v1/people/1/pictures"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/pictures</code><p>Picture gallery.</p></div></div></li>
+          <li data-ex="/v1/people/1/news"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/news</code><p>News entries.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-users" class="group" style="--line:var(--l-users)">
+        <h2><span class="badge" aria-hidden="true">U</span>Users <small>13 routes</small></h2>
+        <p class="note"><b>What still updates:</b> since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. <code>animelist</code>, <code>mangalist</code> and <code>statistics</code> still update, from MyAnimeList's official API. <b>Favorites, the profile, full, about, userupdates, friends, clubs, reviews and recommendations do not</b>: the official API does not offer them for other users. A route already cached for that user answers with the last copy, <code>meta.stale: true</code>; any other answers <code>502 UPSTREAM_SUSPICIOUS</code>, and retrying does not help while the block lasts.</p>
+        <p class="note">Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.</p>
+        <ul class="rt">
+          <li data-ex="/v1/users?q=xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users?q=&amp;page=</code><p>Search users (24 per page). No match is <code>200</code> with an empty list.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username</code><p>Public profile.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/full</code><p>Profile + statistics + favorites + updates combined.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/about"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/about</code><p>About as text and as MAL's HTML (untrusted: sanitise before rendering). Derived from profile.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/statistics</code><p>Anime/manga statistics.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/favorites"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/favorites</code><p>Favorite anime, manga, characters, people.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/userupdates"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/userupdates</code><p>Recent list updates (public "Last Updates" section).</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/friends"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/friends</code><p>Friends list: MAL's first page only, up to 100.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/clubs</code><p>Club memberships.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/reviews"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/reviews</code><p>Reviews written by the user.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/recommendations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/recommendations</code><p>Recommendations made by the user.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/animelist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/animelist?page=&amp;limit=</code><p>Anime list (public lists only).</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/mangalist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/mangalist?page=&amp;limit=</code><p>Manga list (public lists only).</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-seasons" class="group" style="--line:var(--l-seasons)">
+        <h2><span class="badge" aria-hidden="true">S</span>Seasons &amp; Schedules <small>5 routes</small></h2>
+        <p class="note"><code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only.</p>
+        <ul class="rt">
+          <li data-ex="/v1/seasons"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons</code><p>Season archive, grouped by year.</p></div></div></li>
+          <li data-ex="/v1/seasons/now"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/now</code><p>Current season.</p></div></div></li>
+          <li data-ex="/v1/seasons/2026/spring"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/:year/:season</code><p>Specific season.</p></div></div></li>
+          <li data-ex="/v1/seasons/upcoming"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/upcoming</code><p>Upcoming seasons.</p></div></div></li>
+          <li data-ex="/v1/schedules?filter=monday"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/schedules?filter=</code><p>Weekly airing schedule — monday…sunday, other, unknown.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-top" class="group" style="--line:var(--l-top)">
+        <h2><span class="badge" aria-hidden="true">T</span>Top rankings <small>4 routes</small></h2>
+        <p class="note">Native MAL pagination, 50 per page. Entries are compact — fetch the detail routes for full data. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
+        <ul class="rt">
+          <li data-ex="/v1/top/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?page=</code><p>Top anime by score.</p></div></div></li>
+          <li data-ex="/v1/top/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?page=</code><p>Top manga by score.</p></div></div></li>
+          <li data-ex="/v1/top/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/people?page=</code><p>Most favorited people.</p></div></div></li>
+          <li data-ex="/v1/top/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/characters?page=</code><p>Most favorited characters.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-genres" class="group" style="--line:var(--l-genres)">
+        <h2><span class="badge" aria-hidden="true">G</span>Genres <small>2 routes</small></h2>
+        <p class="note">The whole taxonomy in one cached document — 78 entries for anime, 79 for manga — each with its title <code>count</code> and its <code>type</code>. <code>filter</code> accepts <code>genres</code>, <code>explicit_genres</code>, <code>themes</code> or <code>demographics</code>; anything else is a 400. Use the ids with the <code>genres</code> filter on anime/manga search.</p>
+        <ul class="rt">
+          <li data-ex="/v1/genres/anime?filter=demographics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/genres/anime?filter=</code><p>Anime genre taxonomy.</p></div></div></li>
+          <li data-ex="/v1/genres/manga?filter=themes"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/genres/manga?filter=</code><p>Manga genre taxonomy.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-producers" class="group" style="--line:var(--l-producers)">
+        <h2><span class="badge" aria-hidden="true">Pr</span>Producers <small>4 routes</small></h2>
+        <p class="note">The directory covers ~895 producers/studios; <code>q</code> filters locally over the cached directory.</p>
+        <ul class="rt">
+          <li data-ex="/v1/producers?q=bones"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers?q=</code><p>Producer directory with optional name filter.</p></div></div></li>
+          <li data-ex="/v1/producers/4"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id</code><p>Producer detail.</p></div></div></li>
+          <li data-ex="/v1/producers/4/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id/full</code><p>Detail + about + external links.</p></div></div></li>
+          <li data-ex="/v1/producers/4/external"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id/external</code><p>External links only (projection of full).</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-clubs" class="group" style="--line:var(--l-clubs)">
+        <h2><span class="badge" aria-hidden="true">Cl</span>Clubs <small>5 routes</small></h2>
+        <p class="note">The index has no search — see "Not served". MAL’s own index repeats a few featured clubs across the first pages (upstream behavior, not a parser bug). Members paginate in native blocks of 36.</p>
+        <ul class="rt">
+          <li data-ex="/v1/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs?page=</code><p>Club index (native MAL pagination).</p></div></div></li>
+          <li data-ex="/v1/clubs/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id</code><p>Club detail.</p></div></div></li>
+          <li data-ex="/v1/clubs/1/staff"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/staff</code><p>Club staff (derived from detail — no extra fetch).</p></div></div></li>
+          <li data-ex="/v1/clubs/1/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/relations</code><p>Anime/manga/character relations.</p></div></div></li>
+          <li data-ex="/v1/clubs/1/members"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/members?page=</code><p>Member list.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-magazines" class="group" style="--line:var(--l-magazines)">
+        <h2><span class="badge" aria-hidden="true">Mz</span>Magazines <small>1 route</small></h2>
+        <p class="note"><code>q</code> filters locally over the cached full directory (same pattern as producers).</p>
+        <ul class="rt">
+          <li data-ex="/v1/magazines?q=jump"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/magazines?q=</code><p>Magazine directory with optional name filter.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-watch" class="group" style="--line:var(--l-watch)">
+        <h2><span class="badge" aria-hidden="true">W</span>Watch <small>4 routes</small></h2>
+        <p class="note">Anime only — MAL has no manga video pages. <code>promos</code> has pages of 30; the other three are the first page only.</p>
+        <ul class="rt">
+          <li data-ex="/v1/watch/episodes"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/watch/episodes</code><p>Recently added episodes.</p></div></div></li>
+          <li data-ex="/v1/watch/episodes/popular"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/watch/episodes/popular</code><p>Popular episodes.</p></div></div></li>
+          <li data-ex="/v1/watch/promos"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/watch/promos?page=</code><p>Recently added promotional videos.</p></div></div></li>
+          <li data-ex="/v1/watch/promos/popular"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/watch/promos/popular</code><p>Popular promotional videos.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-reviews" class="group" style="--line:var(--l-reviews)">
+        <h2><span class="badge" aria-hidden="true">R</span>Reviews &amp; Recommendations (global) <small>4 routes</small></h2>
+        <p class="note">Site-wide feeds, most recent first. Reviews paginate 50 per page (native <code>p=</code>); recommendations 100 per page (native <code>show=</code>).</p>
+        <ul class="rt">
+          <li data-ex="/v1/reviews/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/reviews/anime?page=</code><p>Latest anime reviews site-wide.</p></div></div></li>
+          <li data-ex="/v1/reviews/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/reviews/manga?page=</code><p>Latest manga reviews site-wide.</p></div></div></li>
+          <li data-ex="/v1/recommendations/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/recommendations/anime?page=</code><p>Latest anime recommendations site-wide.</p></div></div></li>
+          <li data-ex="/v1/recommendations/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/recommendations/manga?page=</code><p>Latest manga recommendations site-wide.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-random" class="group" style="--line:var(--l-random)">
+        <h2><span class="badge" aria-hidden="true">Rn</span>Random <small>5 routes</small></h2>
+        <p class="note">Deliberately different from Jikan: draws only from entities already cached locally (uniformly, by key), never scans MAL ids. Empty local catalog for a type → <code>404 NO_LOCAL_ENTRIES</code>.</p>
+        <ul class="rt">
+          <li data-ex="/v1/random/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/anime</code><p>Random cached anime.</p></div></div></li>
+          <li data-ex="/v1/random/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/manga</code><p>Random cached manga.</p></div></div></li>
+          <li data-ex="/v1/random/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/characters</code><p>Random cached character.</p></div></div></li>
+          <li data-ex="/v1/random/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/people</code><p>Random cached person.</p></div></div></li>
+          <li data-ex="/v1/random/users"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/users</code><p>Random cached user profile.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-general" class="group" style="--line:var(--l-general)">
+        <h2><span class="badge" aria-hidden="true">+</span>General <small>1 route</small></h2>
+        <ul class="rt">
+          <li data-ex="/health"><div class="row"><div><span class="method">GET</span> <code class="path">/health</code><p>Service health check.</p></div></div></li>
+        </ul>
+      </section>
 
       <section id="not-served">
-        <h2>Not served <span class="count">investigated &amp; documented</span></h2>
+        <h2>Not served <small>investigated &amp; documented</small></h2>
         <p class="note">Every missing route was investigated against the real MyAnimeList pages — evidence lives in
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>.</p>
-        <div class="table-scroll">
+        <div class="tbl" tabindex="0" role="region" aria-label="Routes that are not served">
           <table>
             <thead><tr><th>Jikan route</th><th>Status</th><th>Why</th></tr></thead>
             <tbody>
@@ -356,7 +447,7 @@ pnpm install</pre>
             </tbody>
           </table>
         </div>
-      </section>
+            </section>
 
       <section id="llms">
         <h2>For LLMs &amp; agents</h2>
@@ -365,302 +456,104 @@ pnpm install</pre>
         that: base URL, response envelope, error codes, rate limits and the known-limitations list above, all in one
         page small enough to sit entirely in a prompt — no need to feed it this whole HTML document. For a client
         generator, <a href="/openapi.json"><code>/openapi.json</code></a> is the same contract as OpenAPI 3.1, generated from the code.</p>
-        <a class="basebar" href="/llms.txt" style="text-decoration:none" title="Open /llms.txt">
-          <span class="dot"></span><span>/llms.txt</span><span class="copy">open</span>
-        </a>
-        <p class="note" style="margin-top:14px">Follows the <a href="https://llmstxt.org" target="_blank" rel="noopener">llms.txt</a>
+        <p><a class="btn quiet" style="background:var(--panel)" href="/llms.txt">Open /llms.txt</a></p>
+        <p class="note">Follows the <a href="https://llmstxt.org" target="_blank" rel="noopener">llms.txt</a>
         convention some agents check for automatically. It links back to this page and to
         <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a>
         for anything that needs the full route-by-route detail.</p>
-      </section>
-    </main>
-  </div>
+            </section>
+    </div>
 </div>
-
-<footer>
+</main>
+<footer class="foot">
   <div class="wrap">
-    <span>時間 jikan-edge · MIT License · Not affiliated with MyAnimeList or Jikan.</span>
-    <span><a href="/changelog">Changelog</a> ·
-    <a href="/privacy">Privacy</a> ·
-    <a href="/llms.txt">llms.txt</a> ·
-    <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub</a> ·
-    <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">docs/routes.md</a></span>
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
   </div>
 </footer>
+<script type="module">
+const toggle = document.querySelector('.side-toggle');
+const list = document.getElementById('side-list');
+const open = (on) => { list.classList.toggle('open', on); toggle.setAttribute('aria-expanded', String(on)); };
+toggle.addEventListener('click', () => open(!list.classList.contains('open')));
+list.addEventListener('click', (e) => { if (e.target.closest('a')) open(false); });
 
-<script>
-(function () {
-  var base = location.protocol === 'file:' ? 'https://jikan.lucashdo.com' : '';
-  document.getElementById('base-text').textContent = base || location.origin;
-  var baseEl = document.getElementById('basebar');
-  function copyBase() { navigator.clipboard.writeText(document.getElementById('base-text').textContent); }
-  baseEl.addEventListener('click', copyBase);
-  // A div with role="button" gets no key handling for free: Enter and Space, as a real button takes them.
-  baseEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyBase(); }
+// Marks the section being read: the last one whose top has passed the reading line.
+const links = [...list.querySelectorAll('a[href^="#"]')];
+const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+let current = null, queued = false;
+function mark() {
+  queued = false;
+  let found = 0;
+  targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= 120) found = i; });
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4) found = targets.length - 1;
+  if (found === current) return;
+  current = found;
+  links.forEach((a, i) => { a.classList.toggle('active', i === found); if (i === found) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+}
+const later = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later, { passive: true });
+mark();
+
+// A runner per route, made when it is first opened: 98 of them up front would be 98 forms nobody asked for.
+document.querySelectorAll('.rt > li').forEach((item, n) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pill go';
+  button.textContent = 'Try';
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', 'Try ' + item.dataset.ex);
+  item.querySelector('.row').append(button);
+  let out = null;
+  button.addEventListener('click', () => {
+    if (!out) {
+      out = document.createElement('div');
+      out.className = 'out';
+      out.id = 'out-' + n;
+      out.innerHTML = '<form class="ask"><span class="method" aria-hidden="true">GET</span><input type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Path"><button class="btn" type="submit">Run</button></form><div data-out></div>';
+      item.append(out);
+      button.setAttribute('aria-controls', out.id);
+      JK.runner(out).run(item.dataset.ex);
+    } else out.hidden = !out.hidden;
+    button.setAttribute('aria-expanded', String(!out.hidden));
+    button.textContent = out.hidden ? 'Try' : 'Close';
   });
+});
 
-  // p: path template · ex: runnable example · d: description · n: extra note (optional)
-  var GROUPS = [
-    { id: 'g-anime', title: 'Anime', note: 'Search accepts <code>q</code> (1–64 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> (comma-separated ids), <code>order_by</code> (start_date/score/episodes/end_date/type/members/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.', routes: [
-      { p: '/v1/anime?q=&page=', ex: '/v1/anime?q=cowboy+bebop', d: 'Search anime — text query, filters, or both. 50 per page.' },
-      { p: '/v1/anime/:id', ex: '/v1/anime/1', d: 'Anime detail.' },
-      { p: '/v1/anime/:id/full', ex: '/v1/anime/1/full', d: 'Detail plus theme songs (openings/endings).' },
-      { p: '/v1/anime/:id/characters', ex: '/v1/anime/1/characters', d: 'Characters with voice actors.' },
-      { p: '/v1/anime/:id/staff', ex: '/v1/anime/1/staff', d: 'Staff with positions. Derived from the characters page — no extra upstream fetch.' },
-      { p: '/v1/anime/:id/episodes', ex: '/v1/anime/21/episodes?page=2', d: 'Episode list, 100 per page (<code>?page=</code>), each flagged <code>filler</code>/<code>recap</code>.' },
-      { p: '/v1/anime/:id/episodes/:episode', ex: '/v1/anime/1/episodes/1', d: 'Single episode: title, alt title, duration, aired date, synopsis, and the <code>filler</code>/<code>recap</code> flags.' },
-      { p: '/v1/anime/:id/videos', ex: '/v1/anime/1/videos', d: 'Trailers/PVs, music videos and episode videos.' },
-      { p: '/v1/anime/:id/videos/episodes?page=', ex: '/v1/anime/21/videos/episodes?page=2', d: 'Episode videos only, newest first, 40 per page.' },
-      { p: '/v1/anime/:id/pictures', ex: '/v1/anime/1/pictures', d: 'Picture gallery.' },
-      { p: '/v1/anime/:id/statistics', ex: '/v1/anime/1/statistics', d: 'Watching/completed/dropped counts and score distribution.' },
-      { p: '/v1/anime/:id/news?page=', ex: '/v1/anime/1/news', d: 'News entries for the title, 30 per page.' },
-      { p: '/v1/anime/:id/forum', ex: '/v1/anime/1/forum', d: 'Forum topics for the title.' },
-      { p: '/v1/anime/:id/relations', ex: '/v1/anime/1/relations', d: 'Related entries (flat list). Derived from detail — no extra fetch.' },
-      { p: '/v1/anime/:id/themes', ex: '/v1/anime/1/themes', d: 'Opening/ending theme songs (projection of full).' },
-      { p: '/v1/anime/:id/external', ex: '/v1/anime/1/external', d: 'External links. Derived from detail.' },
-      { p: '/v1/anime/:id/streaming', ex: '/v1/anime/1/streaming', d: 'Streaming platforms. May return [] in production — availability is geo-dependent from Cloudflare’s network.' },
-      { p: '/v1/anime/:id/recommendations', ex: '/v1/anime/1/recommendations', d: 'User recommendations for this title (single MAL page, no pagination).' },
-      { p: '/v1/anime/:id/reviews?page=', ex: '/v1/anime/1/reviews', d: 'Reviews, native MAL pagination.' },
-      { p: '/v1/anime/:id/moreinfo', ex: '/v1/anime/1/moreinfo', d: 'Curated free-text notes. Most titles have none — returns { "text": null }, not an error.' },
-      { p: '/v1/anime/:id/userupdates?page=', ex: '/v1/anime/1/userupdates', d: 'Recent member list updates (from the public stats page), 75 per page.' }
-    ]},
-    { id: 'g-manga', title: 'Manga', note: 'Search behaves like anime search (same filters, minus <code>rating</code>; <code>type</code> accepts manga/novel/lightnovel/oneshot/doujin/manhwa/manhua; <code>status</code> also takes hiatus/discontinued; <code>order_by</code> uses volumes instead of episodes). <code>full</code> is a pure alias of detail — the MAL manga page already contains everything (no openings/streaming concept for manga).', routes: [
-      { p: '/v1/manga?q=&page=', ex: '/v1/manga?q=berserk', d: 'Search manga — text query, filters, or both.' },
-      { p: '/v1/manga/:id', ex: '/v1/manga/2', d: 'Manga detail (includes relations and external links).' },
-      { p: '/v1/manga/:id/full', ex: '/v1/manga/2/full', d: 'Alias of detail — see group note.' },
-      { p: '/v1/manga/:id/characters', ex: '/v1/manga/2/characters', d: 'Characters.' },
-      { p: '/v1/manga/:id/pictures', ex: '/v1/manga/2/pictures', d: 'Picture gallery.' },
-      { p: '/v1/manga/:id/statistics', ex: '/v1/manga/2/statistics', d: 'Reading/completed/dropped counts and score distribution.' },
-      { p: '/v1/manga/:id/news?page=', ex: '/v1/manga/2/news', d: 'News entries, 30 per page.' },
-      { p: '/v1/manga/:id/forum', ex: '/v1/manga/2/forum', d: 'Forum topics.' },
-      { p: '/v1/manga/:id/relations', ex: '/v1/manga/2/relations', d: 'Related entries. Derived from detail.' },
-      { p: '/v1/manga/:id/external', ex: '/v1/manga/2/external', d: 'External links. Derived from detail.' },
-      { p: '/v1/manga/:id/recommendations', ex: '/v1/manga/2/recommendations', d: 'User recommendations for this title.' },
-      { p: '/v1/manga/:id/reviews?page=', ex: '/v1/manga/2/reviews', d: 'Reviews, native MAL pagination.' },
-      { p: '/v1/manga/:id/moreinfo', ex: '/v1/manga/2/moreinfo', d: 'Curated free-text notes (usually null).' },
-      { p: '/v1/manga/:id/userupdates?page=', ex: '/v1/manga/2/userupdates', d: 'Recent member list updates, 75 per page. <code>volumesRead</code> and <code>chaptersRead</code>, each with its total, say what was read; <code>progress</code> is whichever of the two has a number, volumes first.' }
-    ]},
-    { id: 'g-characters', title: 'Characters', note: 'The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.', routes: [
-      { p: '/v1/characters?q=&page=', ex: '/v1/characters?q=spike', d: 'Search characters (real server-side filtering, 50 per page).' },
-      { p: '/v1/characters/:id', ex: '/v1/characters/1', d: 'Character detail.' },
-      { p: '/v1/characters/:id/full', ex: '/v1/characters/1/full', d: 'Detail + anime + manga + voices in one response.' },
-      { p: '/v1/characters/:id/anime', ex: '/v1/characters/1/anime', d: 'Animeography.' },
-      { p: '/v1/characters/:id/manga', ex: '/v1/characters/1/manga', d: 'Mangaography.' },
-      { p: '/v1/characters/:id/voices', ex: '/v1/characters/1/voices', d: 'Voice actors by language.' },
-      { p: '/v1/characters/:id/pictures', ex: '/v1/characters/1/pictures', d: 'Picture gallery.' }
-    ]},
-    { id: 'g-people', title: 'People', note: 'Like characters, the anime (staff positions), manga (author credits) and voices (voice roles) sub-routes derive from one detail page fetch. A search with no match is <code>200</code> with an empty list, as for characters.', routes: [
-      { p: '/v1/people?q=&page=', ex: '/v1/people?q=yamadera', d: 'Search people (real server-side filtering, 50 per page).' },
-      { p: '/v1/people/:id', ex: '/v1/people/1', d: 'Person detail.' },
-      { p: '/v1/people/:id/full', ex: '/v1/people/1/full', d: 'Detail + anime + manga + voices in one response.' },
-      { p: '/v1/people/:id/anime', ex: '/v1/people/1/anime', d: 'Staff positions (e.g. Director, Screenplay).' },
-      { p: '/v1/people/:id/manga', ex: '/v1/people/1/manga', d: 'Published manga credits.' },
-      { p: '/v1/people/:id/voices', ex: '/v1/people/1/voices', d: 'Voice acting roles (anime + character pairs).' },
-      { p: '/v1/people/:id/pictures', ex: '/v1/people/1/pictures', d: 'Picture gallery.' },
-      { p: '/v1/people/:id/news', ex: '/v1/people/1/news', d: 'News entries.' }
-    ]},
-    { id: 'g-users', title: 'Users', note: '<b>What still updates:</b> since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare\'s network, where this API runs. <code>animelist</code>, <code>mangalist</code> and <code>statistics</code> still update, from MyAnimeList\'s official API. <b>Favorites, the profile, full, about, userupdates, friends, clubs, reviews and recommendations do not</b>: the official API does not offer them for other users. A route already cached for that user answers with the last copy, <code>meta.stale: true</code>; any other answers <code>502 UPSTREAM_SUSPICIOUS</code>, and retrying does not help while the block lasts.</p><p class="note">Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.', routes: [
-      { p: '/v1/users?q=&page=', ex: '/v1/users?q=xinil', d: 'Search users (24 per page). No match is <code>200</code> with an empty list.' },
-      { p: '/v1/users/:username', ex: '/v1/users/Xinil', d: 'Public profile.' },
-      { p: '/v1/users/:username/full', ex: '/v1/users/Xinil/full', d: 'Profile + statistics + favorites + updates combined.' },
-      { p: '/v1/users/:username/about', ex: '/v1/users/Xinil/about', d: 'About as text and as MAL\'s HTML (untrusted: sanitise before rendering). Derived from profile.' },
-      { p: '/v1/users/:username/statistics', ex: '/v1/users/Xinil/statistics', d: 'Anime/manga statistics.' },
-      { p: '/v1/users/:username/favorites', ex: '/v1/users/Xinil/favorites', d: 'Favorite anime, manga, characters, people.' },
-      { p: '/v1/users/:username/userupdates', ex: '/v1/users/Xinil/userupdates', d: 'Recent list updates (public "Last Updates" section).' },
-      { p: '/v1/users/:username/friends', ex: '/v1/users/Xinil/friends', d: 'Friends list: MAL\'s first page only, up to 100.' },
-      { p: '/v1/users/:username/clubs', ex: '/v1/users/Xinil/clubs', d: 'Club memberships.' },
-      { p: '/v1/users/:username/reviews', ex: '/v1/users/Xinil/reviews', d: 'Reviews written by the user.' },
-      { p: '/v1/users/:username/recommendations', ex: '/v1/users/Xinil/recommendations', d: 'Recommendations made by the user.' },
-      { p: '/v1/users/:username/animelist?page=&limit=', ex: '/v1/users/Xinil/animelist?limit=5', d: 'Anime list (public lists only).' },
-      { p: '/v1/users/:username/mangalist?page=&limit=', ex: '/v1/users/Xinil/mangalist?limit=5', d: 'Manga list (public lists only).' }
-    ]},
-    { id: 'g-seasons', title: 'Seasons & Schedules', note: '<code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only.', routes: [
-      { p: '/v1/seasons', ex: '/v1/seasons', d: 'Season archive, grouped by year.' },
-      { p: '/v1/seasons/now', ex: '/v1/seasons/now', d: 'Current season.' },
-      { p: '/v1/seasons/:year/:season', ex: '/v1/seasons/2026/spring', d: 'Specific season.' },
-      { p: '/v1/seasons/upcoming', ex: '/v1/seasons/upcoming', d: 'Upcoming seasons.' },
-      { p: '/v1/schedules?filter=', ex: '/v1/schedules?filter=monday', d: 'Weekly airing schedule — monday…sunday, other, unknown.' }
-    ]},
-    { id: 'g-top', title: 'Top rankings', note: 'Native MAL pagination, 50 per page. Entries are compact — fetch the detail routes for full data. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.', routes: [
-      { p: '/v1/top/anime?page=', ex: '/v1/top/anime', d: 'Top anime by score.' },
-      { p: '/v1/top/manga?page=', ex: '/v1/top/manga', d: 'Top manga by score.' },
-      { p: '/v1/top/people?page=', ex: '/v1/top/people', d: 'Most favorited people.' },
-      { p: '/v1/top/characters?page=', ex: '/v1/top/characters', d: 'Most favorited characters.' }
-    ]},
-    { id: 'g-genres', title: 'Genres', note: 'The whole taxonomy in one cached document — 78 entries for anime, 79 for manga — each with its title <code>count</code> and its <code>type</code>. <code>filter</code> accepts <code>genres</code>, <code>explicit_genres</code>, <code>themes</code> or <code>demographics</code>; anything else is a 400. Use the ids with the <code>genres</code> filter on anime/manga search.', routes: [
-      { p: '/v1/genres/anime?filter=', ex: '/v1/genres/anime?filter=demographics', d: 'Anime genre taxonomy.' },
-      { p: '/v1/genres/manga?filter=', ex: '/v1/genres/manga?filter=themes', d: 'Manga genre taxonomy.' }
-    ]},
-    { id: 'g-producers', title: 'Producers', note: 'The directory covers ~895 producers/studios; <code>q</code> filters locally over the cached directory.', routes: [
-      { p: '/v1/producers?q=', ex: '/v1/producers?q=bones', d: 'Producer directory with optional name filter.' },
-      { p: '/v1/producers/:id', ex: '/v1/producers/4', d: 'Producer detail.' },
-      { p: '/v1/producers/:id/full', ex: '/v1/producers/4/full', d: 'Detail + about + external links.' },
-      { p: '/v1/producers/:id/external', ex: '/v1/producers/4/external', d: 'External links only (projection of full).' }
-    ]},
-    { id: 'g-clubs', title: 'Clubs', note: 'The index has no search — see "Not served". MAL’s own index repeats a few featured clubs across the first pages (upstream behavior, not a parser bug). Members paginate in native blocks of 36.', routes: [
-      { p: '/v1/clubs?page=', ex: '/v1/clubs', d: 'Club index (native MAL pagination).' },
-      { p: '/v1/clubs/:id', ex: '/v1/clubs/1', d: 'Club detail.' },
-      { p: '/v1/clubs/:id/staff', ex: '/v1/clubs/1/staff', d: 'Club staff (derived from detail — no extra fetch).' },
-      { p: '/v1/clubs/:id/relations', ex: '/v1/clubs/1/relations', d: 'Anime/manga/character relations.' },
-      { p: '/v1/clubs/:id/members?page=', ex: '/v1/clubs/1/members', d: 'Member list.' }
-    ]},
-    { id: 'g-magazines', title: 'Magazines', note: '<code>q</code> filters locally over the cached full directory (same pattern as producers).', routes: [
-      { p: '/v1/magazines?q=', ex: '/v1/magazines?q=jump', d: 'Magazine directory with optional name filter.' }
-    ]},
-    { id: 'g-watch', title: 'Watch', note: 'Anime only — MAL has no manga video pages. <code>promos</code> has pages of 30; the other three are the first page only.', routes: [
-      { p: '/v1/watch/episodes', ex: '/v1/watch/episodes', d: 'Recently added episodes.' },
-      { p: '/v1/watch/episodes/popular', ex: '/v1/watch/episodes/popular', d: 'Popular episodes.' },
-      { p: '/v1/watch/promos?page=', ex: '/v1/watch/promos', d: 'Recently added promotional videos.' },
-      { p: '/v1/watch/promos/popular', ex: '/v1/watch/promos/popular', d: 'Popular promotional videos.' }
-    ]},
-    { id: 'g-reviews', title: 'Reviews & Recommendations (global)', note: 'Site-wide feeds, most recent first. Reviews paginate 50 per page (native <code>p=</code>); recommendations 100 per page (native <code>show=</code>).', routes: [
-      { p: '/v1/reviews/anime?page=', ex: '/v1/reviews/anime', d: 'Latest anime reviews site-wide.' },
-      { p: '/v1/reviews/manga?page=', ex: '/v1/reviews/manga', d: 'Latest manga reviews site-wide.' },
-      { p: '/v1/recommendations/anime?page=', ex: '/v1/recommendations/anime', d: 'Latest anime recommendations site-wide.' },
-      { p: '/v1/recommendations/manga?page=', ex: '/v1/recommendations/manga', d: 'Latest manga recommendations site-wide.' }
-    ]},
-    { id: 'g-random', title: 'Random', note: 'Deliberately different from Jikan: draws only from entities already cached locally (uniformly, by key), never scans MAL ids. Empty local catalog for a type → <code>404 NO_LOCAL_ENTRIES</code>.', routes: [
-      { p: '/v1/random/anime', ex: '/v1/random/anime', d: 'Random cached anime.' },
-      { p: '/v1/random/manga', ex: '/v1/random/manga', d: 'Random cached manga.' },
-      { p: '/v1/random/characters', ex: '/v1/random/characters', d: 'Random cached character.' },
-      { p: '/v1/random/people', ex: '/v1/random/people', d: 'Random cached person.' },
-      { p: '/v1/random/users', ex: '/v1/random/users', d: 'Random cached user profile.' }
-    ]},
-    { id: 'g-general', title: 'General', routes: [
-      { p: '/health', ex: '/health', d: 'Service health check.' }
-    ]}
-  ];
-
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function highlight(json) {
-    return esc(json)
-      .replace(/"([^"]+)":/g, '<span class="k">"$1"</span>:')
-      .replace(/: "((?:[^"\\]|\\.)*)"/g, ': <span class="s">"$1"</span>')
-      .replace(/: (-?\d[\d.]*)/g, ': <span class="n">$1</span>');
-  }
-  function truncate(obj) {
-    if (Array.isArray(obj)) {
-      var arr = obj.slice(0, 2).map(truncate);
-      if (obj.length > 2) arr.push('… ' + (obj.length - 2) + ' more');
-      return arr;
-    }
-    if (obj && typeof obj === 'object') {
-      var o = {};
-      Object.keys(obj).forEach(function (k) { o[k] = truncate(obj[k]); });
-      return o;
-    }
-    if (typeof obj === 'string' && obj.length > 140) return obj.slice(0, 140) + '…';
-    return obj;
-  }
-
-  var groupsEl = document.getElementById('groups');
-  var sidebarEl = document.getElementById('sidebar-groups');
-
-  GROUPS.forEach(function (g) {
-    var sec = document.createElement('section');
-    sec.id = g.id;
-    var html = '<h2>' + g.title + ' <span class="count">' + g.routes.length + (g.routes.length === 1 ? ' route' : ' routes') + '</span></h2>';
-    if (g.note) html += '<p class="note">' + g.note + '</p>';
-    g.routes.forEach(function (r, i) {
-      html += '<div class="route">' +
-        '<div class="route-row">' +
-          '<span class="method">GET</span>' +
-          '<span class="path">' + esc(r.p) + '</span>' +
-          '<button class="try" data-ex="' + esc(r.ex) + '" data-out="' + g.id + '-out-' + i + '" aria-controls="' + g.id + '-out-' + i + '" aria-expanded="false">try ▸</button>' +
-          '<span class="desc">' + r.d + '</span>' +
-        '</div>' +
-        '<div class="route-out" id="' + g.id + '-out-' + i + '"></div>' +
-      '</div>';
+// Every word typed has to be in the route, its description or the name of its group.
+const find = document.getElementById('find');
+const found = document.getElementById('found');
+const groups = [...document.querySelectorAll('.group')];
+const guide = [...document.querySelectorAll('.doc > section:not(.group)')];
+find.addEventListener('input', () => {
+  const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let count = 0;
+  groups.forEach((group) => {
+    const title = group.querySelector('h2').textContent.toLowerCase();
+    let any = false;
+    group.querySelectorAll('.rt > li').forEach((item) => {
+      const text = title + ' ' + item.querySelector('.row > div').textContent.toLowerCase();
+      const hit = words.every((word) => text.includes(word));
+      item.hidden = !hit;
+      if (hit) { any = true; count += 1; }
     });
-    sec.innerHTML = html;
-    groupsEl.appendChild(sec);
-
-    var link = document.createElement('a');
-    link.href = '#' + g.id;
-    link.textContent = g.title;
-    sidebarEl.appendChild(link);
+    group.hidden = !any;
   });
-
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('button.try');
-    if (!btn) return;
-    var out = document.getElementById(btn.dataset.out);
-    if (out.classList.contains('open') && !btn.dataset.busy) { out.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); return; }
-    out.classList.add('open');
-    btn.setAttribute('aria-expanded', 'true');
-    out.innerHTML = '<div class="meta"><span>GET ' + esc(btn.dataset.ex) + '</span><span>fetching…</span></div>';
-    btn.dataset.busy = '1';
-    var t0 = performance.now();
-    fetch(base + btn.dataset.ex)
-      .then(function (res) {
-        var ms = Math.round(performance.now() - t0);
-        return res.json().then(function (body) {
-          var cs = res.headers.get('X-Cache-Status');
-          out.innerHTML = '<div class="meta">' +
-            '<span>GET ' + esc(btn.dataset.ex) + '</span>' +
-            '<span class="' + (res.ok ? 'ok' : 'err') + '">' + res.status + (res.ok ? ' OK' : '') + '</span>' +
-            '<span>' + ms + ' ms</span>' +
-            (cs ? '<span>cache: ' + esc(cs) + '</span>' : '') +
-            '</div><pre>' + highlight(JSON.stringify(truncate(body), null, 2)) + '</pre>';
-        });
-      })
-      .catch(function () {
-        out.innerHTML = '<div class="meta"><span class="err">network error — could not reach the API from here.</span></div>';
-      })
-      .then(function () { delete btn.dataset.busy; });
-  });
-})();
-
-// Marks the section being read in the index. The route-group links are injected by JS
-// before this point, so the list is built now and not on document load.
-(function () {
-  var links = [].slice.call(document.querySelectorAll('.sidebar a[href^="#"]'));
-  if (!links.length || !('IntersectionObserver' in window)) return;
-
-  var byId = {};
-  var targets = [];
-  links.forEach(function (link) {
-    var el = document.getElementById(decodeURIComponent(link.getAttribute('href').slice(1)));
-    if (!el) return;
-    byId[el.id] = link;
-    targets.push(el);
-  });
-  if (!targets.length) return;
-
-  // Position instead of IntersectionObserver: the current section is the last one whose top has
-  // already passed the reading line. It is a rule you can check with getBoundingClientRect, while
-  // the observer depends on callbacks not every environment delivers.
-  var READING_LINE = 120;
-  var current = null;
-
-  function paint() {
-    var found = targets[0];
-    for (var i = 0; i < targets.length; i++) {
-      if (targets[i].getBoundingClientRect().top <= READING_LINE) found = targets[i];
-    }
-    // Near the end of the page the last section may never reach the line; so whoever is at the
-    // bottom of the scroll gets the marking.
-    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) found = targets[targets.length - 1];
-    if (found === current) return;
-    current = found;
-    links.forEach(function (link) { link.classList.remove('active'); link.removeAttribute('aria-current'); });
-    if (byId[found.id]) {
-      byId[found.id].classList.add('active');
-      byId[found.id].setAttribute('aria-current', 'true');
-    }
-  }
-
-  var queued = false;
-  function onScroll() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; paint(); });
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-  paint();
-})();
+  guide.forEach((section) => { section.hidden = words.length > 0; });
+  found.textContent = words.length ? count + (count === 1 ? ' route' : ' routes') : '';
+});
 </script>
 </body>
 </html>

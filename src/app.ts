@@ -18,7 +18,7 @@ import { registerQueryGuards } from './http/query-guard';
 import { probeDatabase, SETUP_HINT } from './http/diagnostics';
 import { etagFor, matchesEtag, NO_STORE } from './http/caching';
 import { errorResponse } from './http/errors';
-import { notFoundMessage } from './http/not-found';
+import { notFoundMessage, notFoundPage } from './http/not-found';
 import { rateLimitKey } from './http/rate-limit-key';
 import { ServiceError } from './domain/errors';
 import { type CacheStatus, logMetric } from './observability/metrics';
@@ -246,7 +246,9 @@ registerRandomRoutes(app, { service, randomService });
 
 // Through errorResponse like every other error, so a missing route also says `X-Cache-Status: error`
 // and `no-store` instead of `unknown` and no Cache-Control at all.
-app.notFound((c) =>
-  errorResponse(c, new ServiceError('NOT_FOUND', 404, notFoundMessage(c.req.url)), c.get('requestId')),
+app.notFound(
+  async (c) =>
+    (await notFoundPage(c)) ??
+    errorResponse(c, new ServiceError('NOT_FOUND', 404, notFoundMessage(c.req.url)), c.get('requestId')),
 );
 export default app;
