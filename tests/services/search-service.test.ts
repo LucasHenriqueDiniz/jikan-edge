@@ -140,3 +140,38 @@ describe('user search on an unrecognised page shape', () => {
     await expect(service.users('nonexistent-shape', 1, 'req')).rejects.toBeInstanceOf(ServiceError);
   });
 });
+
+describe('the length of a search', () => {
+  const asked: string[] = [];
+  const source: CatalogSource = {
+    getHtml: async (url: string) => {
+      asked.push(new URL(url).searchParams.get('q') ?? '');
+      return {
+        kind: 'not_found' as const,
+        metadata: { url, status: 404, contentType: 'text/html', durationMs: 1, sizeBytes: 600 },
+      };
+    },
+  };
+  const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
+  const searches: [string, (q: string) => Promise<unknown>][] = [
+    ['anime', async (q) => service.anime(q, 1, {}, 'req')],
+    ['manga', async (q) => service.manga(q, 1, {}, 'req')],
+    ['characters', async (q) => service.characters(q, 1, 'req')],
+    ['people', async (q) => service.people(q, 1, 'req')],
+    ['users', async (q) => service.users(q, 1, 'req')],
+  ];
+
+  it.each(searches)('of %s goes up to the 100 characters MyAnimeList takes', async (_name, search) => {
+    asked.length = 0;
+
+    // What MyAnimeList finds does not matter here, only whether it was asked.
+    await search('a'.repeat(100)).catch(() => {});
+    await expect(search('a'.repeat(101))).rejects.toMatchObject({
+      code: 'INVALID_QUERY',
+      status: 400,
+      message: 'Query parameter "q" is required and must be 1-100 characters.',
+    });
+
+    expect(asked).toEqual(['a'.repeat(100)]);
+  });
+});
