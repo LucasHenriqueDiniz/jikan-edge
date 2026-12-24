@@ -81,18 +81,18 @@
         <h2>Routes</h2>
         <a href="#g-anime" style="--line:var(--l-anime)"><span class="badge s" aria-hidden="true">A</span>Anime</a>
         <a href="#g-manga" style="--line:var(--l-manga)"><span class="badge s" aria-hidden="true">M</span>Manga</a>
-        <a href="#g-characters" style="--line:var(--l-characters)"><span class="badge s" aria-hidden="true">C</span>Characters</a>
-        <a href="#g-people" style="--line:var(--l-people)"><span class="badge s" aria-hidden="true">P</span>People</a>
-        <a href="#g-users" style="--line:var(--l-users)"><span class="badge s" aria-hidden="true">U</span>Users</a>
         <a href="#g-seasons" style="--line:var(--l-seasons)"><span class="badge s" aria-hidden="true">S</span>Seasons &amp; Schedules</a>
         <a href="#g-top" style="--line:var(--l-top)"><span class="badge s" aria-hidden="true">T</span>Top rankings</a>
+        <a href="#g-characters" style="--line:var(--l-characters)"><span class="badge s" aria-hidden="true">C</span>Characters</a>
+        <a href="#g-people" style="--line:var(--l-people)"><span class="badge s" aria-hidden="true">P</span>People</a>
         <a href="#g-genres" style="--line:var(--l-genres)"><span class="badge s" aria-hidden="true">G</span>Genres</a>
         <a href="#g-producers" style="--line:var(--l-producers)"><span class="badge s" aria-hidden="true">Pr</span>Producers</a>
-        <a href="#g-clubs" style="--line:var(--l-clubs)"><span class="badge s" aria-hidden="true">Cl</span>Clubs</a>
         <a href="#g-magazines" style="--line:var(--l-magazines)"><span class="badge s" aria-hidden="true">Mz</span>Magazines</a>
         <a href="#g-watch" style="--line:var(--l-watch)"><span class="badge s" aria-hidden="true">W</span>Watch</a>
         <a href="#g-reviews" style="--line:var(--l-reviews)"><span class="badge s" aria-hidden="true">R</span>Reviews &amp; Recommendations</a>
+        <a href="#g-clubs" style="--line:var(--l-clubs)"><span class="badge s" aria-hidden="true">Cl</span>Clubs</a>
         <a href="#g-random" style="--line:var(--l-random)"><span class="badge s" aria-hidden="true">Rn</span>Random</a>
+        <a href="#g-users" style="--line:var(--l-users)"><span class="badge s" aria-hidden="true">U</span>Users</a>
         <a href="#g-general" style="--line:var(--l-general)"><span class="badge s" aria-hidden="true">+</span>General</a>
         <a href="#not-served">Not served</a>
       </div>
@@ -276,6 +276,29 @@ pnpm install</pre>
         </ul>
       </section>
 
+      <section id="g-seasons" class="group" style="--line:var(--l-seasons)">
+        <h2><span class="badge" aria-hidden="true">S</span>Seasons &amp; Schedules <small>5 routes</small></h2>
+        <p class="note"><code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only.</p>
+        <ul class="rt">
+          <li data-ex="/v1/seasons"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons</code><p>Season archive, grouped by year.</p></div></div></li>
+          <li data-ex="/v1/seasons/now"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/now</code><p>Current season.</p></div></div></li>
+          <li data-ex="/v1/seasons/2026/spring"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/:year/:season</code><p>Specific season.</p></div></div></li>
+          <li data-ex="/v1/seasons/upcoming"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/upcoming</code><p>Upcoming seasons.</p></div></div></li>
+          <li data-ex="/v1/schedules?filter=monday"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/schedules?filter=</code><p>Weekly airing schedule — monday…sunday, other, unknown.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-top" class="group" style="--line:var(--l-top)">
+        <h2><span class="badge" aria-hidden="true">T</span>Top rankings <small>4 routes</small></h2>
+        <p class="note">Native MAL pagination, 50 per page. Entries are compact — fetch the detail routes for full data. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
+        <ul class="rt">
+          <li data-ex="/v1/top/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?page=</code><p>Top anime by score.</p></div></div></li>
+          <li data-ex="/v1/top/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?page=</code><p>Top manga by score.</p></div></div></li>
+          <li data-ex="/v1/top/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/people?page=</code><p>Most favorited people.</p></div></div></li>
+          <li data-ex="/v1/top/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/characters?page=</code><p>Most favorited characters.</p></div></div></li>
+        </ul>
+      </section>
+
       <section id="g-characters" class="group" style="--line:var(--l-characters)">
         <h2><span class="badge" aria-hidden="true">C</span>Characters <small>7 routes</small></h2>
         <p class="note">The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.</p>
@@ -305,50 +328,6 @@ pnpm install</pre>
         </ul>
       </section>
 
-      <section id="g-users" class="group" style="--line:var(--l-users)">
-        <h2><span class="badge" aria-hidden="true">U</span>Users <small>13 routes</small></h2>
-        <p class="note"><b>What still updates:</b> since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. <code>animelist</code>, <code>mangalist</code> and <code>statistics</code> still update, from MyAnimeList's official API. <b>Favorites, the profile, full, about, userupdates, friends, clubs, reviews and recommendations do not</b>: the official API does not offer them for other users. A route already cached for that user answers with the last copy, <code>meta.stale: true</code>; any other answers <code>502 UPSTREAM_SUSPICIOUS</code>, and retrying does not help while the block lasts.</p>
-        <p class="note">Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.</p>
-        <ul class="rt">
-          <li data-ex="/v1/users?q=xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users?q=&amp;page=</code><p>Search users (24 per page). No match is <code>200</code> with an empty list.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username</code><p>Public profile.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/full</code><p>Profile + statistics + favorites + updates combined.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/about"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/about</code><p>About as text and as MAL's HTML (untrusted: sanitise before rendering). Derived from profile.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/statistics</code><p>Anime/manga statistics.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/favorites"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/favorites</code><p>Favorite anime, manga, characters, people.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/userupdates"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/userupdates</code><p>Recent list updates (public "Last Updates" section).</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/friends"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/friends</code><p>Friends list: MAL's first page only, up to 100.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/clubs</code><p>Club memberships.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/reviews"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/reviews</code><p>Reviews written by the user.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/recommendations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/recommendations</code><p>Recommendations made by the user.</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/animelist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/animelist?page=&amp;limit=</code><p>Anime list (public lists only).</p></div></div></li>
-          <li data-ex="/v1/users/Xinil/mangalist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/mangalist?page=&amp;limit=</code><p>Manga list (public lists only).</p></div></div></li>
-        </ul>
-      </section>
-
-      <section id="g-seasons" class="group" style="--line:var(--l-seasons)">
-        <h2><span class="badge" aria-hidden="true">S</span>Seasons &amp; Schedules <small>5 routes</small></h2>
-        <p class="note"><code>:season</code> accepts winter/spring/summer/fall. Season entries are compact list items — use <code>/v1/anime/:id</code> for full detail. Without <code>filter</code>, <code>/v1/schedules</code> returns an object grouped by day (<code>{monday: […], …, other: […], unknown: […]}</code>); with <code>?filter=monday</code> it returns that day’s list only.</p>
-        <ul class="rt">
-          <li data-ex="/v1/seasons"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons</code><p>Season archive, grouped by year.</p></div></div></li>
-          <li data-ex="/v1/seasons/now"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/now</code><p>Current season.</p></div></div></li>
-          <li data-ex="/v1/seasons/2026/spring"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/:year/:season</code><p>Specific season.</p></div></div></li>
-          <li data-ex="/v1/seasons/upcoming"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/seasons/upcoming</code><p>Upcoming seasons.</p></div></div></li>
-          <li data-ex="/v1/schedules?filter=monday"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/schedules?filter=</code><p>Weekly airing schedule — monday…sunday, other, unknown.</p></div></div></li>
-        </ul>
-      </section>
-
-      <section id="g-top" class="group" style="--line:var(--l-top)">
-        <h2><span class="badge" aria-hidden="true">T</span>Top rankings <small>4 routes</small></h2>
-        <p class="note">Native MAL pagination, 50 per page. Entries are compact — fetch the detail routes for full data. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
-        <ul class="rt">
-          <li data-ex="/v1/top/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?page=</code><p>Top anime by score.</p></div></div></li>
-          <li data-ex="/v1/top/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?page=</code><p>Top manga by score.</p></div></div></li>
-          <li data-ex="/v1/top/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/people?page=</code><p>Most favorited people.</p></div></div></li>
-          <li data-ex="/v1/top/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/characters?page=</code><p>Most favorited characters.</p></div></div></li>
-        </ul>
-      </section>
-
       <section id="g-genres" class="group" style="--line:var(--l-genres)">
         <h2><span class="badge" aria-hidden="true">G</span>Genres <small>2 routes</small></h2>
         <p class="note">The whole taxonomy in one cached document — 78 entries for anime, 79 for manga — each with its title <code>count</code> and its <code>type</code>. <code>filter</code> accepts <code>genres</code>, <code>explicit_genres</code>, <code>themes</code> or <code>demographics</code>; anything else is a 400. Use the ids with the <code>genres</code> filter on anime/manga search.</p>
@@ -366,18 +345,6 @@ pnpm install</pre>
           <li data-ex="/v1/producers/4"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id</code><p>Producer detail.</p></div></div></li>
           <li data-ex="/v1/producers/4/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id/full</code><p>Detail + about + external links.</p></div></div></li>
           <li data-ex="/v1/producers/4/external"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/producers/:id/external</code><p>External links only (projection of full).</p></div></div></li>
-        </ul>
-      </section>
-
-      <section id="g-clubs" class="group" style="--line:var(--l-clubs)">
-        <h2><span class="badge" aria-hidden="true">Cl</span>Clubs <small>5 routes</small></h2>
-        <p class="note">The index has no search — see "Not served". MAL’s own index repeats a few featured clubs across the first pages (upstream behavior, not a parser bug). Members paginate in native blocks of 36.</p>
-        <ul class="rt">
-          <li data-ex="/v1/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs?page=</code><p>Club index (native MAL pagination).</p></div></div></li>
-          <li data-ex="/v1/clubs/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id</code><p>Club detail.</p></div></div></li>
-          <li data-ex="/v1/clubs/1/staff"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/staff</code><p>Club staff (derived from detail — no extra fetch).</p></div></div></li>
-          <li data-ex="/v1/clubs/1/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/relations</code><p>Anime/manga/character relations.</p></div></div></li>
-          <li data-ex="/v1/clubs/1/members"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/members?page=</code><p>Member list.</p></div></div></li>
         </ul>
       </section>
 
@@ -411,6 +378,18 @@ pnpm install</pre>
         </ul>
       </section>
 
+      <section id="g-clubs" class="group" style="--line:var(--l-clubs)">
+        <h2><span class="badge" aria-hidden="true">Cl</span>Clubs <small>5 routes</small></h2>
+        <p class="note">The index has no search — see "Not served". MAL’s own index repeats a few featured clubs across the first pages (upstream behavior, not a parser bug). Members paginate in native blocks of 36.</p>
+        <ul class="rt">
+          <li data-ex="/v1/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs?page=</code><p>Club index (native MAL pagination).</p></div></div></li>
+          <li data-ex="/v1/clubs/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id</code><p>Club detail.</p></div></div></li>
+          <li data-ex="/v1/clubs/1/staff"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/staff</code><p>Club staff (derived from detail — no extra fetch).</p></div></div></li>
+          <li data-ex="/v1/clubs/1/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/relations</code><p>Anime/manga/character relations.</p></div></div></li>
+          <li data-ex="/v1/clubs/1/members"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/clubs/:id/members?page=</code><p>Member list.</p></div></div></li>
+        </ul>
+      </section>
+
       <section id="g-random" class="group" style="--line:var(--l-random)">
         <h2><span class="badge" aria-hidden="true">Rn</span>Random <small>5 routes</small></h2>
         <p class="note">Deliberately different from Jikan: draws only from entities already cached locally (uniformly, by key), never scans MAL ids. Empty local catalog for a type → <code>404 NO_LOCAL_ENTRIES</code>.</p>
@@ -420,6 +399,27 @@ pnpm install</pre>
           <li data-ex="/v1/random/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/characters</code><p>Random cached character.</p></div></div></li>
           <li data-ex="/v1/random/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/people</code><p>Random cached person.</p></div></div></li>
           <li data-ex="/v1/random/users"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/random/users</code><p>Random cached user profile.</p></div></div></li>
+        </ul>
+      </section>
+
+      <section id="g-users" class="group" style="--line:var(--l-users)">
+        <h2><span class="badge" aria-hidden="true">U</span>Users <small>13 routes</small></h2>
+        <p class="note"><b>What still updates:</b> since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. <code>animelist</code>, <code>mangalist</code> and <code>statistics</code> still update, from MyAnimeList's official API. <b>Favorites, the profile, full, about, userupdates, friends, clubs, reviews and recommendations do not</b>: the official API does not offer them for other users. A route already cached for that user answers with the last copy, <code>meta.stale: true</code>; any other answers <code>502 UPSTREAM_SUSPICIOUS</code>, and retrying does not help while the block lasts.</p>
+        <p class="note">Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars. List routes accept <code>page</code> and <code>limit</code> (1–300, default 100). An exact-username search returns a single-item list (MAL redirects straight to the profile). User reviews/recommendations return a valid <code>[]</code> when empty.</p>
+        <ul class="rt">
+          <li data-ex="/v1/users?q=xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users?q=&amp;page=</code><p>Search users (24 per page). No match is <code>200</code> with an empty list.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username</code><p>Public profile.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/full</code><p>Profile + statistics + favorites + updates combined.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/about"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/about</code><p>About as text and as MAL's HTML (untrusted: sanitise before rendering). Derived from profile.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/statistics</code><p>Anime/manga statistics.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/favorites"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/favorites</code><p>Favorite anime, manga, characters, people.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/userupdates"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/userupdates</code><p>Recent list updates (public "Last Updates" section).</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/friends"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/friends</code><p>Friends list: MAL's first page only, up to 100.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/clubs"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/clubs</code><p>Club memberships.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/reviews"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/reviews</code><p>Reviews written by the user.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/recommendations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/recommendations</code><p>Recommendations made by the user.</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/animelist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/animelist?page=&amp;limit=</code><p>Anime list (public lists only).</p></div></div></li>
+          <li data-ex="/v1/users/Xinil/mangalist?limit=5"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/users/:username/mangalist?page=&amp;limit=</code><p>Manga list (public lists only).</p></div></div></li>
         </ul>
       </section>
 

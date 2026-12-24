@@ -82,12 +82,12 @@ v4's published OpenAPI spec, plus one Jikan does not have (`/v1/people/{id}/news
 | --- | --- |
 | Anime | search (server-side filters — see [Search filters](#search-filters)), detail, full, characters, staff, episodes, episode detail, videos, pictures, statistics, news, forum, relations, themes, external, streaming, recommendations, reviews, moreinfo, userupdates, genre taxonomy (`?filter=genres\|explicit_genres\|themes\|demographics`) |
 | Manga | search (same filters, `magazines` instead of `rating`), detail, full, characters, pictures, statistics, news, forum, relations, external, recommendations, reviews, moreinfo, userupdates, genre taxonomy |
-| Characters / People | detail, full, anime, manga, voices, pictures, news (people), search, top |
-| Users | profile, full, about, statistics, favorites, updates, friends, clubs, reviews, recommendations, animelist, mangalist, search |
 | Seasons | now, by year/season, upcoming, archive, weekly schedule (`?filter=monday..sunday\|other\|unknown`) |
+| Characters / People | detail, full, anime, manga, voices, pictures, news (people), search, top |
 | Clubs / Producers / Magazines | detail, members, staff, relations (clubs); directory + detail + full + external (producers); directory with `?q=` (magazines) |
 | Watch / Reviews / Recommendations | recent + popular episodes/promos; paginated global reviews & recommendations |
 | Random | anime, manga, characters, people, users |
+| Users | profile, full, about, statistics, favorites, updates, friends, clubs, reviews, recommendations, animelist, mangalist, search |
 
 The full route table with source pages, cache TTLs and per-route notes lives in [`docs/routes.md`](docs/routes.md).
 

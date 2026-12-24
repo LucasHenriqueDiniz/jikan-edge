@@ -8,7 +8,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-24
 
-Published versions: `749928f9` (everything under Fixed); to be confirmed (the new site).
+Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site).
 
 ### Added
 
