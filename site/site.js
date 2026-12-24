@@ -67,12 +67,17 @@
   }
 
   /** Where an answer came from: a sentence, and which way the train went. */
+  /** How quick an answer was, from 1 (instant) to 0 (seconds). Steep where most answers fall, flat at both ends. */
+  function pace(ms) { return 1 / (1 + Math.pow(ms / 150, 1.6)); }
+
   function origin(result) {
     var meta = result.meta;
     if (!result.status) return { html: '<b>No answer.</b> The API could not be reached from this browser.', way: 'none' };
     if (result.status === 429) return { html: '<b>Too many requests.</b> The limit is 30 in 10 seconds and 60 in a minute.', way: 'near' };
     if (!result.ok) {
       if (result.status === 502 || result.status === 504) return { html: '<b>MyAnimeList did not give a usable page,</b> and there is no saved copy of this one.', way: 'shut' };
+      var error = (result.body && result.body.error) || {};
+      if (error.code === 'NOT_FOUND' && /^\/v1\//.test(result.path) && error.message !== 'Route not found.') return { html: '<b>MyAnimeList has no such page.</b>', way: 'far' };
       return { html: '<b>The API answered with an error.</b> The code says which one.', way: 'near' };
     }
     if (result.cache === 'local') return { html: '<b>Drawn from the titles already saved.</b> MyAnimeList was not contacted.', way: 'near' };
@@ -269,7 +274,7 @@
     var settings = options || {};
     var form = $('form.ask', root), input = $('input', form), out = $('[data-out]', root);
     var turn = 0, last = null, timer = 0;
-    out.innerHTML = (settings.trip ? '<div class="trip"><div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div><p class="trip-say" role="status"></p></div>' : '<p class="trip-say" role="status"></p>') +
+    out.innerHTML = (settings.trip ? '<div class="trip"><div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"><svg viewBox="0 0 184 52"><use href="#mini"/></svg></i></div><p class="trip-say" role="status"></p></div>' : '<p class="trip-say" role="status"></p>') +
       '<div class="result"><div class="ticket"></div><div class="json"><div class="json-head"><span data-status>–</span><span data-ms></span><span data-cache></span><span class="acts"><button type="button" class="pill" data-copy-json>Copy JSON</button><button type="button" class="pill" data-copy-curl>Copy curl</button></span></div><pre tabindex="0" aria-label="JSON answer, long lists shortened"></pre></div></div>';
     var paper = $('.ticket', out), pre = $('pre', out), say = $('.trip-say', out), trip = $('.trip-line', out);
 
@@ -294,7 +299,25 @@
     $('[data-copy-json]', out).addEventListener('click', function (e) { if (last && last.body) copy(JSON.stringify(last.body, null, 2), e.currentTarget, 'Copied'); });
     $('[data-copy-curl]', out).addEventListener('click', function (e) { copy('curl "' + ORIGIN + input.value + '"', e.currentTarget, 'Copied'); });
 
-    function move(at, time) { if (trip) { trip.style.setProperty('--t', (time || .55) + 's'); trip.style.setProperty('--at', at); } }
+    function move(at, time) { trip.style.setProperty('--t', time + 's'); trip.style.setProperty('--at', at); }
+
+    /* One trip per request. The train leaves with it and waits at the saved copy, since only the answer tells where the
+       request went. Then it goes on to MyAnimeList if the request did, turns around and brings the ticket home, as fast
+       as the answer was. Someone who asked for less motion sees it standing where the request got to. */
+    var OUT = .45, TURN = .26;
+    function ride(mine, result, way, deliver) {
+      if (!trip) { deliver(); return; }
+      trip.classList.toggle('shut', way === 'shut');
+      trip.classList.toggle('halt', way === 'none');
+      if (CALM || way === 'none') { move(way === 'far' ? 1 : way === 'none' ? 0 : .5, .3); deliver(); return; }
+      var home = .4 + .7 * (1 - pace(result.ms)), clock = 0;
+      function then(seconds, step) { clock += seconds * 1000; setTimeout(function () { if (mine === turn) step(); }, clock); }
+      then(Math.max(0, OUT - result.ms / 1000), function () { if (way === 'far') move(1, home * .6); });
+      then(way === 'far' ? home * .6 : 0, function () { trip.classList.add('back', 'loaded'); });
+      then(TURN, function () { move(0, home); });
+      then(home, function () { trip.classList.remove('loaded'); deliver(); });
+      then(.5, function () { trip.classList.remove('back'); });
+    }
 
     function run(path) {
       var mine = ++turn;
@@ -303,34 +326,31 @@
       root.classList.add('loading');
       paper.className = 'ticket'; paper.innerHTML = SKELETON;
       say.textContent = 'On the way…';
-      if (trip) trip.classList.remove('shut');
-      move(.5);
+      if (trip) { trip.classList.remove('shut', 'halt', 'back', 'loaded'); trip.parentNode.style.setProperty('--line', lineOf(path)); if (!CALM) move(.5, OUT); }
       if (settings.onrun) settings.onrun(path);
       return call(path).then(function (result) {
         if (mine !== turn) return result;
         last = result;
         root.classList.remove('loading');
         var from = origin(result);
-        say.innerHTML = from.html;
-        paper.style.setProperty('--line', lineOf(path));
-        paper.innerHTML = ticket(result); arrive(paper);
+        say.innerHTML = from.html + (result.status ? ' <span>Answered in ' + number(result.ms) + ' ms.</span>' : '');
+        ride(mine, result, from.way, function () { print(path, result); });
         $('[data-status]', out).textContent = result.status ? result.status + (result.ok ? ' OK' : '') : 'no answer';
         $('[data-status]', out).className = result.ok ? 'ok' : 'err';
         $('[data-ms]', out).textContent = result.status ? result.ms + ' ms' : '';
         $('[data-cache]', out).textContent = result.status ? 'cache: ' + result.cache : '';
         pre.innerHTML = result.body ? jsonLines(result.body) : '<span class="ln c">No JSON came back.</span>';
         pre.scrollTop = 0; arrive(pre);
-        if (trip) {
-          trip.classList.toggle('shut', from.way === 'shut');
-          if (from.way === 'far') { move(1, .6); setTimeout(function () { if (mine === turn) move(0, 1); }, CALM ? 0 : 650); } else setTimeout(function () { if (mine === turn) move(0); }, CALM ? 0 : 250);
-        }
-        var wait = $('[data-wait]', paper);
-        if (wait) {
-          var left = Number(wait.dataset.wait);
-          timer = setInterval(function () { left -= 1; wait.textContent = left > 0 ? 'Try again in ' + plural(left, 'second') + '.' : 'You can try again now.'; if (left <= 0) clearInterval(timer); }, 1000);
-        }
         return result;
       });
+    }
+    function print(path, result) {
+      paper.style.setProperty('--line', lineOf(path));
+      paper.innerHTML = ticket(result); arrive(paper);
+      var wait = $('[data-wait]', paper);
+      if (!wait) return;
+      var left = Number(wait.dataset.wait);
+      timer = setInterval(function () { left -= 1; wait.textContent = left > 0 ? 'Try again in ' + plural(left, 'second') + '.' : 'You can try again now.'; if (left <= 0) clearInterval(timer); }, 1000);
     }
     form.addEventListener('submit', function (e) { e.preventDefault(); var path = toPath(input.value); if (path) run(path); });
     return { run: run };
@@ -398,5 +418,5 @@
     $$('.reveal, .case').forEach(function (el) { seen.observe(el); });
   } else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, tokyo: tokyo, SKELETON: SKELETON };
+  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
 })();

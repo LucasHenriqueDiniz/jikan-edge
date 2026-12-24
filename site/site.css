@@ -277,16 +277,23 @@ h3 { font-size: 19px; font-weight: 680; line-height: 1.25; letter-spacing: -.01e
 .ask input { flex: 1; min-width: 0; height: 52px; border: 0; background: none; outline: 0; font-family: var(--mono); font-size: 17px; }
 .ask .btn { min-width: 104px; }
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.trip { margin-top: 22px; padding: 18px 22px 16px; border-radius: 24px; background: var(--ink-2); }
-.trip-line { position: relative; container-type: inline-size; height: 60px; }
-.trip-line .rail { position: absolute; left: 14px; right: 14px; top: 17px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--teal) 0 50%, var(--l-manga) 50%); }
+.trip { --line: var(--vermillion); margin-top: 22px; padding: 18px 22px 16px; border-radius: 24px; background: var(--ink-2); }
+.trip-line { --tw: 212px; position: relative; container-type: inline-size; height: 106px; }
+.trip-line .rail { position: absolute; left: 14px; right: 14px; top: 62px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--teal) 0 50%, var(--l-manga) 50%); }
 .trip-line.shut .rail { background: linear-gradient(90deg, var(--teal) 0 50%, transparent 50%), repeating-linear-gradient(90deg, #6b3a35 0 14px, transparent 14px 24px); }
-.trip-line .stop { position: absolute; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); border: 7px solid var(--ink-2); box-shadow: 0 0 0 3px var(--paper); }
+.trip-line .stop { position: absolute; top: 54px; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); border: 7px solid var(--ink-2); box-shadow: 0 0 0 3px var(--paper); }
 .trip-line .stop:nth-of-type(1) { left: 1px; } .trip-line .stop:nth-of-type(2) { left: calc(50% - 13px); } .trip-line .stop:nth-of-type(3) { right: 1px; }
 .trip-line.shut .stop:nth-of-type(3) { background: var(--vermillion); box-shadow: 0 0 0 3px var(--vermillion); }
-.trip-line span { position: absolute; top: 40px; font-size: 14px; line-height: 20px; color: var(--paper-dim); white-space: nowrap; }
+.trip-line span { position: absolute; top: 86px; font-size: 14px; line-height: 20px; color: var(--paper-dim); white-space: nowrap; }
 .trip-line span:nth-of-type(1) { left: 0; } .trip-line span:nth-of-type(2) { left: 50%; transform: translateX(-50%); } .trip-line span:nth-of-type(3) { right: 0; }
-.tram { position: absolute; left: 0; top: 8px; width: 58px; height: 28px; border-radius: 13px 9px 6px 6px; background: linear-gradient(#1a1c26 0 0) 9px 7px / 9px 9px no-repeat, linear-gradient(#1a1c26 0 0) 23px 7px / 9px 9px no-repeat, linear-gradient(#1a1c26 0 0) 37px 7px / 12px 9px no-repeat, linear-gradient(var(--ticket) 0 20px, var(--vermillion) 20px); transform: translateX(calc(var(--at, 0) * (100cqi - 58px))); transition: transform var(--t, .55s) cubic-bezier(.45, .05, .3, 1); }
+/* The train faces where it goes. At the end of its trip it turns around, and rides back with the ticket on its wagon.
+   The red signal stands before a stretch that is closed, or before the first one when no answer came. */
+.tram { --load: 0; position: absolute; z-index: 1; left: 0; top: 3px; width: var(--tw); perspective: 600px; transform: translateX(calc(var(--at, 0) * (100cqi - var(--tw)))); transition: transform var(--t, .45s) cubic-bezier(.45, .05, .35, 1); }
+.tram svg { display: block; width: 100%; height: auto; transition: transform .26s ease-in-out; }
+.trip-line.back .tram svg { transform: rotateY(180deg); } .trip-line.loaded .tram { --load: 1; }
+.trip-line.shut::after, .trip-line.halt::after { content: ""; position: absolute; left: 75%; top: 18px; margin-left: -8px; width: 16px; height: 44px; background: radial-gradient(circle at 8px 8px, #ff4a33 0 4.5px, transparent 5px), radial-gradient(circle at 8px 19px, #3a4256 0 3.5px, transparent 4px), linear-gradient(#070a12 0 0) 0 0 / 16px 27px no-repeat, linear-gradient(#a6afc2 0 0) 6.5px 26px / 3px 18px no-repeat; border-radius: 6px 6px 0 0; filter: drop-shadow(0 0 7px rgba(255, 74, 51, .75)); }
+.trip-line.halt::after { left: calc(var(--tw) + 22px); }
+@media (max-width: 560px) { .trip-line { --tw: 124px; height: 86px; } .tram { top: 9px; } .trip-line .rail { top: 42px; } .trip-line .stop { top: 34px; } .trip-line span { top: 66px; } .trip-line.shut::after, .trip-line.halt::after { top: 0; } .trip .trip-say { min-height: 78px; } }
 .trip-say { margin-top: 14px; min-height: 26px; font-size: 16px; }
 .trip-say b { font-weight: 680; }
 
@@ -374,11 +381,13 @@ button.t-item:hover img, button.t-item:hover .noimg { box-shadow: 0 0 0 4px #f2a
 
 /* ---------- how it works ---------- */
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } @media (max-width: 900px) { .cases { grid-template-columns: minmax(0, 1fr); } }
-.case { padding: 24px; border-radius: 28px; background: var(--tone); } .case p { margin-top: 10px; color: #dfe3ea; font-size: 16px; } .case code { background: rgba(11, 14, 20, .5); }
-.case .trip-line { margin-bottom: 24px; } .case .trip-line .stop { border-color: var(--tone); }
-.case.play .tram { animation: 5s cubic-bezier(.5, 0, .3, 1) infinite var(--go); }
-@keyframes go-near { 0%, 12% { --at: 0; transform: translateX(0); } 44%, 56% { transform: translateX(calc(.5 * (100cqi - 58px))); } 88%, 100% { transform: translateX(0); } }
-@keyframes go-far { 0%, 8% { transform: translateX(0); } 26%, 32% { transform: translateX(calc(.5 * (100cqi - 58px))); } 50%, 56% { transform: translateX(calc(100cqi - 58px)); } 90%, 100% { transform: translateX(0); } }
+.case { --line: var(--vermillion); padding: 24px; border-radius: 28px; background: var(--tone); } .case p { margin-top: 10px; color: #dfe3ea; font-size: 16px; } .case code { background: rgba(11, 14, 20, .5); }
+.case .trip-line { --tw: 124px; height: 86px; margin-bottom: 24px; } .case .tram { top: 9px; } .case .trip-line .rail { top: 42px; } .case .trip-line .stop { top: 34px; } .case .trip-line span { top: 66px; } .case .trip-line.shut::after { top: 0; } .case .trip-line .stop { border-color: var(--tone); }
+.case.play .tram { animation: 5s cubic-bezier(.5, 0, .3, 1) infinite var(--go); } .case.play .tram svg { animation: 5s ease-in-out infinite var(--turn); }
+@keyframes go-near { 0%, 12% { transform: translateX(0); --load: 0; } 40% { transform: translateX(calc(.5 * (100cqi - var(--tw)))); --load: 0; } 48% { transform: translateX(calc(.5 * (100cqi - var(--tw)))); --load: 1; } 80% { transform: translateX(0); --load: 1; } 88%, 100% { transform: translateX(0); --load: 0; } }
+@keyframes turn-near { 0%, 40% { transform: none; } 48%, 86% { transform: rotateY(180deg); } 94%, 100% { transform: rotateY(360deg); } }
+@keyframes go-far { 0%, 8% { transform: translateX(0); --load: 0; } 26%, 30% { transform: translateX(calc(.5 * (100cqi - var(--tw)))); --load: 0; } 48% { transform: translateX(calc(100cqi - var(--tw))); --load: 0; } 55% { transform: translateX(calc(100cqi - var(--tw))); --load: 1; } 84% { transform: translateX(0); --load: 1; } 90%, 100% { transform: translateX(0); --load: 0; } }
+@keyframes turn-far { 0%, 48% { transform: none; } 55%, 89% { transform: rotateY(180deg); } 96%, 100% { transform: rotateY(360deg); } }
 .limits { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 40px; align-items: center; margin-top: 16px; padding: 26px 28px; border-radius: 28px; background: var(--ink-2); } .limits p { color: var(--paper-dim); } .limits b { color: var(--paper); font-weight: 650; }
 .meter { display: grid; gap: 14px; } .meter div { font-size: 14.5px; color: var(--paper-dim); } .meter output { color: var(--paper); font-weight: 650; }
 .meter .dots { display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; margin-top: 7px; } .meter .dots i { aspect-ratio: 1; border-radius: 4px; background: var(--panel-2); transition: background .3s; } .meter .dots i.on { background: var(--gold); }
@@ -444,14 +453,16 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 .ops > .op { max-width: none; margin: 0; }
 .op.ok .say { background: var(--teal); color: var(--ink); } .op.old .say { background: var(--gold); color: var(--ink); } .op.off .say, .op.bad .say { background: var(--vermillion); color: var(--ink); }
 /* The line is a loop seen from above. The train leaves with the request, turns at the far end and comes back with the
-   answer, always nose first. One lap takes longer when the answer took longer. site.js draws the path to the size of
-   the loop; without it the train stands at the platform. */
-.op .bit { position: relative; display: block; height: 44px; } .op .bit::before { content: ""; position: absolute; inset: 0; border: 6px solid var(--line); border-radius: 22px; }
+   answer, always nose first. status.html sets --speed, in pixels a second, from how long the answer took, and draws the
+   path to the size of the loop. Without an answer the train stands at the platform, before a red signal. */
+.op .bit { --pps: calc(var(--speed, 200) * var(--fit, 1)); --glow: transparent; position: relative; display: block; height: 44px; } .op .bit::before { content: ""; position: absolute; inset: 0; border: 6px solid var(--line); border-radius: 22px; }
 .op .bit b { position: absolute; left: 0; top: 0; width: 22px; height: 18px; border-radius: 4px; background: linear-gradient(#a99c7c 0 0) 50% 50% / 10px 6px no-repeat, linear-gradient(var(--line) 0 3px, transparent 3px calc(100% - 3px), var(--line) calc(100% - 3px)), var(--ticket); box-shadow: 0 0 0 2px var(--ink-2); offset-path: var(--path, path("M22 3H100")); offset-rotate: auto; offset-distance: calc(60px - var(--n) * 25px); }
 .op .bit b:nth-child(1) { --n: 0; width: 28px; border-radius: 4px 12px 12px 4px; background: linear-gradient(90deg, transparent 15px, #1a1c26 15px 22px, transparent 22px) 0 4px / 100% 10px no-repeat, linear-gradient(var(--line) 0 3px, transparent 3px calc(100% - 3px), var(--line) calc(100% - 3px)), var(--ticket); }
 .op .bit b:nth-child(2) { --n: 1; } .op .bit b:nth-child(3) { --n: 2; }
-.op.ok .bit b, .op.old .bit b { animation: lap var(--v, 9s) linear infinite; animation-delay: calc(var(--v, 9s) * -1 * (60 - var(--n) * 25) / var(--len, 900)); }
+.op.ok .bit b, .op.old .bit b { animation: lap calc(var(--len, 900) / var(--pps) * 1s) linear infinite; animation-delay: calc((60 - var(--n) * 25) / var(--pps) * -1s); }
 @keyframes lap { from { offset-distance: 0; } to { offset-distance: calc(var(--len, 900) * 1px); } }
+.op .bit::after { content: ""; position: absolute; left: 94px; top: 12px; width: 12px; height: 20px; border-radius: 5px; background: radial-gradient(circle at 50% 6px, var(--stop, #3a4256) 0 3px, transparent 3.5px), radial-gradient(circle at 50% 14px, var(--pass, #3a4256) 0 3px, transparent 3.5px), #05070d; box-shadow: 0 0 9px var(--glow); }
+.op.ok .bit { --pass: #35e0a1; } .op.old .bit { --pass: var(--gold); } .op.off .bit, .op.bad .bit { --stop: #ff4a33; --glow: rgba(255, 74, 51, .8); }
 .op.wait .bit::before { border-color: var(--panel-2); } .op.off .bit::before, .op.bad .bit::before { border: 6px dashed #7c352c; }
 @media (max-width: 860px) { .op { grid-template-columns: 40px minmax(0, 1fr) auto; } .op .bit { grid-column: 1 / -1; grid-row: 2; margin: 14px 0 6px; } .op .say { min-width: 0; } }
 

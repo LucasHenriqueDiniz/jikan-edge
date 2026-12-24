@@ -98,6 +98,18 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <clipPath id="cab-shape"><path d="M160 0H96C64 0 47 18 35 50L10 128C3 152 0 178 0 202C0 240 14 264 44 264H160Z"/></clipPath>
 <clipPath id="cab-glass"><path d="M92 34H102Q109 34 109 41V105Q109 112 102 112H34C27 112 24 107 26 100L41 60C49 42 66 34 92 34Z"/></clipPath>
+<clipPath id="mini-glass"><path d="M144.5 15.5H148C157 16.5 163.5 20.5 167 25.6H144.5Q143 25.6 143 24V17Q143 15.5 144.5 15.5Z"/></clipPath>
+<symbol id="mini" viewBox="0 0 184 52">
+<path fill="#2a3145" d="M46 38H60V41H46ZM62 40H166V44H62Z"/><path style="fill:var(--line)" d="M4 34H46Q48 34 48 36V41H2V36Q2 34 4 34Z"/>
+<g style="opacity:var(--load,0)"><path fill="#fff8e6" d="M9 11H41V19A2.5 2.5 0 0 0 41 24V34H9V24A2.5 2.5 0 0 0 9 19Z"/><path style="fill:var(--line)" d="M9 27H41V34H9Z"/><path fill="#1b2338" d="M14 15.5H33V17.5H14ZM14 20H27V22H14Z"/></g>
+<path fill="#f6eedc" d="M62 8H146C164 8 176 20 181 36L182 41H56V14Q56 8 62 8Z"/><path fill="#dccfb0" d="M62 8H146C152 8 157 9.3 161 12H56.4Q57.5 8 62 8Z"/><path fill="#a99c7c" d="M82 3H112Q114 3 114 5V8H80V5Q80 3 82 3Z"/>
+<path fill="#e8dcc0" d="M56 36H181L182 41H56Z"/><path style="fill:var(--line)" d="M56 30.5H178.5L181 36H56Z"/><path fill="#1a2030" d="M158 41H182L180 46H163Z"/>
+<path fill="#1b2338" d="M65 13H77Q80 13 80 16V25Q80 28 77 28H65Q62 28 62 25V16Q62 13 65 13ZM86 13H98Q101 13 101 16V25Q101 28 98 28H86Q83 28 83 25V16Q83 13 86 13ZM107 13H119Q122 13 122 16V25Q122 28 119 28H107Q104 28 104 25V16Q104 13 107 13ZM143 13H148C160 14 168 20 172 28H143Q140 28 140 25V16Q140 13 143 13Z"/>
+<path fill="#5f86b8" d="M65 15H77Q78 15 78 16V25Q78 26 77 26H65Q64 26 64 25V16Q64 15 65 15ZM86 15H98Q99 15 99 16V25Q99 26 98 26H86Q85 26 85 25V16Q85 15 86 15ZM107 15H119Q120 15 120 16V25Q120 26 119 26H107Q106 26 106 25V16Q106 15 107 15Z"/><path stroke="#dccfb0" stroke-width="1.5" fill="none" d="M126.5 13V30M135 13V30"/>
+<g clip-path="url(#mini-glass)"><path fill="#5f86b8" d="M142 14H168V27H142Z"/><path fill="#1f2c4d" d="M145 27C145 23 148 22.2 151 22.2S157 23 157 27Z"/><circle cx="151.5" cy="19.8" r="3.3" fill="#f1c9a5"/><path fill="#1f2c4d" d="M147.8 18.8C147.8 15.5 149.5 14.5 151.5 14.5S155.2 15.5 155.6 18.2Z"/><path fill="#ffbf47" d="M147.8 18H156.4V19.2H147.8Z"/></g>
+<path fill="#1b2338" d="M168 30H178L180.5 36H168Q165.5 36 165.5 33T168 30Z"/><circle cx="172.5" cy="33" r="2.2" fill="#fff3c4"/>
+<g fill="#46526f"><circle cx="13" cy="45.5" r="5"/><circle cx="37" cy="45.5" r="5"/><circle cx="72" cy="45.5" r="5"/><circle cx="87" cy="45.5" r="5"/><circle cx="136" cy="45.5" r="5"/><circle cx="151" cy="45.5" r="5"/></g><g fill="#c3cbdd"><circle cx="13" cy="45.5" r="2"/><circle cx="37" cy="45.5" r="2"/><circle cx="72" cy="45.5" r="2"/><circle cx="87" cy="45.5" r="2"/><circle cx="136" cy="45.5" r="2"/><circle cx="151" cy="45.5" r="2"/></g>
+</symbol>
 <symbol id="cab" viewBox="0 0 160 264"><g clip-path="url(#cab-shape)">
 <path fill="#f6eedc" d="M0 0H160V264H0Z"/><path fill="#dccfb0" d="M160 0H96C70 0 54 12 42 34L49 37C60 17 74 7 96 7H160Z"/>
 <path fill="#e8dcc0" d="M0 226H160V264H0Z"/><path style="fill:var(--line)" d="M160 214H92C52 214 26 196 6 150L-4 160V226H160Z"/>
@@ -225,20 +237,20 @@
       public HTML pages MyAnimeList already serves to everyone.</p>
     </div>
     <div class="cases">
-      <div class="case" style="--tone:#10403b;--go:go-near">
-        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
+      <div class="case" style="--tone:#10403b;--go:go-near;--turn:turn-near">
+        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"><svg viewBox="0 0 184 52"><use href="#mini"/></svg></i></div>
         <h3>Fresh? Serve from D1.</h3>
         <p>Cached data within TTL (6&nbsp;h for most resources, 2&nbsp;h for user lists) is returned straight
         from the edge database — MyAnimeList is never touched.</p>
       </div>
-      <div class="case" style="--tone:#1d3560;--go:go-far">
-        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
+      <div class="case" style="--tone:#1d3560;--go:go-far;--turn:turn-far">
+        <div class="trip-line" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"><svg viewBox="0 0 184 52"><use href="#mini"/></svg></i></div>
         <h3>Miss? Fetch once, parse, persist.</h3>
         <p>A cache miss fetches the public page a single time, runs a pure HTML parser, validates the
         document, and stores the normalized result. Refresh locks stop thundering herds.</p>
       </div>
-      <div class="case" style="--tone:#571f18;--go:go-near">
-        <div class="trip-line shut" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"></i></div>
+      <div class="case" style="--tone:#571f18;--go:go-near;--turn:turn-near">
+        <div class="trip-line shut" aria-hidden="true"><i class="rail"></i><b class="stop"></b><b class="stop"></b><b class="stop"></b><span>You</span><span>Saved copy</span><span>MyAnimeList</span><i class="tram"><svg viewBox="0 0 184 52"><use href="#mini"/></svg></i></div>
         <h3>Upstream down? Serve stale.</h3>
         <p>If a refresh fails and a stale copy exists, you still get a <code>200</code> — flagged with
         <code>meta.stale: true</code> instead of an error. Valid data is never replaced by a suspicious document.</p>
