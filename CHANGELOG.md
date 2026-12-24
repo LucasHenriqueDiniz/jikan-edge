@@ -10,7 +10,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
-remembered `404`, and the search filters); to be confirmed (`limit`, types and `max_score`).
+remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`); to be
+confirmed (the hours of the schedule).
 
 ### Added
 
@@ -33,6 +34,12 @@ remembered `404`, and the search filters); to be confirmed (`limit`, types and `
   MyAnimeList has neither, so this API reads its pages in order and keeps the entries that match, up to 250
   places of a search and 750 of a ranking. When the list goes on after that, `meta.pagination.truncatedAt` says
   how many places were read, and `hasNextPage` is `false`. The field is absent everywhere else.
+- **The schedule has hours, in Japan and in UTC, and a calendar to subscribe to.** Each entry of
+  `/v1/schedules` has `broadcast`, the weekly slot on the title's MyAnimeList page and the same moment in UTC:
+  `{ day: "Sundays", time: "23:15", timezone: "JST", string, utc: { day: "Sundays", time: "14:15" }, fetchedAt }`,
+  or `null` when that page was never read here. `/v1/schedules?format=ics` answers the week as a calendar for
+  Google Calendar and the others. It does not say which episode is next or which week has none, because
+  MyAnimeList does not. Nothing was removed or renamed.
 - **The searches take `genres_exclude`, `sfw`, `producers` and `order_by=popularity`.** They were refused,
   the first and the third because this API had concluded that MyAnimeList ignores them; it does not.
   `genres_exclude` takes ids separated by commas, and an entry that carries any of them is left out.

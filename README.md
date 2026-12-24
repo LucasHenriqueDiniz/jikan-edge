@@ -170,6 +170,21 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 - **One `type` alone** is MyAnimeList's own ranking of that type, and `rank` is the place in it.
 - **`type` with `filter`, or several types**, are picked out of the ranking of all types. `rank` is the place in that one, so it skips numbers. `special` includes TV Specials, as MyAnimeList's own ranking does.
 
+### Schedule: hours, UTC and a calendar
+
+Each entry of `GET /v1/schedules` has `broadcast`, the weekly slot MyAnimeList publishes on the title's page:
+
+```json
+"broadcast": { "day": "Sundays", "time": "23:15", "timezone": "JST", "string": "Sundays at 23:15 (JST)",
+               "utc": { "day": "Sundays", "time": "14:15" }, "fetchedAt": "2026-12-22T10:00:00.000Z" }
+```
+
+- The groups (`monday`, `tuesday`…) are days in Japan, as on MyAnimeList. `utc.day` can be the day before.
+- `utc` is `null` when MyAnimeList gives no hour, or when its schedule has the title on another day than the title's page. `broadcast` is `null` when the title's page was never read here. `fetchedAt` is when it was.
+- **It is a slot, not an episode.** MyAnimeList does not publish the number of the next episode, or the weeks with no broadcast, so this API does not say them.
+
+`GET /v1/schedules?format=ics` answers the same week as a calendar with one weekly event per title, and takes `filter` too. Subscribe to the address (Google Calendar: *Other calendars*, *From URL*) instead of importing the file: the events have no end, and a title leaves the calendar when it leaves MyAnimeList's schedule.
+
 ### Filters MyAnimeList does not have
 
 MyAnimeList takes one type at a time and has no maximum score. For those this API reads its pages from the first one on, and keeps the entries that match. Nothing is reordered or renumbered, and each page is cached as usual.

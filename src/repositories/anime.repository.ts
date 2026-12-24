@@ -1,4 +1,5 @@
-import type { AnimeDetail } from '../domain/anime';
+import type { AnimeDetail, Broadcast } from '../domain/anime';
+import type { StoredBroadcast } from '../ports/driven/catalog-store.port';
 
 export class AnimeRepository {
   constructor(private readonly db: D1Database) {}
@@ -8,6 +9,18 @@ export class AnimeRepository {
       .bind(malId)
       .first<{ payload_json: string }>();
     return row ? (JSON.parse(row.payload_json) as AnimeDetail) : null;
+  }
+  // The ids go as one JSON value because D1 takes at most 100 bound values, and a week has some 130 titles.
+  // A payload written before 2026-07-30 has no `broadcast`, or a string there.
+  async broadcasts(malIds: number[]): Promise<StoredBroadcast[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT mal_id AS malId, json_extract(payload_json, '$.broadcast') AS broadcast, fetched_at AS fetchedAt
+        FROM anime WHERE mal_id IN (SELECT value FROM json_each(?)) AND json_type(payload_json, '$.broadcast')='object'`,
+      )
+      .bind(JSON.stringify(malIds))
+      .all<{ malId: number; broadcast: string; fetchedAt: string }>();
+    return results.map((row) => ({ ...row, broadcast: JSON.parse(row.broadcast) as Broadcast }));
   }
   async put(detail: AnimeDetail, fetchedAt: string, version: string): Promise<void> {
     await this.db

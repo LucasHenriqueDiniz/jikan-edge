@@ -23,6 +23,7 @@ import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
 import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
 import type { ListPage } from '../domain/pagination';
 import { FORUM_PARSER_VERSION, type ForumThread } from '../domain/forum';
+import { isOnDay, type ScheduleByDay, type ScheduleEntry, slotInUtc } from '../domain/schedule';
 import { EPISODES_PARSER_VERSION, type Episode } from '../domain/episode';
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
 import { TITLE_RECOMMENDATIONS_PARSER_VERSION, type TitleRecommendation } from '../domain/title-recommendation';
@@ -53,7 +54,6 @@ import {
   SCHEDULE_DAYS,
   SCHEDULE_PARSER_VERSION,
   parseScheduleByDay,
-  type ScheduleByDay,
   type ScheduleDay,
 } from '../parsers/schedule.parser';
 import { parseTopAnime } from '../parsers/top-anime.parser';
@@ -698,7 +698,7 @@ export class AnimeService {
   async schedule(
     rawFilter: string | undefined,
     requestId: string,
-  ): Promise<ServiceResponse<ScheduleByDay | AnimeListEntry[]>> {
+  ): Promise<ServiceResponse<ScheduleByDay | ScheduleEntry[]>> {
     const filter = rawFilter?.toLowerCase();
     if (filter !== undefined && !SCHEDULE_DAYS.includes(filter as ScheduleDay))
       throw new ServiceError('INVALID_FILTER', 400, `Invalid "filter"; allowed: ${SCHEDULE_DAYS.join(', ')}.`);
@@ -712,7 +712,7 @@ export class AnimeService {
       async () => {
         const source = await this.source.getHtml(scheduleUrl(), ['seasonal-anime']);
         if (source.kind !== 'success') throw sourceError(source);
-        const value = parseScheduleByDay(source.value);
+        const value = await this.withBroadcasts(parseScheduleByDay(source.value));
         const fetchedAt = new Date().toISOString();
         await this.catalog.put(cacheKey, value, fetchedAt, SCHEDULE_PARSER_VERSION);
         return value;
@@ -720,5 +720,24 @@ export class AnimeService {
       requestId,
     );
     return filter ? { ...result, data: result.data[filter as ScheduleDay] } : result;
+  }
+
+  /**
+   * MyAnimeList's schedule gives the day and not the hour, which is on each title's page. It is taken from
+   * the pages already stored here, so the week still costs the one page it always did. A failed read fails
+   * the refresh, on purpose: the copy that is then served has its hours, and a week of nulls would be kept.
+   */
+  private async withBroadcasts(week: ReturnType<typeof parseScheduleByDay>): Promise<ScheduleByDay> {
+    const malIds = Object.values(week).flatMap((entries) => entries.map((entry) => entry.malId));
+    const stored = new Map((await this.anime.broadcasts(malIds)).map((row) => [row.malId, row]));
+    const withBroadcast = (entry: AnimeListEntry, day: ScheduleDay): ScheduleEntry => {
+      const row = stored.get(entry.malId);
+      if (!row) return { ...entry, broadcast: null };
+      const utc = isOnDay(row.broadcast, day) ? slotInUtc(row.broadcast) : null;
+      return { ...entry, broadcast: { ...row.broadcast, utc, fetchedAt: row.fetchedAt } };
+    };
+    return Object.fromEntries(
+      SCHEDULE_DAYS.map((day) => [day, week[day].map((entry) => withBroadcast(entry, day))]),
+    ) as ScheduleByDay;
   }
 }

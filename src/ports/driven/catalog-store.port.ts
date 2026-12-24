@@ -1,4 +1,4 @@
-import type { AnimeDetail } from '../../domain/anime';
+import type { AnimeDetail, Broadcast } from '../../domain/anime';
 import type { CharacterDetail } from '../../domain/character';
 import type { ClubDetail } from '../../domain/club';
 import type { MediaType, UserMediaListEntry } from '../../domain/list-entry';
@@ -20,6 +20,13 @@ import type { UserUpdates } from '../../domain/user-updates';
 export interface DetailStore<T> {
   get(malId: number): Promise<T | null>;
   put(detail: T, fetchedAt: string, version: string): Promise<void>;
+}
+
+/** The broadcast of one stored anime, and when its page was read. */
+export interface StoredBroadcast {
+  malId: number;
+  broadcast: Broadcast;
+  fetchedAt: string;
 }
 
 /** The same, for resources keyed by a username rather than a numeric id. */
@@ -85,7 +92,10 @@ export interface CatalogStore {
     acquire(resourceKey: string, owner: string, leaseSeconds?: number): Promise<boolean>;
     release(resourceKey: string, owner: string): Promise<void>;
   };
-  readonly anime: DetailStore<AnimeDetail>;
+  readonly anime: DetailStore<AnimeDetail> & {
+    /** Of these titles, the ones stored here. Read by key, in one statement. */
+    broadcasts(malIds: number[]): Promise<StoredBroadcast[]>;
+  };
   readonly manga: DetailStore<MangaDetail>;
   readonly characters: DetailStore<CharacterDetail>;
   readonly people: DetailStore<PersonDetail>;

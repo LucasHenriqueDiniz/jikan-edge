@@ -102,6 +102,7 @@ export function buildDocument() {
                   ? z.object({ data, meta: z.object({ requestId: z.string() }) })
                   : z.object({ data, meta }),
             },
+            ...(query.includes('format') ? { 'text/calendar': { schema: z.string() } } : {}),
           },
         },
         default: {
