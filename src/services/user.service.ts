@@ -7,6 +7,7 @@ import { FAVORITES_PARSER_VERSION, parseUserFavorites, type Favorites } from '..
 import { parseUserUpdates, type UserUpdates } from '../parsers/user-updates.parser';
 import { parseOfficialList } from '../parsers/user-list-api.parser';
 import { statisticsFromLists } from '../domain/statistics-from-lists';
+import { updatesFromLists } from '../domain/updates-from-lists';
 import { animeListUrl, mangaListUrl, OFFICIAL_LIST_PAGE_SIZE, profileUrl, userSubPageUrl } from '../source/mal-urls';
 import type { CatalogSource, SourceResult } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -52,8 +53,18 @@ export function listRefreshLeaseSeconds(sourceTimeoutMs: number, officialPages =
   return Math.ceil(((MAX_LIST_PAGES + officialPages) * sourceTimeoutMs) / 1000) + 60;
 }
 
-/** The statistics, marked when they were counted from the lists rather than read from the profile. */
-export type StatisticsResponse = ServiceResponse<UserStatistics> & { derivedFrom?: 'lists' };
+/** Data of the profile, marked when it was read from the lists instead of the profile. */
+type ProfileOrLists<T> = ServiceResponse<T> & { derivedFrom?: 'lists' };
+export type StatisticsResponse = ProfileOrLists<UserStatistics>;
+export type UpdatesResponse = ProfileOrLists<UserUpdates>;
+
+/** What the lists can stand in for, and what to tell a caller when they cannot. */
+interface FromLists<T> {
+  name: string;
+  build: (anime: UserMediaListEntry[], manga: UserMediaListEntry[]) => T;
+  privateList: string;
+  blocked: (hasOfficialLists: boolean) => string;
+}
 
 /**
  * How old a profile counter can be and still check a list against it: two days. Users add and remove
@@ -90,6 +101,29 @@ export const statisticsBlocked = (hasOfficialLists: boolean): string =>
       ? "they could not be counted from the user's anime and manga lists."
       : 'this deployment has no MyAnimeList client id to count them from the lists.'
   }`;
+
+export const PRIVATE_LIST_UPDATES =
+  "This user's anime or manga list is private, so its last updates cannot be read from it, and the profile page that shows them could not be read.";
+
+export const updatesBlocked = (hasOfficialLists: boolean): string =>
+  `MyAnimeList has blocked profile pages for this server since 2026-12-07, no copy of these updates is cached, and ${
+    hasOfficialLists
+      ? "they could not be read from the user's anime and manga lists."
+      : 'this deployment has no MyAnimeList client id to read them from the lists.'
+  }`;
+
+const STATISTICS: FromLists<UserStatistics> = {
+  name: 'statistics',
+  build: statisticsFromLists,
+  privateList: PRIVATE_LIST_STATISTICS,
+  blocked: statisticsBlocked,
+};
+const UPDATES: FromLists<UserUpdates> = {
+  name: 'updates',
+  build: updatesFromLists,
+  privateList: PRIVATE_LIST_UPDATES,
+  blocked: updatesBlocked,
+};
 
 export class UserService {
   private readonly deps: CacheDeps;
@@ -178,19 +212,10 @@ export class UserService {
     try {
       profileResult = await this.profile(username, requestId);
     } catch (error) {
-      const derived = await this.statisticsFromLists(username, key, requestId, true);
-      if (derived) return derived;
-      if (error instanceof ServiceError && error.sourceBlocked)
-        throw new ServiceError(error.code, error.status, statisticsBlocked(Boolean(this.officialLists)), {
-          sourceBlocked: true,
-        });
-      throw error;
+      return this.listsInstead(STATISTICS, username, key, requestId, error);
     }
-    if (profileResult.stale) {
-      const derived = await this.statisticsFromLists(username, key, requestId);
-      if (derived && (!derived.refreshFailed || Date.parse(derived.fetchedAt) > Date.parse(profileResult.fetchedAt)))
-        return derived;
-    }
+    const newer = await this.listsOverStale(STATISTICS, username, key, requestId, profileResult);
+    if (newer) return newer;
     const stats = await this.users.getStatistics(key);
     if (!stats) throw new ServiceError('CACHE_WRITE_FAILED', 503, 'Unable to read refreshed statistics.');
     return {
@@ -206,19 +231,51 @@ export class UserService {
     };
   }
 
+  /** The lists' answer when the profile gave none, or the error that says why there is no answer at all. */
+  private async listsInstead<T>(
+    what: FromLists<T>,
+    username: string,
+    key: string,
+    requestId: string,
+    error: unknown,
+  ): Promise<ProfileOrLists<T>> {
+    const derived = await this.fromLists(what, username, key, requestId, true);
+    if (derived) return derived;
+    if (error instanceof ServiceError && error.sourceBlocked)
+      throw new ServiceError(error.code, error.status, what.blocked(Boolean(this.officialLists)), {
+        sourceBlocked: true,
+      });
+    throw error;
+  }
+
+  /** The lists' answer over a stale copy of the profile's, when it is the more recent of the two. */
+  private async listsOverStale<T>(
+    what: FromLists<T>,
+    username: string,
+    key: string,
+    requestId: string,
+    own: { stale: boolean; fetchedAt: string },
+  ): Promise<ProfileOrLists<T> | null> {
+    if (!own.stale) return null;
+    const derived = await this.fromLists(what, username, key, requestId);
+    if (!derived) return null;
+    return !derived.refreshFailed || Date.parse(derived.fetchedAt) > Date.parse(own.fetchedAt) ? derived : null;
+  }
+
   /**
-   * Both lists counted into statistics, or `null` to keep what the profile gives. Never without a
+   * What both lists say, or `null` to keep what the profile gives. Never without a
    * client id: the list pages are challenged like the profile page, so trying them would only fail
    * twice more. A user the API does not know is a `404`, more exact than the profile's error. With
    * `privateIsFinal` (no profile copy to fall back on), a private list is a `403 PRIVATE_PROFILE`
    * saying so, rather than the profile's error. Any other failure keeps the profile's answer.
    */
-  private async statisticsFromLists(
+  private async fromLists<T>(
+    what: FromLists<T>,
     username: string,
     key: string,
     requestId: string,
     privateIsFinal = false,
-  ): Promise<StatisticsResponse | null> {
+  ): Promise<ProfileOrLists<T> | null> {
     if (!this.officialLists) return null;
     let anime: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
     let manga: ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>;
@@ -228,10 +285,10 @@ export class UserService {
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'NOT_FOUND') throw error;
       if (privateIsFinal && error instanceof ServiceError && error.code === 'PRIVATE_PROFILE')
-        throw new ServiceError('PRIVATE_PROFILE', 403, PRIVATE_LIST_STATISTICS);
+        throw new ServiceError('PRIVATE_PROFILE', 403, what.privateList);
       console.warn(
         JSON.stringify({
-          type: 'statistics_from_lists_failed',
+          type: `${what.name}_from_lists_failed`,
           user: key,
           error: error instanceof ServiceError ? error.code : error instanceof Error ? error.message : String(error),
         }),
@@ -240,7 +297,7 @@ export class UserService {
     }
     const fetchedAt = anime.fetchedAt < manga.fetchedAt ? anime.fetchedAt : manga.fetchedAt;
     return {
-      data: statisticsFromLists(anime.data.entries, manga.data.entries),
+      data: what.build(anime.data.entries, manga.data.entries),
       cached: anime.cached && manga.cached,
       stale: anime.stale || manga.stale,
       refreshFailed: anime.refreshFailed || manga.refreshFailed,
@@ -271,8 +328,22 @@ export class UserService {
     );
   }
 
-  async userUpdates(username: string, requestId: string): Promise<ServiceResponse<UserUpdates>> {
+  /**
+   * The profile's last updates, or the same read from the lists when the profile page cannot refresh. The
+   * lists give way and win as they do for `statistics`.
+   */
+  async userUpdates(username: string, requestId: string): Promise<UpdatesResponse> {
     const key = this.validateUsername(username);
+    let result: ServiceResponse<UserUpdates>;
+    try {
+      result = await this.profileUpdates(username, key, requestId);
+    } catch (error) {
+      return this.listsInstead(UPDATES, username, key, requestId, error);
+    }
+    return (await this.listsOverStale(UPDATES, username, key, requestId, result)) ?? result;
+  }
+
+  private profileUpdates(username: string, key: string, requestId: string): Promise<ServiceResponse<UserUpdates>> {
     return this.withCache(
       `user:${key}:updates`,
       this.config.profileTtlSeconds,

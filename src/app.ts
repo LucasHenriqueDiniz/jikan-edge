@@ -39,7 +39,7 @@ import { SearchService } from './services/search.service';
 
 /** The response headers the README documents for callers, readable from a page on another origin. */
 const EXPOSED_HEADERS =
-  'ETag, Retry-After, X-Cache-Status, X-Request-Id, X-Stale-Reason, X-Statistics-Source, X-Worker-Version';
+  'ETag, Retry-After, X-Cache-Status, X-Request-Id, X-Stale-Reason, X-Statistics-Source, X-Updates-Source, X-Worker-Version';
 
 const app: App = new Hono<{ Bindings: Env; Variables: Variables }>();
 

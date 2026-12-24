@@ -10,7 +10,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/users/:username` | `https://myanimelist.net/profile/:username` | `users`, `user_statistics`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/statistics` | the same profile route | `users`, `user_statistics`, `cache_entries` | 6 h |
 | GET | `/v1/users/:username/favorites` | the same profile route | `user_favorites`, `cache_entries` | 6 h |
-| GET | `/v1/users/:username/userupdates` | the same profile route | `user_updates`, `cache_entries` | 6 h |
+| GET | `/v1/users/:username/userupdates` | the same profile route; the two user lists when it cannot refresh | `user_updates`, `user_media_list_entries`, `cache_entries` | 6 h; 2 h from the lists |
 | GET | `/v1/users/:username/animelist?page=&limit=` | `https://api.myanimelist.net/v2/users/:username/animelist` when the Worker has `MAL_CLIENT_ID`; `https://myanimelist.net/animelist/:username` without it or when the API fails (see "User lists from MyAnimeList's official API") | `user_media_list_entries`, `cache_entries` | 2 h |
 | GET | `/v1/users/:username/mangalist?page=&limit=` | `https://api.myanimelist.net/v2/users/:username/mangalist` when the Worker has `MAL_CLIENT_ID`; `https://myanimelist.net/mangalist/:username` otherwise, as above | `user_media_list_entries`, `cache_entries` | 2 h |
 | GET | `/v1/users/:username/full` | combines profile + statistics + favorites + updates (same profile page) | the same as its components | 6 h |
@@ -645,7 +645,7 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **The user search does not reach the profile.** `/v1/users?q=` for `xinil`, `abcde` and `naruto` answered `200`; for `ZeroCrystal`, `nekomata1037` and `zerocrysta`, `502`. A query that matches one user exactly, or leaves only one result, makes MyAnimeList redirect to that user's profile page, which is challenged. So the search cannot stand in for the profile of the user asked for (`docs/plans/profile-without-page/slice-02-profile-basics-from-search.md`).
 
-**The challenge says its name.** The profile, `favorites`, `userupdates`, `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
+**The challenge says its name.** The profile, `favorites`, `userupdates` (until 2026-12-24, below), `full`, `about`, `friends`, `clubs`, `reviews` and `recommendations` have no other source. With no cached copy they still answer `502 UPSTREAM_SUSPICIOUS`, the code callers already handle, but `sourceError` now gives the message `CHALLENGED` ("MyAnimeList answered this server with a bot challenge instead of the page, and no copy of it is cached.") whenever the page was classified `challenge_or_login`. Any other suspicious page keeps "Unable to refresh this resource.".
 
 **The message says what a caller can do about it (2026-12-22).** For a page under `/profile/` (`metadata.finalUrl`, so a user search redirected to a profile counts too), `sourceError` now says since when MyAnimeList blocks these pages, that its official API does not offer the data for other users, and that a retry does not help while the block lasts (`profileBlocked`; the favorites route names favorites). `statistics` has its own message, because the lists are a second source. `CHALLENGED` stays for every other challenged page, such as the list pages. Code and status do not change.
 
@@ -661,6 +661,14 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 So favorites have no source but the profile page. The undocumented routes are not used here: nothing says they will stay or what they answer.
 
 **"Just a moment" and "access denied" do not count on a page MAL wrote (2026-12-22).** The validator looked for the two phrases anywhere in the page, and MAL's search page repeats the query, so `/v1/manga?q=just a moment` was refused as a challenge. A page whose `<title>` ends in `- MyAnimeList.net` is no longer checked for them; every page fetched that day had such a title, and a block page does not. `cf-chl`, `challenge-platform` and `window.gokuProps =` still count anywhere.
+
+## Last updates read from the lists (2026-12-24, #76)
+
+`/v1/users/:username/userupdates` was listed with the routes that have no other source. It has one: each entry of the lists the official API gives has the time of its last change, which is what the "Last Updates" of a profile are made of. When the profile page cannot refresh, the route answers with the three entries of each list that changed last (`updatesFromLists`), with the header `X-Updates-Source: lists`. It is the same path as the statistics: the lists win over a stale copy when they refreshed or are newer than it, a private list with no copy stored is `403 PRIVATE_PROFILE`, and without a client id nothing is tried. The lists are the ones already cached for two hours, so no new kind of request goes to MyAnimeList.
+
+The fields are the profile's. `date` keeps its text in Pacific time, always with the year (`"Apr 19, 2021 2:44 PM"`); the page writes recent ones as "3 hours ago", which would be false in a cached answer. A planned title has `progress` and `total` `null`, as on the page; a count of 0 is `null` too, as in the list routes, where the page writes 0.
+
+**Compared with the page.** Stored copies of the page against the stored lists of the same users, for the 10 feeds whose three dates are all still the ones in the list: the same three titles in the same order in 7. In the other 3 the page leaves out a recent entry, in 2 of them only dropped ones. Other pages do show dropped entries, so there is no rule to copy: nothing is left out here. Title, status, score and progress are the same in all of them, and the picture too unless MyAnimeList changed it since.
 
 ## Lists that stopped at the first page (2026-12-22)
 

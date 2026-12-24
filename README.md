@@ -97,13 +97,14 @@ The full route table with source pages, cache TTLs and per-route notes lives in 
 ### User data: what still updates
 
 > [!IMPORTANT]
-> Since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. Favorites and most other user data cannot be updated while the block lasts, and MyAnimeList's official API does not offer them for other users. Anime lists, manga lists and statistics still update.
+> Since 2026-12-07 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API runs. Favorites and most other user data cannot be updated while the block lasts, and MyAnimeList's official API does not offer them for other users. Anime lists, manga lists, statistics and last updates still update.
 
 | Routes under `/v1/users/{user}` | Now |
 | --- | --- |
 | `/animelist`, `/mangalist` | Updating, from MyAnimeList's official API |
 | `/statistics` | Updating, counted from those two lists. The rewatch, day and volume counters are `null` |
-| `/favorites`, the profile itself, `/full`, `/about`, `/userupdates`, `/friends`, `/clubs`, `/reviews`, `/recommendations` | Not updating. A route already cached for that user answers with the last copy, `meta.stale: true`; any other answers `502 UPSTREAM_SUSPICIOUS`, and retrying does not help. `/full` needs the profile, favorites and updates all cached |
+| `/userupdates` | Updating, the three entries of each list the user changed last |
+| `/favorites`, the profile itself, `/full`, `/about`, `/friends`, `/clubs`, `/reviews`, `/recommendations` | Not updating. A route already cached for that user answers with the last copy, `meta.stale: true`; any other answers `502 UPSTREAM_SUSPICIOUS`, and retrying does not help. `/full` needs the profile, favorites and updates all cached |
 
 The user search (`/v1/users?q=`) still updates, except when the search leads to a single user: MyAnimeList then redirects to the blocked profile page. Everything outside `/v1/users` is unaffected. Measurements are in [`docs/routes.md`](docs/routes.md#myanimelist-challenges-profile-and-list-pages-fetched-from-cloudflare-2026-12-07).
 
@@ -256,6 +257,7 @@ second group, on any route: `limit` (outside the routes listed under [Pagination
 | `X-Request-Id` | Matches `error.requestId`; use it when reporting a problem |
 | `X-Stale-Reason` | `source-blocked` with `meta.refreshFailed: true`, when the refresh failed because MyAnimeList blocks the page — see [what still updates](#user-data-what-still-updates). Absent otherwise |
 | `X-Statistics-Source` | `lists` on `/v1/users/:username/statistics` when the profile page could not refresh and the statistics were counted from the anime and manga lists instead. `rewatched`, `reread`, `daysWatched`, `daysRead` and `volumesRead` are `null` in that answer. Absent when they come from the profile |
+| `X-Updates-Source` | `lists` on `/v1/users/:username/userupdates` when the profile page could not refresh and the updates were read from the anime and manga lists instead. Absent when they come from the profile |
 | `X-Worker-Version` | Id of the deployed version that answered; its first 8 characters match the `CHANGELOG.md` "Published versions". `local` outside a deployment |
 | `Retry-After` | On `429` — seconds until the exceeded window resets; on `503 DATABASE_UNAVAILABLE` and `503 REFRESH_IN_PROGRESS` — seconds to wait before retrying |
 | `ETag` | On a `200` from `/v1` — send it back as `If-None-Match` and an unchanged resource answers `304` with no body. Absent on `/v1/random/*`, which is never cacheable |
@@ -340,7 +342,7 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 | --- | --- | --- |
 | `GET /clubs?q=` (club search) | `400` on `q` (index only) | `clubs.php?q=` performs **no** server-side filtering — any query returns the same list. MAL's real club search is an internal JS/AJAX endpoint, which this project's source policy forbids. |
 | `GET /top/reviews` | Not served | MAL has no review ranking mechanism (no sort-by-helpful, day-only date granularity). Serving it would be `reviews/anime` wearing a costume. |
-| `GET /users/{user}/history` | Not served | The MAL history page renders empty without login. `GET /v1/users/{user}/userupdates` covers the public equivalent from the profile page. |
+| `GET /users/{user}/history` | Not served | The MAL history page renders empty without login. `GET /v1/users/{user}/userupdates` covers the public equivalent. |
 | `GET /users/{user}/external` | Not served | The MAL profile exposes no structured external links to source it from. |
 | `GET /users/userbyid/{id}` | Not served | Depends on a Jikan-internal ID-to-username mechanism with no public MAL page behind it. |
 | Per-episode forum (`forum?filter=episode`) | Not served | No dedicated public page per episode discussion worth scraping reliably. |

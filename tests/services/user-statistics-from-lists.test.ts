@@ -3,13 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RuntimeConfig } from '../../src/config/env';
 import { LIST_PARSER_VERSION, type MediaType, type UserMediaListEntry } from '../../src/domain/list-entry';
 import { PARSER_VERSION, type UserProfile, type UserStatistics } from '../../src/domain/user';
+import type { UserUpdates } from '../../src/domain/user-updates';
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
 import type { UserListSource } from '../../src/ports/driven/user-list-source.port';
 import { ServiceError } from '../../src/services/cacheable';
-import { PRIVATE_LIST_STATISTICS, statisticsBlocked, UserService } from '../../src/services/user.service';
+import {
+  PRIVATE_LIST_STATISTICS,
+  PRIVATE_LIST_UPDATES,
+  statisticsBlocked,
+  updatesBlocked,
+  UserService,
+} from '../../src/services/user.service';
 
-// `/statistics` while MyAnimeList challenges the profile page (since 2026-12-07): counted from the lists
+// `/statistics` and `/userupdates` while MyAnimeList challenges the profile page (since 2026-12-07): read from the lists
 // the official API returns, and only then. Built from the ports alone.
 
 const config: RuntimeConfig = {
@@ -34,6 +41,7 @@ const storedStats = {
   manga: { totalEntries: 3 },
 } as unknown as UserStatistics;
 const storedProfile = { username: 'tester', fetchedAt: '2026-12-06T10:00:00.000Z' } as UserProfile;
+const storedUpdates = { anime: [{ status: 'watching' }], manga: [] } as unknown as UserUpdates;
 const expiredProfileCache: CacheEntry = {
   resourceKey: 'user:tester:profile',
   fetchedAt: '2026-12-06T10:00:00.000Z',
@@ -81,7 +89,12 @@ function storedLists(fetchedAt: string) {
 function inMemoryStore(seed: { profile?: boolean; listsFetchedAt?: string } = {}) {
   const seeded = seed.listsFetchedAt ? storedLists(seed.listsFetchedAt) : { entries: [], cache: [] };
   const cacheEntries = new Map<string, CacheEntry>([
-    ...(seed.profile ? ([[expiredProfileCache.resourceKey, expiredProfileCache]] as [string, CacheEntry][]) : []),
+    ...(seed.profile
+      ? ['user:tester:profile', 'user:tester:updates'].map((resourceKey): [string, CacheEntry] => [
+          resourceKey,
+          { ...expiredProfileCache, resourceKey },
+        ])
+      : []),
     ...seeded.cache,
   ]);
   const lists = new Map<string, UserMediaListEntry[]>(seeded.entries);
@@ -105,6 +118,12 @@ function inMemoryStore(seed: { profile?: boolean; listsFetchedAt?: string } = {}
         return true;
       },
       async release() {},
+    },
+    updates: {
+      async get() {
+        return seed.profile ? storedUpdates : null;
+      },
+      async put() {},
     },
     users: {
       async getProfile() {
@@ -303,6 +322,55 @@ describe('statistics while the profile page is challenged', () => {
 
     await expect(service.statistics('tester', 'req')).rejects.toMatchObject({ code: 'UPSTREAM_SUSPICIOUS' });
     expect(fetches).toBe(1);
+  });
+});
+
+describe('the last updates while the profile page is challenged', () => {
+  const updates = (seed: Parameters<typeof inMemoryStore>[0], lists?: Parameters<typeof api>[0]) => {
+    for (const level of ['warn', 'error', 'log'] as const) vi.spyOn(console, level).mockImplementation(() => {});
+    const blocked: CatalogSource = {
+      async getHtml(url) {
+        return { kind: 'suspicious', reason: 'challenge_or_login', metadata: { ...metadata, url, status: 202 } };
+      },
+    };
+    const official = lists ? api(lists).source : undefined;
+    return new UserService(inMemoryStore(seed).store, blocked, config, undefined, official).userUpdates(
+      'tester',
+      'req',
+    );
+  };
+
+  it('are the newest entries of the lists for a user nobody cached', async () => {
+    const result = await updates({}, 'lists');
+
+    expect(result).toMatchObject({ derivedFrom: 'lists', cached: false, stale: false });
+    expect(result.data.anime.length).toBeGreaterThan(0);
+    expect(result.data.anime.length).toBeLessThanOrEqual(3);
+    expect(result.data.manga.length).toBeLessThanOrEqual(3);
+  });
+
+  it('win over a copy frozen since the challenge, unless that copy is the newer one', async () => {
+    expect((await updates({ profile: true }, 'lists')).derivedFrom).toBe('lists');
+
+    const older = await updates({ profile: true, listsFetchedAt: '2026-12-01T10:00:00.000Z' }, 'upstream_error');
+    expect(older).toMatchObject({ data: storedUpdates, stale: true });
+    expect(older.derivedFrom).toBeUndefined();
+  });
+
+  it('keep the frozen copy when a list is private, and say so when there is no copy', async () => {
+    expect((await updates({ profile: true }, 'private')).data).toBe(storedUpdates);
+    await expect(updates({}, 'private')).rejects.toMatchObject({
+      code: 'PRIVATE_PROFILE',
+      status: 403,
+      message: PRIVATE_LIST_UPDATES,
+    });
+  });
+
+  it('answer the block, and what was tried, when there is nothing else', async () => {
+    const error = { code: 'UPSTREAM_SUSPICIOUS', status: 502, sourceBlocked: true };
+    await expect(updates({}, 'upstream_error')).rejects.toMatchObject({ ...error, message: updatesBlocked(true) });
+    await expect(updates({})).rejects.toMatchObject({ ...error, message: updatesBlocked(false) });
+    await expect(updates({}, 'not_found')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 

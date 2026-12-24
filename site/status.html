@@ -79,11 +79,11 @@
     <div id="profiles">
       <h2>Why user profiles are stopped</h2>
       <p>Since 7 December 2026 MyAnimeList blocks profile pages requested from Cloudflare's network, where this API
-      runs. Profile, <code>full</code>, <code>about</code>, <code>favorites</code>, <code>userupdates</code>,
-      <code>friends</code>, <code>clubs</code>, <code>reviews</code> and <code>recommendations</code> of a user
+      runs. Profile, <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>,
+      <code>clubs</code>, <code>reviews</code> and <code>recommendations</code> of a user
       cannot be refreshed. A page saved before that is still served, marked <code>meta.stale: true</code>; any other
       answers <code>502 UPSTREAM_SUSPICIOUS</code>. Trying again does not help while the block lasts. Anime lists,
-      manga lists and statistics still update, from MyAnimeList's official API.</p>
+      manga lists, statistics and last updates still update, from MyAnimeList's official API.</p>
       <p>This page does not test those routes: each test would send one more request to a page MyAnimeList blocks.</p>
     </div>
     <div>

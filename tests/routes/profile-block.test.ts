@@ -51,7 +51,7 @@ describe('a user whose profile page is blocked and not cached', () => {
     });
   });
 
-  it.each(['', '/full', '/about', '/userupdates', '/friends', '/clubs', '/reviews', '/recommendations'])(
+  it.each(['', '/full', '/about', '/friends', '/clubs', '/reviews', '/recommendations'])(
     'is told the same on /v1/users/:username%s, without naming favorites',
     async (route) => {
       const { response, body } = await get(`/v1/users/tester${route}`, nothingCached());
@@ -63,9 +63,9 @@ describe('a user whose profile page is blocked and not cached', () => {
     },
   );
 
-  // Statistics can be counted from the lists, so they are not said to have no other source.
-  it('is not told a retry is wasted on statistics', async () => {
-    const { response, body } = await get('/v1/users/tester/statistics', nothingCached());
+  // These two can be read from the lists, so they are not said to have no other source.
+  it.each(['statistics', 'userupdates'])('is not told a retry is wasted on %s', async (route) => {
+    const { response, body } = await get(`/v1/users/tester/${route}`, nothingCached());
 
     expect(response.status).toBe(502);
     expect(body.error?.message).toContain('this deployment has no MyAnimeList client id');
