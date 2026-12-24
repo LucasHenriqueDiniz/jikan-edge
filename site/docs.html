@@ -146,7 +146,7 @@
             <h3>Parameter rules</h3>
             <ul>
               <li><code>page</code> starts at 1</li>
-              <li><code>limit</code> 1–300, default 100 (user lists only)</li>
+              <li><code>limit</code> 1–50 on searches and rankings; 1–300, default 100, on user lists</li>
               <li>Usernames: ASCII alphanumeric, <code>_</code>, <code>-</code>, max 32 chars</li>
               <li>IDs: positive integers (<code>400</code> otherwise)</li>
               <li><code>:season</code> — <code>winter</code> / <code>spring</code> / <code>summer</code> / <code>fall</code></li>
@@ -232,7 +232,7 @@ pnpm install</pre>
         <h2><span class="badge" aria-hidden="true">A</span>Anime <small>21 routes</small></h2>
         <p class="note">Search accepts <code>q</code> (1–100 chars) and server-side filters: <code>type</code> (tv/ova/movie/special/ona/music/cm/pv/tv_special), <code>status</code> (airing/complete/upcoming), <code>rating</code> (g/pg/pg13/r17/r/rx), <code>score</code> (min, 1–10), <code>genres</code> and <code>genres_exclude</code> (comma-separated ids), <code>sfw</code> (leaves out the genre Hentai), <code>producers</code> (one studio, producer or licensor id), <code>order_by</code> (start_date/score/episodes/end_date/type/members/popularity/rating/mal_id), <code>sort</code> (asc/desc, with <code>order_by</code>). Filter-only search without <code>q</code> is valid (e.g. <code>?genres=1&amp;score=9</code>). Invalid filter values return <code>400 INVALID_FILTER</code> with the accepted list. A query with no match, or a page past the last, is <code>200</code> with an empty list. Queries under three characters are searched too (MAL ignores them unquoted). Results carry start/end date, members and rating.</p>
         <ul class="rt">
-          <li data-ex="/v1/anime?q=cowboy+bebop"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime?q=&amp;page=</code><p>Search anime — text query, filters, or both. 50 per page.</p></div></div></li>
+          <li data-ex="/v1/anime?q=cowboy+bebop"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime?q=&amp;page=&amp;limit=</code><p>Search anime — text query, filters, or both. 50 per page, or <code>limit</code>.</p></div></div></li>
           <li data-ex="/v1/anime/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id</code><p>Anime detail.</p></div></div></li>
           <li data-ex="/v1/anime/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/full</code><p>Detail plus theme songs (openings/endings).</p></div></div></li>
           <li data-ex="/v1/anime/1/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/characters</code><p>Characters with voice actors.</p></div></div></li>
@@ -260,7 +260,7 @@ pnpm install</pre>
         <h2><span class="badge" aria-hidden="true">M</span>Manga <small>14 routes</small></h2>
         <p class="note">Search behaves like anime search (same filters, minus <code>rating</code>; <code>type</code> accepts manga/novel/lightnovel/oneshot/doujin/manhwa/manhua; <code>status</code> also takes hiatus/discontinued; <code>order_by</code> uses volumes instead of episodes). <code>full</code> is a pure alias of detail — the MAL manga page already contains everything (no openings/streaming concept for manga).</p>
         <ul class="rt">
-          <li data-ex="/v1/manga?q=berserk"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga?q=&amp;page=</code><p>Search manga — text query, filters, or both.</p></div></div></li>
+          <li data-ex="/v1/manga?q=berserk"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga?q=&amp;page=&amp;limit=</code><p>Search manga — text query, filters, or both.</p></div></div></li>
           <li data-ex="/v1/manga/2"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id</code><p>Manga detail (includes relations and external links).</p></div></div></li>
           <li data-ex="/v1/manga/2/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/full</code><p>Alias of detail — see group note.</p></div></div></li>
           <li data-ex="/v1/manga/2/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/manga/:id/characters</code><p>Characters.</p></div></div></li>
@@ -293,10 +293,10 @@ pnpm install</pre>
         <h2><span class="badge" aria-hidden="true">T</span>Top rankings <small>4 routes</small></h2>
         <p class="note">Native MAL pagination, 50 per page. Every entry has its <code>rank</code>. Entries are compact — fetch the detail routes for full data. The dates are in <code>aired</code> (anime) and <code>published</code> (manga), by month: <code>"1998-04"</code>. <code>startDate</code> is MyAnimeList's whole text, <code>"Apr 1998 - Apr 1999"</code>. <code>top/characters</code> includes animeography/mangaography as {malId, title} pairs.</p>
         <ul class="rt">
-          <li data-ex="/v1/top/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?page=</code><p>Top anime by score.</p></div></div></li>
-          <li data-ex="/v1/top/manga"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?page=</code><p>Top manga by score.</p></div></div></li>
-          <li data-ex="/v1/top/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/people?page=</code><p>Most favorited people.</p></div></div></li>
-          <li data-ex="/v1/top/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/characters?page=</code><p>Most favorited characters.</p></div></div></li>
+          <li data-ex="/v1/top/anime?type=movie&amp;limit=10"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/anime?type=&amp;filter=&amp;page=&amp;limit=</code><p>Top anime by score, or by <code>filter</code>: <code>airing</code>, <code>upcoming</code>, <code>bypopularity</code>, <code>favorite</code>. <code>type</code>: <code>tv</code>, <code>movie</code>, <code>ova</code>, <code>special</code>, <code>ona</code>.</p></div></div></li>
+          <li data-ex="/v1/top/manga?type=novel&amp;limit=10"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/manga?type=&amp;filter=&amp;page=&amp;limit=</code><p>Top manga by score, or by <code>filter</code>: <code>bypopularity</code>, <code>favorite</code>. <code>type</code>: <code>manga</code>, <code>novel</code>, <code>lightnovel</code>, <code>oneshot</code>, <code>doujin</code>, <code>manhwa</code>, <code>manhua</code>.</p></div></div></li>
+          <li data-ex="/v1/top/people"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/people?page=&amp;limit=</code><p>Most favorited people.</p></div></div></li>
+          <li data-ex="/v1/top/characters"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/top/characters?page=&amp;limit=</code><p>Most favorited characters.</p></div></div></li>
         </ul>
       </section>
 
@@ -304,7 +304,7 @@ pnpm install</pre>
         <h2><span class="badge" aria-hidden="true">C</span>Characters <small>7 routes</small></h2>
         <p class="note">The anime/manga/voices sub-routes are all derived from the same detail page — one upstream fetch serves all of them. Empty lists are valid (a manga-only character has no animeography). A search with no match, or a page past the last, is <code>200</code> with an empty list.</p>
         <ul class="rt">
-          <li data-ex="/v1/characters?q=spike"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters?q=&amp;page=</code><p>Search characters (real server-side filtering, 50 per page).</p></div></div></li>
+          <li data-ex="/v1/characters?q=spike"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters?q=&amp;page=&amp;limit=</code><p>Search characters (real server-side filtering, 50 per page).</p></div></div></li>
           <li data-ex="/v1/characters/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id</code><p>Character detail.</p></div></div></li>
           <li data-ex="/v1/characters/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/full</code><p>Detail + anime + manga + voices in one response.</p></div></div></li>
           <li data-ex="/v1/characters/1/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/characters/:id/anime</code><p>Animeography.</p></div></div></li>
@@ -318,7 +318,7 @@ pnpm install</pre>
         <h2><span class="badge" aria-hidden="true">P</span>People <small>8 routes</small></h2>
         <p class="note">Like characters, the anime (staff positions), manga (author credits) and voices (voice roles) sub-routes derive from one detail page fetch. A search with no match is <code>200</code> with an empty list, as for characters.</p>
         <ul class="rt">
-          <li data-ex="/v1/people?q=yamadera"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people?q=&amp;page=</code><p>Search people (real server-side filtering, 50 per page).</p></div></div></li>
+          <li data-ex="/v1/people?q=yamadera"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people?q=&amp;page=&amp;limit=</code><p>Search people (real server-side filtering, 50 per page).</p></div></div></li>
           <li data-ex="/v1/people/1"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id</code><p>Person detail.</p></div></div></li>
           <li data-ex="/v1/people/1/full"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/full</code><p>Detail + anime + manga + voices in one response.</p></div></div></li>
           <li data-ex="/v1/people/1/anime"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/people/:id/anime</code><p>Staff positions (e.g. Director, Screenplay).</p></div></div></li>

@@ -79,10 +79,36 @@ export function animeDetailUrl(malId: number): string {
 export const TOP_ANIME_FILTERS = ['airing', 'upcoming', 'bypopularity', 'favorite'] as const;
 export const TOP_MANGA_FILTERS = ['bypopularity', 'favorite'] as const;
 
-export function topAnimeUrl(page: number, filter: string | null = null): string {
+/** A type of title in the rankings: its tab, and what the rows of that tab say their type is. */
+export interface RankingType {
+  tab: string;
+  labels: readonly string[];
+}
+
+// The tabs by type, under Jikan's names. Each was opened on 2026-12-24 and lists only its own type,
+// except `special`, which mixes Special and TV Special. The types without a tab (`music`, `cm`, `pv`,
+// `tv_special`) answer the unfiltered ranking, like any name MAL does not know.
+export const TOP_ANIME_TYPES: Record<string, RankingType> = {
+  tv: { tab: 'tv', labels: ['TV'] },
+  movie: { tab: 'movie', labels: ['Movie'] },
+  ova: { tab: 'ova', labels: ['OVA'] },
+  special: { tab: 'special', labels: ['Special', 'TV Special'] },
+  ona: { tab: 'ona', labels: ['ONA'] },
+};
+export const TOP_MANGA_TYPES: Record<string, RankingType> = {
+  manga: { tab: 'manga', labels: ['Manga'] },
+  novel: { tab: 'novels', labels: ['Novel'] },
+  lightnovel: { tab: 'lightnovels', labels: ['Light Novel'] },
+  oneshot: { tab: 'oneshots', labels: ['One-shot'] },
+  doujin: { tab: 'doujin', labels: ['Doujinshi'] },
+  manhwa: { tab: 'manhwa', labels: ['Manhwa'] },
+  manhua: { tab: 'manhua', labels: ['Manhua'] },
+};
+
+export function topAnimeUrl(page: number, tab: string | null = null): string {
   const limit = (page - 1) * TOP_PAGE_SIZE;
   const params = new URLSearchParams();
-  if (filter) params.set('type', filter);
+  if (tab) params.set('type', tab);
   if (limit > 0) params.set('limit', String(limit));
   const query = params.toString();
   return query ? `${BASE}/topanime.php?${query}` : `${BASE}/topanime.php`;
@@ -111,10 +137,10 @@ export function mangaDetailUrl(malId: number): string {
   return `${BASE}/manga/${malId}`;
 }
 
-export function topMangaUrl(page: number, filter: string | null = null): string {
+export function topMangaUrl(page: number, tab: string | null = null): string {
   const limit = (page - 1) * TOP_PAGE_SIZE;
   const params = new URLSearchParams();
-  if (filter) params.set('type', filter);
+  if (tab) params.set('type', tab);
   if (limit > 0) params.set('limit', String(limit));
   const query = params.toString();
   return query ? `${BASE}/topmanga.php?${query}` : `${BASE}/topmanga.php`;

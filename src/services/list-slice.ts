@@ -1,0 +1,78 @@
+import type { ServiceResponse } from './cacheable';
+
+/** The part of a list a caller asked for. Without `limit`, one MyAnimeList page. */
+export interface SliceRequest {
+  page: number;
+  limit?: number;
+}
+
+export type SliceResponse<T> = ServiceResponse<T[]> & {
+  perPage: number;
+  hasNextPage: boolean;
+  /** How many places of MyAnimeList's list were read, when the answer ends there and the list does not. */
+  truncatedAt?: number;
+};
+
+interface Selection<T> {
+  /** Entries to leave out, wherever they are. The list is then read from its first page. */
+  keep?: (entry: T) => boolean;
+  /** Where the list ends for this caller: at the first entry that fails. */
+  until?: (entry: T) => boolean;
+  /** The most MyAnimeList pages to read. Only with `keep`. */
+  maxPages?: number;
+}
+
+/**
+ * Cuts the asked part out of MyAnimeList's own list, in its own order.
+ *
+ * MyAnimeList serves fixed pages of 50. A `limit` is a window over them: 25 a page is half of one, and a
+ * window that starts in one page and ends in the next reads both. A filter MyAnimeList does not have
+ * (`keep`) is applied to its pages from the first one on, so the entries stay in its order and every
+ * position is the one it published. That costs a page for every 50 places read, so it stops at `maxPages`
+ * and says so in `truncatedAt`.
+ *
+ * Every page goes through `readPage` and its own cache entry, shared by all the windows over it. Without
+ * `limit`, `keep` or `until` this reads the one page asked for, and answers what it says.
+ */
+export async function readSlice<T>(
+  { page, limit, pageSize }: SliceRequest & { pageSize: number },
+  readPage: (page: number) => Promise<ServiceResponse<T[]>>,
+  { keep, until, maxPages = Number.POSITIVE_INFINITY }: Selection<T> = {},
+): Promise<SliceResponse<T>> {
+  const perPage = limit ?? pageSize;
+  const start = (page - 1) * perPage;
+  const end = start + perPage;
+  const firstPage = keep ? 1 : Math.floor(start / pageSize) + 1;
+  const skipped = (firstPage - 1) * pageSize;
+  const outOfReach = start >= maxPages * pageSize;
+
+  const parts: ServiceResponse<T[]>[] = [];
+  const entries: T[] = [];
+  let ended = false;
+  let at = firstPage;
+  for (; ; at += 1) {
+    const part = await readPage(at);
+    parts.push(part);
+    const cut = until ? part.data.findIndex((entry) => !until(entry)) : -1;
+    const inside = cut === -1 ? part.data : part.data.slice(0, cut);
+    entries.push(...(keep ? inside.filter(keep) : inside));
+    ended = cut !== -1 || part.data.length < pageSize;
+    if (ended || outOfReach || at >= maxPages || skipped + entries.length >= end) break;
+  }
+
+  const more = skipped + entries.length > end;
+  const truncated = !ended && !more && (outOfReach || at >= maxPages);
+  return {
+    ...parts[0],
+    data: entries.slice(start - skipped, end - skipped),
+    cached: parts.every((part) => part.cached),
+    stale: parts.some((part) => part.stale),
+    refreshFailed: parts.some((part) => part.refreshFailed),
+    // The age of the answer is the age of its oldest part.
+    fetchedAt: parts.map((part) => part.fetchedAt).sort()[0],
+    ...(parts.some((part) => part.sourceBlocked) ? { sourceBlocked: true } : {}),
+    perPage,
+    hasNextPage: more || (!ended && !truncated),
+    ...(truncated ? { truncatedAt: maxPages * pageSize } : {}),
+  };
+}

@@ -19,7 +19,8 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/users/:username/clubs': [],
   '/v1/users/:username/reviews': [],
   '/v1/users/:username/recommendations': [],
-  // `limit` is real here and only here: these two paginate over D1, not over a MyAnimeList page.
+  // `limit` goes to 300 here, because these two paginate over D1. On the searches and the rankings it is a
+  // window over MyAnimeList's pages of 50, and does not go past one of them.
   '/v1/users/:username/animelist': ['page', 'limit'],
   '/v1/users/:username/mangalist': ['page', 'limit'],
 
@@ -27,11 +28,13 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/anime': [
     'q',
     'page',
+    'limit',
     'type',
     'status',
     'rating',
     'score',
     'min_score',
+    'max_score',
     'genres',
     'genres_exclude',
     'sfw',
@@ -67,10 +70,12 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/manga': [
     'q',
     'page',
+    'limit',
     'type',
     'status',
     'score',
     'min_score',
+    'max_score',
     'genres',
     'genres_exclude',
     'sfw',
@@ -96,14 +101,14 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   '/v1/manga/:id/moreinfo': [],
 
   // Characters / People
-  '/v1/characters': ['q', 'page'],
+  '/v1/characters': ['q', 'page', 'limit'],
   '/v1/characters/:id': [],
   '/v1/characters/:id/full': [],
   '/v1/characters/:id/anime': [],
   '/v1/characters/:id/manga': [],
   '/v1/characters/:id/voices': [],
   '/v1/characters/:id/pictures': [],
-  '/v1/people': ['q', 'page'],
+  '/v1/people': ['q', 'page', 'limit'],
   '/v1/people/:id': [],
   '/v1/people/:id/full': [],
   '/v1/people/:id/anime': [],
@@ -128,10 +133,10 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
   // The accepted values differ by media, and the service enforces that: anime takes all four of
   // Jikan's, manga only `bypopularity` and `favorite`, because topmanga.php has no publishing or
   // upcoming tab and silently serves the unfiltered list for those.
-  '/v1/top/anime': ['page', 'filter'],
-  '/v1/top/manga': ['page', 'filter'],
-  '/v1/top/characters': ['page'],
-  '/v1/top/people': ['page'],
+  '/v1/top/anime': ['page', 'limit', 'filter', 'type'],
+  '/v1/top/manga': ['page', 'limit', 'filter', 'type'],
+  '/v1/top/characters': ['page', 'limit'],
+  '/v1/top/people': ['page', 'limit'],
   '/v1/genres/anime': ['filter'],
   '/v1/genres/manga': ['filter'],
   '/v1/seasons': [],
@@ -162,16 +167,9 @@ export const QUERY_CONTRACT: Record<string, readonly string[]> = {
 // feature is not here" — and a bare UNKNOWN_PARAMETER cannot say which.
 export const UNSUPPORTED_PARAMS: Record<string, string> = {
   limit:
-    "Not supported outside the user list routes: this API serves one MyAnimeList page per request, so a limit would either slice that page (a different result from Jikan's) or require crawling several pages upstream.",
+    'Only the searches (/v1/anime, /v1/manga, /v1/characters, /v1/people), the rankings (/v1/top/...) and the user lists take it. This route answers with a whole MyAnimeList page.',
   sfw: 'Only the searches take it: /v1/anime and /v1/manga.',
-  // Not impossible, but not free either: MyAnimeList's form has one score dropdown and it is a
-  // minimum, so an upper bound could only be applied after parsing the page. Dropping entries from
-  // a 50-row page would leave `meta.pagination.count` short of the page size, which is what
-  // `hasNextPage` is derived from — the filter would arrive at the cost of a lying paginator.
-  // Filling the page back up means fetching several pages per request, which is the sweeping this
-  // project's source policy avoids.
-  max_score:
-    'Not supported: MyAnimeList\'s search form offers a single minimum-score dropdown, which is what "score" and "min_score" map to. An upper bound could only be applied after the fact, which would make this route\'s page size and "hasNextPage" wrong.',
+  max_score: 'Only the searches take it: /v1/anime and /v1/manga.',
   // Both were refused everywhere until 2026-12-24, on probes that misread the page (docs/routes.md).
   producers: 'Only the anime search takes it: /v1/anime.',
   genres_exclude: 'Only the searches take it: /v1/anime and /v1/manga.',
@@ -242,12 +240,8 @@ export const UNSUPPORTED_ON_ROUTE: Record<string, Record<string, string>> = {
     letter: CLUB_SEARCH,
   },
   '/v1/top/anime': {
-    type: 'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/anime takes "type", with "order_by" to sort by score.',
     rating:
-      'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/anime takes "rating", with "order_by" to sort by score.',
-  },
-  '/v1/top/manga': {
-    type: 'Not supported yet: this ranking takes only the tabs listed for "filter". /v1/manga takes "type", with "order_by" to sort by score.',
+      'Not supported yet: the rows of this ranking do not say it. /v1/anime takes "rating", with "order_by" to sort by score.',
   },
   '/v1/seasons/now': WHOLE_SEASON,
   '/v1/seasons/upcoming': WHOLE_SEASON,

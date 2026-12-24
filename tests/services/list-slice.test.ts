@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ServiceResponse } from '../../src/services/cacheable';
+import { readSlice } from '../../src/services/list-slice';
+
+/** A list of `length` numbers, 1 first, served in pages of 50 like MyAnimeList's. */
+function list(length: number, meta: Record<number, Partial<ServiceResponse<number[]>>> = {}) {
+  return vi.fn(async (page: number): Promise<ServiceResponse<number[]>> => {
+    const from = (page - 1) * 50;
+    return {
+      data: Array.from({ length: Math.max(0, Math.min(50, length - from)) }, (_, index) => from + index + 1),
+      cached: true,
+      stale: false,
+      refreshFailed: false,
+      fetchedAt: '2026-12-24T12:00:00.000Z',
+      ttlSeconds: 21_600,
+      ...meta[page],
+    };
+  });
+}
+const pages = (read: ReturnType<typeof list>) => read.mock.calls.map(([page]) => page);
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+describe('readSlice without a limit', () => {
+  it('reads the page asked for and answers what it says', async () => {
+    const read = list(120, { 2: { cached: false, fetchedAt: '2026-12-24T13:00:00.000Z' } });
+
+    expect(await readSlice({ page: 2, pageSize: 50 }, read)).toEqual({
+      data: range(51, 100),
+      cached: false,
+      stale: false,
+      refreshFailed: false,
+      fetchedAt: '2026-12-24T13:00:00.000Z',
+      ttlSeconds: 21_600,
+      perPage: 50,
+      hasNextPage: true,
+    });
+    expect(pages(read)).toEqual([2]);
+  });
+
+  it('says there is no next page after a short one', async () => {
+    expect(await readSlice({ page: 3, pageSize: 50 }, list(120))).toMatchObject({
+      data: range(101, 120),
+      hasNextPage: false,
+    });
+  });
+});
+
+describe('readSlice with a limit', () => {
+  it.each([
+    ['the first half of a page', 1, 25, range(1, 25), [1], true],
+    ['the second half of the same page', 2, 25, range(26, 50), [1], true],
+    ['the next page', 3, 25, range(51, 75), [2], true],
+    ['a window over two pages', 3, 20, range(41, 60), [1, 2], true],
+    ['the last entries', 5, 25, range(101, 120), [3], false],
+    ['a window that ends with the list', 6, 20, range(101, 120), [3], false],
+    ['nothing past the end', 7, 25, [], [4], false],
+    ['one entry', 1, 1, [1], [1], true],
+  ])('answers %s', async (_name, page, limit, data, read, hasNextPage) => {
+    const readPage = list(120);
+
+    expect(await readSlice({ page, limit, pageSize: 50 }, readPage)).toMatchObject({
+      data,
+      perPage: limit,
+      hasNextPage,
+    });
+    expect(pages(readPage)).toEqual(read);
+  });
+
+  it('is as old as the older of the two pages, and as stale as the worse', async () => {
+    const read = list(120, {
+      1: { fetchedAt: '2026-12-24T09:00:00.000Z', stale: true },
+      2: { cached: false, refreshFailed: true },
+    });
+
+    expect(await readSlice({ page: 3, limit: 20, pageSize: 50 }, read)).toMatchObject({
+      cached: false,
+      stale: true,
+      refreshFailed: true,
+      fetchedAt: '2026-12-24T09:00:00.000Z',
+    });
+  });
+});
+
+describe('readSlice with entries left out', () => {
+  const even = (entry: number) => entry % 2 === 0;
+
+  it('keeps the order of the list and fills the page from the ones after', async () => {
+    const read = list(500);
+
+    const first = await readSlice({ page: 1, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 });
+    const third = await readSlice({ page: 3, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 });
+
+    expect(first).toMatchObject({ data: range(1, 25).map((n) => n * 2), hasNextPage: true });
+    expect(third).toMatchObject({ data: range(51, 75).map((n) => n * 2), hasNextPage: true });
+    expect(first).not.toHaveProperty('truncatedAt');
+    expect(pages(read)).toEqual([1, 1, 2, 3]);
+  });
+
+  it('stops at the most pages, and says where', async () => {
+    const read = list(500);
+
+    expect(await readSlice({ page: 4, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 })).toMatchObject({
+      data: range(76, 100).map((n) => n * 2),
+      hasNextPage: false,
+      truncatedAt: 200,
+    });
+    expect(pages(read)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('does not say so when the list ended first', async () => {
+    const answer = await readSlice({ page: 2, pageSize: 50 }, list(120), { keep: even, maxPages: 4 });
+
+    expect(answer).toMatchObject({ data: range(51, 60).map((n) => n * 2), hasNextPage: false });
+    expect(answer).not.toHaveProperty('truncatedAt');
+  });
+
+  it('reads one page, not all of them, for a page out of reach', async () => {
+    const read = list(500);
+
+    expect(await readSlice({ page: 1000, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 })).toMatchObject({
+      data: [],
+      hasNextPage: false,
+      truncatedAt: 200,
+    });
+    expect(pages(read)).toEqual([1]);
+  });
+});
+
+describe('readSlice with an end of its own', () => {
+  const upTo = (last: number) => ({ until: (entry: number) => entry <= last });
+
+  it('starts at the page asked for, not at the first', async () => {
+    const read = list(500);
+
+    expect(await readSlice({ page: 7, limit: 25, pageSize: 50 }, read, upTo(170))).toMatchObject({
+      data: range(151, 170),
+      hasNextPage: false,
+    });
+    expect(pages(read)).toEqual([4]);
+  });
+
+  it('has a next page while the end was not seen', async () => {
+    expect(await readSlice({ page: 1, limit: 25, pageSize: 50 }, list(500), upTo(26))).toMatchObject({
+      data: range(1, 25),
+      hasNextPage: true,
+    });
+    expect(await readSlice({ page: 1, limit: 25, pageSize: 50 }, list(500), upTo(25))).toMatchObject({
+      hasNextPage: false,
+    });
+  });
+
+  it('answers nothing past its end', async () => {
+    expect(await readSlice({ page: 9, limit: 25, pageSize: 50 }, list(500), upTo(170))).toMatchObject({
+      data: [],
+      hasNextPage: false,
+    });
+  });
+});

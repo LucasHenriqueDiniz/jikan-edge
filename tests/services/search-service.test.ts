@@ -37,7 +37,7 @@ describe('anime search that MAL redirects to a detail page', () => {
     };
     const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
 
-    const result = await service.anime('Cowboy Bebop', 1, { orderBy: 'start_date', sort: 'desc' }, 'req');
+    const result = await service.anime('Cowboy Bebop', { page: 1 }, { orderBy: 'start_date', sort: 'desc' }, 'req');
     expect(result.data).toHaveLength(1);
     expect(result.data[0]).toMatchObject({
       malId: 1,
@@ -66,7 +66,7 @@ describe('manga search that MAL redirects to a detail page', () => {
     };
     const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
 
-    const result = await service.manga('Berserk', 1, { orderBy: 'start_date', sort: 'desc' }, 'req');
+    const result = await service.manga('Berserk', { page: 1 }, { orderBy: 'start_date', sort: 'desc' }, 'req');
     expect(result.data).toHaveLength(1);
     expect(result.data[0]).toMatchObject({
       malId: 2,
@@ -99,7 +99,7 @@ describe('a detail redirect whose page cannot be parsed', () => {
     };
     const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
 
-    await expect(service.anime('Lv999 no Murabito', 1, {}, 'req')).rejects.toMatchObject({
+    await expect(service.anime('Lv999 no Murabito', { page: 1 }, {}, 'req')).rejects.toMatchObject({
       code: 'UPSTREAM_SUSPICIOUS',
       status: 502,
     });
@@ -154,8 +154,8 @@ describe('the length of a search', () => {
   };
   const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
   const searches: [string, (q: string) => Promise<unknown>][] = [
-    ['anime', async (q) => service.anime(q, 1, {}, 'req')],
-    ['manga', async (q) => service.manga(q, 1, {}, 'req')],
+    ['anime', async (q) => service.anime(q, { page: 1 }, {}, 'req')],
+    ['manga', async (q) => service.manga(q, { page: 1 }, {}, 'req')],
     ['characters', async (q) => service.characters(q, 1, 'req')],
     ['people', async (q) => service.people(q, 1, 'req')],
     ['users', async (q) => service.users(q, 1, 'req')],

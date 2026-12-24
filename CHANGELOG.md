@@ -10,7 +10,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
-remembered `404`, and the search filters).
+remembered `404`, and the search filters); to be confirmed (`limit`, types and `max_score`).
 
 ### Added
 
@@ -21,6 +21,18 @@ remembered `404`, and the search filters).
   `null`. Nothing was removed: `startDate` still has the whole text, which is not a date.
   *Before:* `"startDate": "Apr 1998 - Apr 1999"`. *After:* the same, plus `"rank": 51` and
   `"aired": { "from": "1998-04", "to": "1999-04", "string": "Apr 1998 - Apr 1999" }`.
+- **The searches and the rankings take `limit`.** On `/v1/anime`, `/v1/manga`, `/v1/characters`,
+  `/v1/people` and the four `/v1/top/*`, 1 to 50: a smaller page of the same list, in MyAnimeList's order.
+  `limit=25&page=2` is places 26 to 50. Without it nothing changes: 50 per page.
+  *Before:* `GET /v1/top/anime?limit=10` → `400 UNSUPPORTED_PARAMETER`. *After:* the first ten.
+- **The anime and manga rankings take `type`.** One type alone is MyAnimeList's own ranking of that type:
+  `/v1/top/anime?type=movie`, `/v1/top/manga?type=novel`. Together with `filter`, or with several types
+  (`type=tv,movie`), the entries are picked out of the ranking of all types and keep their `rank` in it, so the
+  numbers skip.
+- **The searches take several types and `max_score`.** `/v1/anime?q=love&type=tv,movie&max_score=6`.
+  MyAnimeList has neither, so this API reads its pages in order and keeps the entries that match, up to 250
+  places of a search and 750 of a ranking. When the list goes on after that, `meta.pagination.truncatedAt` says
+  how many places were read, and `hasNextPage` is `false`. The field is absent everywhere else.
 - **The searches take `genres_exclude`, `sfw`, `producers` and `order_by=popularity`.** They were refused,
   the first and the third because this API had concluded that MyAnimeList ignores them; it does not.
   `genres_exclude` takes ids separated by commas, and an entry that carries any of them is left out.

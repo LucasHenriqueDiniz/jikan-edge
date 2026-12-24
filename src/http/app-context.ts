@@ -3,6 +3,9 @@ import type { Env } from '../config/env';
 import type { WaitUntil } from '../services/cacheable';
 import type { Freshness } from './caching';
 import { cacheControlFor } from './caching';
+import { success } from './response';
+import { paginationMeta, parseSliceLimitParam } from '../domain/pagination';
+import type { SliceRequest, SliceResponse } from '../services/list-slice';
 
 export type Variables = { requestId: string; startedAt: number; page: number };
 export type App = Hono<{ Bindings: Env; Variables: Variables }>;
@@ -44,4 +47,21 @@ export function cacheHeader(c: AppContext, result: Freshness & { cached: boolean
   if (result.stale && result.sourceBlocked) c.header('X-Stale-Reason', 'source-blocked');
   const cacheControl = cacheControlFor(result);
   if (cacheControl) c.header('Cache-Control', cacheControl);
+}
+
+/** The `page` and `limit` of a request to a list MyAnimeList serves in pages of `pageSize`. */
+export function sliceRequest(c: AppContext, pageSize: number): SliceRequest {
+  return { page: c.get('page'), limit: parseSliceLimitParam(c.req.query('limit'), pageSize) };
+}
+
+export function sliceBody<T>(c: AppContext, result: SliceResponse<T>) {
+  const { data, cached, stale, refreshFailed, fetchedAt, perPage, hasNextPage, truncatedAt } = result;
+  const pagination = paginationMeta(c.get('page'), perPage, data.length, null, hasNextPage);
+  return success(data, {
+    cached,
+    stale,
+    refreshFailed,
+    fetchedAt,
+    pagination: truncatedAt === undefined ? pagination : { ...pagination, truncatedAt },
+  });
 }

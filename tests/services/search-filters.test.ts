@@ -20,7 +20,7 @@ async function params(filters: Record<string, string>): Promise<URLSearchParams>
   const service = new SearchService(new D1CatalogStore(db as never), source, { catalogTtlSeconds: 1 } as never);
 
   try {
-    await service.anime('naruto', 1, filters, 'req');
+    await service.anime('naruto', { page: 1 }, filters, 'req');
   } catch (error) {
     if (seen === null) throw error; // never reached the fetch: a rejected filter
   }
@@ -181,7 +181,7 @@ async function mangaParams(filters: Record<string, string>): Promise<URLSearchPa
   const db = { prepare: () => ({ bind: () => row, ...row }) };
   const service = new SearchService(new D1CatalogStore(db as never), source, { catalogTtlSeconds: 1 } as never);
   try {
-    await service.manga('sword', 1, filters, 'req');
+    await service.manga('sword', { page: 1 }, filters, 'req');
   } catch (error) {
     if (seen === null) throw error;
   }

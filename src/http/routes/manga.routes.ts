@@ -1,5 +1,5 @@
 import type { App } from '../app-context';
-import { cacheHeader } from '../app-context';
+import { cacheHeader, sliceBody, sliceRequest } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
 import { paginationMeta } from '../../domain/pagination';
@@ -40,18 +40,12 @@ export function registerMangaRoutes(
         letter: c.req.query('letter'),
         startDate: c.req.query('start_date'),
         endDate: c.req.query('end_date'),
+        maxScore: c.req.query('max_score'),
       };
-      const result = await searchService(c).manga(c.req.query('q'), c.get('page'), filters, c.get('requestId'));
+      const slice = sliceRequest(c, SEARCH_PAGE_SIZE);
+      const result = await searchService(c).manga(c.req.query('q'), slice, filters, c.get('requestId'));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), SEARCH_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }
@@ -313,17 +307,10 @@ export function registerMangaRoutes(
 
   app.get('/v1/top/manga', async (c) => {
     try {
-      const result = await mangaService(c).topManga(c.get('page'), c.req.query('filter'), c.get('requestId'));
+      const ranking = { filter: c.req.query('filter'), type: c.req.query('type') };
+      const result = await mangaService(c).topManga(sliceRequest(c, TOP_PAGE_SIZE), ranking, c.get('requestId'));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), TOP_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }

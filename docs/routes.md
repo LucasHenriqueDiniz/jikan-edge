@@ -25,7 +25,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/random/characters` | none (drawn from the local D1 catalog) | `characters` | — |
 | GET | `/v1/random/people` | none (drawn from the local D1 catalog) | `people` | — |
 | GET | `/v1/random/users` | draws an already-saved profile and returns it through the normal profile flow | `users`, `cache_entries` | 6 h |
-| GET | `/v1/anime?q=&page=` | `https://myanimelist.net/anime.php?q=` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/anime?q=&page=&limit=` | `https://myanimelist.net/anime.php?q=` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id` | `https://myanimelist.net/anime/:id` | `anime`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/full` | same detail URL, richer parse (openings/endings) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/relations` | same detail route (derived field, no new fetch) | `anime`, `cache_entries` | 6 h |
@@ -47,7 +47,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/anime/:id/reviews?page=` | `https://myanimelist.net/anime/:id/x/reviews` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/anime/:id/moreinfo` | `https://myanimelist.net/anime/:id/x/moreinfo` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/genres/anime?filter=` | `https://myanimelist.net/anime.php?cat=genre` (the search page's "Content Filter" block) | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/top/anime?page=` | `https://myanimelist.net/topanime.php` (MAL's native pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/top/anime?type=&filter=&page=&limit=` | `https://myanimelist.net/topanime.php` (MAL's native pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/seasons` | `https://myanimelist.net/anime/season/archive` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/seasons/now` | `https://myanimelist.net/anime/season` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/seasons/:year/:season` | `https://myanimelist.net/anime/season/:year/:season` | `catalog_lists`, `cache_entries` | 6 h |
@@ -67,10 +67,10 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/manga/:id/moreinfo` | `https://myanimelist.net/manga/:id/x/moreinfo` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/manga/:id/userupdates?page=` | `https://myanimelist.net/manga/:id/x/stats?show=(page-1)*75` (the same statistics page) | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/genres/manga?filter=` | `https://myanimelist.net/manga.php?cat=genre` (the search page's "Content Filter" block) | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/top/manga?page=` | `https://myanimelist.net/topmanga.php` | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/top/people?page=` | `https://myanimelist.net/people.php` (native `limit=` pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/top/characters?page=` | `https://myanimelist.net/character.php` (native `limit=` pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
-| GET | `/v1/characters?q=&page=` | `https://myanimelist.net/character.php?q=` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/top/manga?type=&filter=&page=&limit=` | `https://myanimelist.net/topmanga.php` | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/top/people?page=&limit=` | `https://myanimelist.net/people.php` (native `limit=` pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/top/characters?page=&limit=` | `https://myanimelist.net/character.php` (native `limit=` pagination, 50/page) | `catalog_lists`, `cache_entries` | 6 h |
+| GET | `/v1/characters?q=&page=&limit=` | `https://myanimelist.net/character.php?q=` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/characters/:id` | `https://myanimelist.net/character/:id` | `characters`, `cache_entries` | 6 h |
 | GET | `/v1/characters/:id/full` | same detail URL, combines detail + anime + manga + voices | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/characters/:id/anime` | same detail URL (derived field, no new fetch) | `catalog_lists`, `cache_entries` | 6 h |
@@ -105,7 +105,7 @@ Published base: `https://jikan.lucashdo.com`. The previous hostname
 | GET | `/v1/magazines` | `https://myanimelist.net/manga/magazine` | `catalog_lists`, `cache_entries` | 6 h |
 | GET | `/v1/schedules` | `https://myanimelist.net/anime/season/schedule` | `catalog_lists`, `cache_entries` | 6 h |
 
-`page` starts at 1 and goes up to 1000; `limit` is 1–300 (default 100) and **exists only on the user lists**, which paginate over D1 — on every other route it is a 400 `UNSUPPORTED_PARAMETER`, because the response is a MAL page and slicing it would give a different result from what the same `limit` means in Jikan. Usernames accept only alphanumeric ASCII, `_` and `-`, up to 32 characters. Numeric IDs (anime/manga/character/producer/club) must be positive integers (400 otherwise). `:season` accepts `winter`/`spring`/`summer`/`fall`. Every response includes `meta`; errors include `error.code` and `requestId`.
+`page` starts at 1 and goes up to 1000; `limit` is 1–300 (default 100) on the user lists, which paginate over D1, and 1–50 on four searches and the four rankings since 2026-12-24 (see "`limit`, types and a maximum score"); on every other route it is a 400 `UNSUPPORTED_PARAMETER`. Usernames accept only alphanumeric ASCII, `_` and `-`, up to 32 characters. Numeric IDs (anime/manga/character/producer/club) must be positive integers (400 otherwise). `:season` accepts `winter`/`spring`/`summer`/`fall`. Every response includes `meta`; errors include `error.code` and `requestId`.
 
 **Query param validation (2026-07-30) — contract change.** Previously, a parameter a route did not implement was accepted and ignored: `?limit=5`, `?sfw`, `?sort=asc` and `?min_score=8` answered 200 with no effect at all, which is the kind of divergence a consumer has no way to detect. Now each route declares what it accepts in `src/http/query-contract.ts` and a middleware per route pattern refuses the rest, with two distinct codes: `UNKNOWN_PARAMETER` (a name that does not exist anywhere) and `UNSUPPORTED_PARAMETER` (exists in Jikan v4, not honored here — the message says why and points at the substitute). The distinction is the point: someone porting needs to know whether they got the name wrong or the feature does not exist.
 
@@ -714,6 +714,35 @@ Two more were left as issues and answered the same day: #70 (the producer direct
 **`q` goes up to 100 characters**, MyAnimeList's limit in its five searches ("Your search text must be no more than 100 characters in length."). It was 64.
 
 **Cost.** A request that used to be refused now reads one MyAnimeList page when it is not cached. If all 39,700 were such requests and none were cached, that is 5,700 pages a day, 2% of the 282,000 read on 2026-12-24.
+
+## `limit`, types and a maximum score (2026-12-24)
+
+What the searches and the rankings refused most after the filters above: `limit`, and on `/v1/top/anime` `type` and `filter` together. All of it is MyAnimeList's own pages, cut or filtered in their order. No position is computed here.
+
+**Why not our own database.** It has 96% of the anime and 93% of the manga read in the last seven days, so sorting it would cost no request to MyAnimeList. It does not give MyAnimeList's order, because its rows are of different days. Compared on 2026-12-24, place by place:
+
+| List | Places | Same title in the same place |
+| --- | --- | --- |
+| TV anime by members | 1–100 | 98 |
+| TV anime by members | 2,001–2,100 | 42 (up to 8 places away) |
+| TV anime by score | 1,001–1,100 | 73 (up to 23 places away) |
+| Manga by members | 5,001–5,100 | 47 |
+
+**`limit`** is a window over pages of 50 (`src/services/list-slice.ts`). A window that starts in one page and ends in the next reads both; each page keeps its own cache entry, shared by every window over it. It stops at 50 so that a request never costs more than two pages. It is not on `/v1/users?q=`, whose pages are of 24.
+
+**`type` on the rankings.** MyAnimeList has a tab per type, and each has only its own type in it:
+
+| `topanime.php?type=` | `topmanga.php?type=` |
+| --- | --- |
+| `tv`, `movie`, `ova`, `ona`, `special` (Special and TV Special together) | `manga`, `novels`, `lightnovels`, `oneshots`, `doujin`, `manhwa`, `manhua` |
+
+`music`, `cm`, `pv` and `tv_special` have no tab: MyAnimeList answers them with the unfiltered list, so they are a `400` here. It takes one tab at a time. A type together with a `filter`, or several types, are therefore picked out of the wider tab, with that tab's `rank`. The members order of the ranking and of the search agree (150 of the first 150 TV anime), but the score order does not (41 of 82 airing TV anime in the same place), so `filter=airing&type=tv` reads the airing tab and not the search.
+
+**Several types, and `max_score`, on the searches.** The form has one type and one minimum score. The rows carry both, so they are filtered here. MyAnimeList's ascending score starts with the titles that have none, so `max_score` sends `score=1` when no minimum was asked for: a title with no score is not a title below 7. With `order_by=score&sort=asc` the maximum is where the list ends, and the page asked for is read directly. With `sort=desc` it would be thousands of places down, so that is a `400`.
+
+**Where the reading stops.** 15 pages of a ranking, 5 of a search. The airing tab (339 titles) and the upcoming one (603) end before that; `bypopularity` and `favorite` have tens of thousands. When the list goes on, `hasNextPage` is `false` and `meta.pagination.truncatedAt` is the number of places read.
+
+**Cost.** A request that was refused now reads at most 2 pages with `limit`, 15 in the worst ranking and 5 in the worst search, and only those not cached. All the filtered rankings together are at most 110 pages every 6 hours, however many people ask (anime: 7 airing, 13 upcoming, 15 each for `bypopularity`, `favorite` and no `filter`; manga: 15 for each of three), 440 a day against the 282,000 read on 2026-12-24. No D1 table or index was added: an order of our own would have cost about 1.9 million row writes a month.
 
 ## A 404 is remembered (2026-12-24)
 

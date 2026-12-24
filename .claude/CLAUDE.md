@@ -24,6 +24,7 @@ To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge
 
 - The house rules (architecture, naming, git, testing) are skills of the `hexagram` Claude Code plugin (`imgabrieldev/hexagram`), installed per machine. Where they differ, this repo's own instructions win.
 - Treat Jikan as a functional reference, not as a full-compatibility requirement.
+- **The API serves what exists on MyAnimeList. Data we would compute or invent stays out**: no order, position, prediction or summary of our own (`docs/architecture/ARCHITECTURE.md`, D7). Where our database and the site disagree, the site is right.
 - **Every push to `main` deploys to production in about a minute.** A migration the new code needs goes to both databases before the push, and `wrangler deploy` is not run by hand before one: it publishes the file tree, not the commit.
 - `/v4/*` answers `404 NOT_FOUND` naming the `/v1` path and the migration guide; do not alias it to `/v1`. The paths match Jikan's and the shapes do not, so an alias hands a Jikan client `undefined` with no error. A real `/v4` adapter waits for measured demand (`docs/research/2026-07-19-jikan-compatibility-market-scope.md`).
 - Use controlled refresh, D1 and stale fallback; never replace valid data with a suspicious document.
