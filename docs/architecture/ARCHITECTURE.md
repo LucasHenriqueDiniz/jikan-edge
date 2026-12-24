@@ -142,6 +142,20 @@ the generic would have meant renaming methods to fit a shape it does not have.
 
 *Context, decision, and what it rules out. Newest first. A superseded entry stays, marked.*
 
+### D7 — the API serves what exists on MyAnimeList, and nothing we compute
+
+**Context.** With nearly the whole catalog in D1, new features could be built out of our own rows: a watch
+order for a franchise, a history of scores, the cast two titles share, a ranking sorted here.
+
+**Decision.** The API answers with data that exists on MyAnimeList. An order and a position are the ones
+its page shows, and where our database and the site disagree, the site is right. Choosing among its
+entries (a filter, a `limit`), changing the unit of a value it publishes (a time in JST given in UTC too)
+and counting what it lists itself are ways of serving that data, and stay. Decided 2026-12-24 by the
+owner.
+
+**Rules out.** The three examples above, and any prediction: the number of the next episode, or the week a
+broadcast skips.
+
 ### D6 — Biome is the linter and the formatter, and it starts in check-only mode
 
 **Context.** There was no linter and no formatter at all; `tsc --noEmit` has no opinion about style,

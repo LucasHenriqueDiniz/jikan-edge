@@ -127,9 +127,10 @@ Errors are `{ "error": { code, message, requestId } }`. Quote the `requestId` wh
 ```
 
 - `page` accepts **1–1000**. Anything else is `400 INVALID_PAGE` rather than being silently clamped to 1.
-- `limit` here is the **upstream page size, not a knob you set** — it is whatever MyAnimeList serves for that listing: 100 (recommendations, episodes), 75 (a title's user updates), 50 (search, top, clubs, global reviews), 40 (episode videos), 36 (club members), 30 (news, promos), 24 (user search), 20 (per-title reviews).
+- `limit` is the size of a page. Without `?limit=` it is whatever MyAnimeList serves for that listing: 100 (recommendations, episodes), 75 (a title's user updates), 50 (search, top, clubs, global reviews), 40 (episode videos), 36 (club members), 30 (news, promos), 24 (user search), 20 (per-title reviews).
+- `?limit=` is accepted on four searches (`/v1/anime`, `/v1/manga`, `/v1/characters`, `/v1/people`) and four rankings (`/v1/top/*`), **1–50**: a smaller page of the same list, in the same order, so `limit=25&page=2` is places 26 to 50. On `/v1/users/{user}/animelist` and `/mangalist`, which paginate over D1, it goes to 300 and the default is 100. Anywhere else it is a `400`.
 - `total` is `null` on every route except the two user list routes. MyAnimeList prints no total anywhere, and deriving one from `lastPage × perPage` would be a fabricated number. `hasNextPage` comes from MyAnimeList's own link to the next page on the episode videos, news, promos and a title's user updates, and from page fullness elsewhere.
-- `limit` is accepted **as input** only on `/v1/users/{user}/animelist` and `/mangalist` (default 100, max 300), which paginate over D1 rather than over an upstream page.
+- `truncatedAt` is there only when the answer ends before MyAnimeList's list does. See [filters MyAnimeList does not have](#filters-myanimelist-does-not-have).
 
 ### Search filters
 
@@ -140,11 +141,13 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 | Parameter | Accepted values | Notes |
 | --- | --- | --- |
 | `q` | 1–100 characters, MyAnimeList's own limit | Optional — a filters-only search with no `q` is valid |
-| `page` | 1–1000 | 50 results per page |
-| `type` | anime: `tv` `ova` `movie` `special` `ona` `music` `cm` `pv` `tv_special` · manga: `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` | |
+| `page` | 1–1000 | 50 results per page, or `limit` |
+| `limit` | 1–50 | |
+| `type` | anime: `tv` `ova` `movie` `special` `ona` `music` `cm` `pv` `tv_special` · manga: `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` | One, or several separated by commas: `type=tv,movie`. Several need `q`, `order_by` or another filter with them |
 | `status` | `airing`/`publishing`, `complete`/`finished`, `upcoming` · manga also `hiatus`, `discontinued` | |
 | `rating` | `g` `pg` `pg13` `r17` `r` `rx` | Anime only |
 | `score` / `min_score` | integer 1–10 | The same knob under two names — MyAnimeList's dropdown is a minimum. Passing both with different values is refused, not silently resolved |
+| `max_score` | 1–10, with up to two decimals | `7.5` keeps 7.50 and below, and leaves out the titles with no score. With `order_by=score` it needs `sort=asc` |
 | `genres` | comma-separated genre ids | **ANDed**, not ORed: an entry must carry every id given. Ids come from `/v1/genres/anime` and `/v1/genres/manga` |
 | `genres_exclude` | comma-separated genre ids | An entry that carries any of them is left out |
 | `sfw` | `true` (or just `?sfw`), `false` | Leaves out the genre Hentai (12), which every anime rated `rx` has. The same as `genres_exclude=12` |
@@ -155,10 +158,30 @@ filter was honoured, and MyAnimeList silently ignores parameters it does not rec
 | `order_by` | `start_date` `score` `episodes`/`volumes` `end_date` `type` `members` `popularity` `rating` `mal_id` | `title` is deliberately absent: MyAnimeList returns the same non-alphabetical order for both directions, so offering it would be an ordering that does not order. `popularity` is the place in the members ranking, so `asc` (its default) starts with the most members |
 | `sort` | `asc`, `desc` | Requires `order_by` |
 
+### Filters of the rankings
+
+| Route | `filter` | `type` |
+| --- | --- | --- |
+| `GET /v1/top/anime` | `airing` `upcoming` `bypopularity` `favorite` | `tv` `movie` `ova` `special` `ona` |
+| `GET /v1/top/manga` | `bypopularity` `favorite` | `manga` `novel` `lightnovel` `oneshot` `doujin` `manhwa` `manhua` |
+
+`type` takes one or several, separated by commas. The order and `rank` are always the ones on MyAnimeList's page:
+
+- **One `type` alone** is MyAnimeList's own ranking of that type, and `rank` is the place in it.
+- **`type` with `filter`, or several types**, are picked out of the ranking of all types. `rank` is the place in that one, so it skips numbers. `special` includes TV Specials, as MyAnimeList's own ranking does.
+
+### Filters MyAnimeList does not have
+
+MyAnimeList takes one type at a time and has no maximum score. For those this API reads its pages from the first one on, and keeps the entries that match. Nothing is reordered or renumbered, and each page is cached as usual.
+
+That stops after 750 places of a ranking and 250 of a search. When MyAnimeList's list goes on after that, `hasNextPage` is `false` and `meta.pagination.truncatedAt` says how many places were read. `max_score` with `order_by=score&sort=asc` has no such stop, because there the maximum is only where the list ends.
+
+`meta.fetchedAt` is the age of the oldest page behind the answer.
+
 ### Unknown parameters are refused, not ignored
 
 A parameter a route does not declare is a `400`, never a silent no-op. This API used to answer `200`
-to `?limit=5`, `?sfw=1` and `?sort=asc` while honouring none of them — the worst kind of divergence,
+to `?rating=g`, `?sfw=1` and `?sort=asc` while honouring none of them — the worst kind of divergence,
 because the caller has no way to tell it did nothing.
 
 Two codes, and the distinction is the point for anyone porting from Jikan:
@@ -168,21 +191,21 @@ Two codes, and the distinction is the point for anyone porting from Jikan:
 { "error": { "code": "UNKNOWN_PARAMETER",
              "message": "\"sort_by\" is not a parameter of this route, which takes none." } }
 
-// GET /v1/anime?q=naruto&max_score=7
+// GET /v1/top/anime?rating=pg13
 { "error": { "code": "UNSUPPORTED_PARAMETER",
-             "message": "\"max_score\" is not supported on this route. Not supported: MyAnimeList's search form offers a single minimum-score dropdown, which is what \"score\" and \"min_score\" map to. …" } }
+             "message": "\"rating\" is not supported on this route. Not supported yet: the rows of this ranking do not say it. /v1/anime takes \"rating\", with \"order_by\" to sort by score." } }
 ```
 
 `UNKNOWN_PARAMETER` means the name exists nowhere — likely a typo. `UNSUPPORTED_PARAMETER` means it
 exists in Jikan v4 and this API does not honour it; the message says why. Jikan parameters in that
-second group, on any route: `limit` (outside the user lists), `max_score`, `unapproved`, `sfw` and
-`genres_exclude` (outside `/v1/anime` and `/v1/manga`), `producers` (outside `/v1/anime`), `preliminary` and `spoilers` (outside the review routes), `kids`,
+second group, on any route: `limit` (outside the routes listed under [Pagination](#pagination)),
+`unapproved`, `max_score`, `sfw` and `genres_exclude` (outside `/v1/anime` and `/v1/manga`),
+`producers` (outside `/v1/anime`), `preliminary` and `spoilers` (outside the review routes), `kids`,
 `continuing` (outside the season routes). And on the routes where Jikan has them:
 
 | Route | Refused |
 | --- | --- |
-| `/v1/top/anime` | `type`, `rating` |
-| `/v1/top/manga` | `type` |
+| `/v1/top/anime` | `rating` |
 | `/v1/seasons/now`, `/v1/seasons/upcoming`, `/v1/seasons/:year/:season` | `filter`, `page` |
 | `/v1/schedules` | `page` |
 | `/v1/anime/:id/forum`, `/v1/manga/:id/forum` | `filter` |

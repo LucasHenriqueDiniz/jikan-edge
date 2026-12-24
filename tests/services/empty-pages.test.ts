@@ -56,13 +56,13 @@ describe('searches that match nothing', () => {
   // `anime.php?q=zzqqxxyyvvkk` is a 404 with "No titles that matched your query were found."
   it('answers an empty page for zero anime results, not NOT_FOUND', async () => {
     const { source } = notFound();
-    const result = await new SearchService(store(), source, config).anime('zzqqxxyyvvkk', 1, {}, 'r');
+    const result = await new SearchService(store(), source, config).anime('zzqqxxyyvvkk', { page: 1 }, {}, 'r');
     expect(result.data).toEqual([]);
   });
 
   it('answers an empty page past the last page of a search', async () => {
     const { source } = notFound();
-    const result = await new SearchService(store(), source, config).manga('berserk', 5, {}, 'r');
+    const result = await new SearchService(store(), source, config).manga('berserk', { page: 5 }, {}, 'r');
     expect(result.data).toEqual([]);
   });
 
@@ -86,7 +86,7 @@ describe('a search for the words of a challenge page', () => {
   it('answers the titles found', async () => {
     const results = readFileSync('tests/fixtures/search/manga-just-a-moment-real.html', 'utf8');
     const { source } = serving(`<html><head>${results}</head></html>`);
-    const result = await new SearchService(store(), source, config).manga('just a moment', 1, {}, 'r');
+    const result = await new SearchService(store(), source, config).manga('just a moment', { page: 1 }, {}, 'r');
     expect(result.data).toHaveLength(2);
   });
 });
@@ -95,13 +95,13 @@ describe('short and padded queries', () => {
   // MAL answers a query under three characters as "No titles that matched"; quoted, it searches it.
   it('quotes a query shorter than three characters', async () => {
     const { source, calls } = notFound();
-    await new SearchService(store(), source, config).anime('86', 1, {}, 'r');
+    await new SearchService(store(), source, config).anime('86', { page: 1 }, {}, 'r');
     expect(new URL(calls[0].url).searchParams.get('q')).toBe('"86"');
   });
 
   it('leaves a longer query as typed, and asks for every result column', async () => {
     const { source, calls } = notFound();
-    await new SearchService(store(), source, config).anime('frieren', 1, {}, 'r');
+    await new SearchService(store(), source, config).anime('frieren', { page: 1 }, {}, 'r');
     const params = new URL(calls[0].url).searchParams;
     expect(params.get('q')).toBe('frieren');
     expect(params.getAll('c[]')).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
@@ -111,12 +111,12 @@ describe('short and padded queries', () => {
 describe('rankings past the end', () => {
   it('answers an empty page when a top list 404s past page 1', async () => {
     const { source } = notFound();
-    expect((await new AnimeService(store(), source, config).topAnime(700, undefined, 'r')).data).toEqual([]);
+    expect((await new AnimeService(store(), source, config).topAnime({ page: 700 }, {}, 'r')).data).toEqual([]);
   });
 
   it('still answers NOT_FOUND when page 1 of a ranking 404s', async () => {
     const { source } = notFound();
-    await expect(new AnimeService(store(), source, config).topAnime(1, undefined, 'r')).rejects.toMatchObject({
+    await expect(new AnimeService(store(), source, config).topAnime({ page: 1 }, {}, 'r')).rejects.toMatchObject({
       code: 'NOT_FOUND',
       status: 404,
     });

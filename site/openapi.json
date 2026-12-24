@@ -12,9 +12,9 @@
   ],
   "security": [],
   "x-unsupported-parameters": {
-    "limit": "Not supported outside the user list routes: this API serves one MyAnimeList page per request, so a limit would either slice that page (a different result from Jikan's) or require crawling several pages upstream.",
+    "limit": "Only the searches (/v1/anime, /v1/manga, /v1/characters, /v1/people), the rankings (/v1/top/...) and the user lists take it. This route answers with a whole MyAnimeList page.",
     "sfw": "Only the searches take it: /v1/anime and /v1/manga.",
-    "max_score": "Not supported: MyAnimeList's search form offers a single minimum-score dropdown, which is what \"score\" and \"min_score\" map to. An upper bound could only be applied after the fact, which would make this route's page size and \"hasNextPage\" wrong.",
+    "max_score": "Only the searches take it: /v1/anime and /v1/manga.",
     "producers": "Only the anime search takes it: /v1/anime.",
     "genres_exclude": "Only the searches take it: /v1/anime and /v1/manga.",
     "unapproved": "Not supported: this API reads the public pages, which list approved entries only.",
@@ -46,6 +46,10 @@
           },
           "hasNextPage": {
             "type": "boolean"
+          },
+          "truncatedAt": {
+            "type": "integer",
+            "description": "Present when the answer ends before MyAnimeList's list does: how many of its places were read for a filter MyAnimeList does not have."
           }
         },
         "required": [
@@ -2530,6 +2534,14 @@
               "type": "string"
             },
             "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "type",
             "in": "query"
           },
@@ -2563,6 +2575,14 @@
             },
             "required": false,
             "name": "min_score",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "max_score",
             "in": "query"
           },
           {
@@ -6049,8 +6069,7 @@
           "top"
         ],
         "x-unsupported-parameters": {
-          "type": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/anime takes \"type\", with \"order_by\" to sort by score.",
-          "rating": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/anime takes \"rating\", with \"order_by\" to sort by score."
+          "rating": "Not supported yet: the rows of this ranking do not say it. /v1/anime takes \"rating\", with \"order_by\" to sort by score."
         },
         "parameters": [
           {
@@ -6066,7 +6085,23 @@
               "type": "string"
             },
             "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "type",
             "in": "query"
           }
         ],
@@ -7368,6 +7403,14 @@
               "type": "string"
             },
             "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "type",
             "in": "query"
           },
@@ -7393,6 +7436,14 @@
             },
             "required": false,
             "name": "min_score",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "max_score",
             "in": "query"
           },
           {
@@ -9783,9 +9834,6 @@
         "tags": [
           "top"
         ],
-        "x-unsupported-parameters": {
-          "type": "Not supported yet: this ranking takes only the tabs listed for \"filter\". /v1/manga takes \"type\", with \"order_by\" to sort by score."
-        },
         "parameters": [
           {
             "schema": {
@@ -9800,7 +9848,23 @@
               "type": "string"
             },
             "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
             "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "type",
             "in": "query"
           }
         ],
@@ -10038,6 +10102,14 @@
             "required": false,
             "name": "page",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10192,6 +10264,14 @@
             },
             "required": false,
             "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -11915,6 +11995,14 @@
             "required": false,
             "name": "page",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12034,6 +12122,14 @@
             },
             "required": false,
             "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
             "in": "query"
           }
         ],

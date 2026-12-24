@@ -88,9 +88,9 @@ describe('query guard', () => {
   // The whole point of the split: someone porting from Jikan has to be able to tell a typo apart
   // from a feature this API deliberately does not have.
   it('tells an unsupported Jikan parameter apart from an unknown one, and explains why', async () => {
-    const { error } = await body(await call('/v1/anime?q=cowboy&max_score=5'));
+    const { error } = await body(await call('/v1/top/anime?max_score=5'));
     expect(error?.code).toBe('UNSUPPORTED_PARAMETER');
-    expect(error?.message).toContain('"min_score"');
+    expect(error?.message).toContain('/v1/anime');
   });
 
   it('takes from a search what it refuses elsewhere, saying where it works', async () => {
@@ -103,9 +103,20 @@ describe('query guard', () => {
     }
   });
 
-  it('refuses limit outside the user list routes, where it would slice a MAL page', async () => {
-    expect((await body(await call('/v1/anime?q=cowboy&limit=5'))).error?.code).toBe('UNSUPPORTED_PARAMETER');
-    expect((await call('/v1/users/Xinil/animelist?limit=5')).status).not.toBe(400);
+  it('takes limit from the searches, the rankings and the user lists, and refuses it elsewhere', async () => {
+    const lists = ['/v1/anime?q=a&', '/v1/manga?q=a&', '/v1/characters?q=a&', '/v1/people?q=a&'];
+    const rankings = ['anime', 'manga', 'characters', 'people'].map((name) => `/v1/top/${name}?`);
+    for (const path of [...lists, ...rankings, '/v1/users/Xinil/animelist?'])
+      expect((await call(`${path}limit=5`)).status, path).not.toBe(400);
+    for (const path of ['/v1/seasons/now?', '/v1/reviews/anime?', '/v1/anime/1/episodes?', '/v1/users?q=xinil&'])
+      expect((await body(await call(`${path}limit=5`))).error?.code, path).toBe('UNSUPPORTED_PARAMETER');
+  });
+
+  it('refuses a limit past one MyAnimeList page, and a type a ranking has no tab for', async () => {
+    for (const query of ['limit=0', 'limit=51', 'limit=2.5', 'limit=x'])
+      expect((await body(await call(`/v1/top/anime?${query}`))).error?.code, query).toBe('INVALID_LIMIT');
+    for (const path of ['/v1/top/anime?type=music', '/v1/top/anime?type=tv,bogus', '/v1/top/manga?type=tv'])
+      expect((await body(await call(path))).error?.code, path).toBe('INVALID_FILTER');
   });
 
   it('refuses a bad page instead of quietly serving page 1', async () => {
@@ -133,9 +144,7 @@ describe('query guard', () => {
 
   // Jikan's own names, from its OpenAPI file. They were reported as typos until 2026-12-22.
   it.each([
-    ['/v1/top/anime?type=movie', 'type'],
     ['/v1/top/anime?rating=g', 'rating'],
-    ['/v1/top/manga?type=novel', 'type'],
     ['/v1/seasons/now?filter=tv', 'filter'],
     ['/v1/seasons/2026/fall?page=2', 'page'],
     ['/v1/seasons/upcoming?page=2', 'page'],

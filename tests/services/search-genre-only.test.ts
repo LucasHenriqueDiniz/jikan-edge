@@ -73,11 +73,15 @@ describe('a page that is not the search page is refused instead of parsed as emp
   // type-filter widget of its own — so the wrong page passed the guard and the empty parse became
   // the answer. A loud 502 is the correct failure; a plausible wrong answer is not.
   it('rejects the genre-browse page MyAnimeList used to redirect us to', async () => {
-    await expect(service(GENRE_BROWSE_PAGE).anime(undefined, 1, { genres: '1' }, 'req')).rejects.toMatchObject({
+    await expect(
+      service(GENRE_BROWSE_PAGE).anime(undefined, { page: 1 }, { genres: '1' }, 'req'),
+    ).rejects.toMatchObject({
       code: 'UPSTREAM_SUSPICIOUS',
       status: 502,
     });
-    await expect(service(GENRE_BROWSE_PAGE).manga(undefined, 1, { genres: '1' }, 'req')).rejects.toMatchObject({
+    await expect(
+      service(GENRE_BROWSE_PAGE).manga(undefined, { page: 1 }, { genres: '1' }, 'req'),
+    ).rejects.toMatchObject({
       code: 'UPSTREAM_SUSPICIOUS',
       status: 502,
     });
@@ -86,7 +90,7 @@ describe('a page that is not the search page is refused instead of parsed as emp
   // The tightening must not turn honest emptiness into an error: a search that matched nothing is
   // still served by the search page, title and all.
   it('still serves an empty list when the search page itself found nothing', async () => {
-    const response = await service(EMPTY_SEARCH_PAGE).anime('zzzqqqxyznotitle', 1, {}, 'req');
+    const response = await service(EMPTY_SEARCH_PAGE).anime('zzzqqqxyznotitle', { page: 1 }, {}, 'req');
     expect(response.data).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import type { RankingType } from '../source/mal-urls';
 import { ServiceError } from './cacheable';
 
 // MyAnimeList ignores an unrecognised ranking tab silently: `topanime.php?type=bogus` answers 200
@@ -12,4 +13,39 @@ export function parseTopFilter(raw: string | undefined, allowed: readonly string
     throw new ServiceError('INVALID_FILTER', 400, `"filter" must be one of: ${allowed.join(', ')}.`);
   }
   return filter;
+}
+
+/** What a caller may ask of a ranking, as it came in the query. */
+export interface RankingQuery {
+  filter?: string;
+  type?: string;
+}
+
+// How far a ranking is read when one of its tabs is filtered by type: 750 places. "Airing" (339) and
+// "upcoming" (603) end before that; "by popularity" and "favorites" have tens of thousands (2026-12-24).
+export const RANKING_WALK_PAGES = 15;
+
+/**
+ * The tab of MyAnimeList's ranking to read, and which of its rows to keep.
+ *
+ * A type alone is a tab of its own, with its own positions. MyAnimeList takes one tab at a time, so a type
+ * together with a `filter`, or several types, are picked out of the rows of the wider tab. They keep the
+ * order and the `rank` that tab gives them.
+ */
+export function parseRanking(
+  query: RankingQuery,
+  filters: readonly string[],
+  types: Record<string, RankingType>,
+): { tab: string | null; keep?: (entry: { type: string | null }) => boolean } {
+  const filter = parseTopFilter(query.filter, filters);
+  if (query.type === undefined || query.type === '') return { tab: filter };
+  const chosen = query.type.split(',').map((raw) => {
+    const name = raw.trim().toLowerCase();
+    if (!Object.hasOwn(types, name))
+      throw new ServiceError('INVALID_FILTER', 400, `"type" must be one or more of: ${Object.keys(types).join(', ')}.`);
+    return types[name];
+  });
+  if (chosen.length === 1 && filter === null) return { tab: chosen[0].tab };
+  const labels = new Set(chosen.flatMap((type) => type.labels));
+  return { tab: filter, keep: (entry) => entry.type !== null && labels.has(entry.type) };
 }

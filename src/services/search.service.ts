@@ -20,7 +20,7 @@ import { parseAnimeSearchResults, parseMangaSearchResults } from '../parsers/sea
 import { parseUserSearch } from '../parsers/user-search.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
-import { searchUrl, userSearchUrl } from '../source/mal-urls';
+import { SEARCH_PAGE_SIZE, searchUrl, userSearchUrl } from '../source/mal-urls';
 import {
   type CacheDeps,
   ServiceError,
@@ -30,6 +30,7 @@ import {
   type WaitUntil,
   withCache,
 } from './cacheable';
+import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
 
 // MyAnimeList's own limit, on its five searches: "Your search text must be no more than 100 characters in
 // length." (2026-12-24). It counts characters, not bytes: 100 kana search normally. Until then this was
@@ -105,6 +106,7 @@ interface TitleSearchFilters {
   letter?: string;
   startDate?: string;
   endDate?: string;
+  maxScore?: string;
 }
 
 // All values verified against real anime.php/manga.php responses (server-side filtering confirmed;
@@ -133,6 +135,25 @@ const MANGA_TYPE_MAP: Record<string, string> = {
   manhwa: '5',
   manhua: '6',
   novel: '8',
+};
+// What the type column of the results says for each of them, one search per code (2026-12-24).
+const TYPE_LABELS: Record<string, string> = {
+  tv: 'TV',
+  ova: 'OVA',
+  movie: 'Movie',
+  special: 'Special',
+  ona: 'ONA',
+  music: 'Music',
+  cm: 'CM',
+  pv: 'PV',
+  tv_special: 'TV Special',
+  manga: 'Manga',
+  lightnovel: 'Light Novel',
+  oneshot: 'One-shot',
+  doujin: 'Doujinshi',
+  manhwa: 'Manhwa',
+  manhua: 'Manhua',
+  novel: 'Novel',
 };
 const STATUS_MAP: Record<string, string> = {
   airing: '1',
@@ -205,11 +226,63 @@ function parseSfw(raw: string | undefined): boolean {
   throw new ServiceError('INVALID_FILTER', 400, '"sfw" must be "true" or "false".');
 }
 
-function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFilters): [string, string][] {
+/** The types asked for, checked. One is MyAnimeList's own filter; more than one is not. */
+function parseTypes(type: 'anime' | 'manga', raw: string | undefined): string[] {
+  if (!raw) return [];
+  const map = type === 'anime' ? ANIME_TYPE_MAP : MANGA_TYPE_MAP;
+  const names = raw.split(',').map((name) => name.trim().toLowerCase());
+  for (const name of names) codeFor('type', name, map);
+  return [...new Set(names)];
+}
+
+function parseMaxScore(filters: TitleSearchFilters): number | null {
+  if (!filters.maxScore) return null;
+  const max = Number(filters.maxScore);
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(filters.maxScore) || max < 1 || max > 10)
+    throw new ServiceError('INVALID_FILTER', 400, '"max_score" must be a number from 1 to 10, like 7 or 7.5.');
+  if (max < Number(filters.score ?? filters.minScore ?? 0))
+    throw new ServiceError('INVALID_FILTER', 400, '"max_score" is lower than the minimum score asked for.');
+  // The list by descending score, the default order of `order_by=score`, starts at the other end, and
+  // where it reaches the maximum is thousands of places down.
+  if (filters.orderBy?.toLowerCase() === 'score' && filters.sort?.toLowerCase() !== 'asc')
+    throw new ServiceError(
+      'INVALID_FILTER',
+      400,
+      '"max_score" with "order_by=score" needs "sort=asc": MyAnimeList has no maximum score, and its descending list starts at the highest.',
+    );
+  return max;
+}
+
+// How far a search is read when part of the filter is applied here: 250 places. Each distinct search has
+// its own pages, so this is also the most requests to MyAnimeList that one request can cause.
+const SEARCH_WALK_PAGES = 5;
+
+/**
+ * The filters MyAnimeList's form does not have, applied to its results in its order: several types, and a
+ * maximum score. With the scores ascending, a maximum is only where the list ends, and the pages before
+ * the one asked for need no reading.
+ */
+function selectionFor(filters: TitleSearchFilters, types: string[], maxScore: number | null) {
+  const labels = types.length > 1 ? new Set(types.map((name) => TYPE_LABELS[name])) : null;
+  const ofType = (entry: SearchEntry) => labels === null || (entry.type !== null && labels.has(entry.type));
+  const upToMax = (entry: SearchEntry) => maxScore === null || (entry.score !== null && entry.score <= maxScore);
+  const byScore = filters.orderBy?.toLowerCase() === 'score';
+  if (maxScore !== null && byScore)
+    return labels ? { until: upToMax, keep: ofType, maxPages: SEARCH_WALK_PAGES } : { until: upToMax };
+  if (labels === null && maxScore === null) return {};
+  return { keep: (entry: SearchEntry) => ofType(entry) && upToMax(entry), maxPages: SEARCH_WALK_PAGES };
+}
+
+function buildTitleSearchParams(
+  type: 'anime' | 'manga',
+  filters: TitleSearchFilters,
+  types: string[],
+  maxScore: number | null,
+): [string, string][] {
   const extra: [string, string][] = [];
-  if (filters.type) {
+  if (types.length === 1) {
     const map = type === 'anime' ? ANIME_TYPE_MAP : MANGA_TYPE_MAP;
-    extra.push(['type', codeFor('type', filters.type, map)]);
+    extra.push(['type', map[types[0]]]);
   }
   if (filters.status) {
     const map = type === 'manga' ? { ...STATUS_MAP, ...MANGA_ONLY_STATUS_MAP } : STATUS_MAP;
@@ -235,6 +308,9 @@ function buildTitleSearchParams(type: 'anime' | 'manga', filters: TitleSearchFil
     if (!Number.isInteger(score) || score < 1 || score > 10 || String(score) !== rawScore)
       throw new ServiceError('INVALID_FILTER', 400, '"score" must be an integer 1-10.');
     extra.push(['score', String(score)]);
+  } else if (maxScore !== null) {
+    // Leaves out the titles with no score, which the ascending list has first.
+    extra.push(['score', '1']);
   }
   // Multiple ids are ANDed by MyAnimeList, not ORed: on "love", `genre[]=12` returns 16 and
   // `genre[]=49` returns 3, but the two together return 0 — an entry has to carry every id given.
@@ -344,14 +420,37 @@ export class SearchService {
   private async search(
     type: 'anime' | 'manga',
     rawQuery: string | undefined,
-    page: number,
+    slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
-  ): Promise<ServiceResponse<SearchEntry[]>> {
-    const extra = buildTitleSearchParams(type, filters);
+  ): Promise<SliceResponse<SearchEntry>> {
+    const types = parseTypes(type, filters.type);
+    const maxScore = parseMaxScore(filters);
+    const extra = buildTitleSearchParams(type, filters, types, maxScore);
+    const hasQuery = (rawQuery ?? '').trim() !== '';
+    if (types.length > 1 && extra.length === 0 && !hasQuery)
+      throw new ServiceError(
+        'INVALID_QUERY',
+        400,
+        'More than one "type" needs "q", "order_by" or another filter: without one, MyAnimeList\'s search answers nothing.',
+      );
     // A pure filter search (no text query) is valid on MAL — q is only required when there are
     // no filters at all, otherwise the request would be an unbounded catalog dump.
-    const query = extra.length > 0 && !(rawQuery ?? '').trim() ? '' : this.validateQuery(rawQuery);
+    const query = extra.length > 0 && !hasQuery ? '' : this.validateQuery(rawQuery);
+    return readSlice(
+      { ...slice, pageSize: SEARCH_PAGE_SIZE },
+      (page) => this.searchPage(type, query, page, extra, requestId),
+      selectionFor(filters, types, maxScore),
+    );
+  }
+
+  private searchPage(
+    type: 'anime' | 'manga',
+    query: string,
+    page: number,
+    extra: [string, string][],
+    requestId: string,
+  ): Promise<ServiceResponse<SearchEntry[]>> {
     const filterKey = extra.map(([key, value]) => `${key}=${value}`).join('&');
     const cacheKey = `catalog:search:${type}:${query.toLowerCase()}:page:${page}${filterKey ? `:${filterKey}` : ''}`;
     // Separate versions because the two searches no longer share a shape: the anime row's middle
@@ -427,19 +526,19 @@ export class SearchService {
 
   anime(
     query: string | undefined,
-    page: number,
+    slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
-  ): Promise<ServiceResponse<SearchEntry[]>> {
-    return this.search('anime', query, page, filters, requestId);
+  ): Promise<SliceResponse<SearchEntry>> {
+    return this.search('anime', query, slice, filters, requestId);
   }
   manga(
     query: string | undefined,
-    page: number,
+    slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
-  ): Promise<ServiceResponse<SearchEntry[]>> {
-    return this.search('manga', query, page, filters, requestId);
+  ): Promise<SliceResponse<SearchEntry>> {
+    return this.search('manga', query, slice, filters, requestId);
   }
 
   users(rawQuery: string | undefined, page: number, requestId: string): Promise<ServiceResponse<UserSearchResult[]>> {

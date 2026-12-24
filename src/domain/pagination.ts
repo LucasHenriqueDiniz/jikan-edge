@@ -6,6 +6,7 @@ interface Pagination {
   count: number;
   total: number | null;
   hasNextPage: boolean;
+  truncatedAt?: number;
 }
 
 /** One page of a list, as cached: its items, and whether MyAnimeList links a page after it. */
@@ -35,6 +36,14 @@ function positiveInteger(raw: string | undefined, name: string, max: number, fal
 
 export function parsePageParam(raw: string | undefined): number {
   return positiveInteger(raw, 'PAGE', MAX_PAGE, 1);
+}
+
+/**
+ * The `limit` of a list MyAnimeList serves in fixed pages, up to one of them. Absent when the caller
+ * gave none, which means that page as it is.
+ */
+export function parseSliceLimitParam(raw: string | undefined, pageSize: number): number | undefined {
+  return raw === undefined || raw === '' ? undefined : positiveInteger(raw, 'LIMIT', pageSize, pageSize);
 }
 
 export function parseLimitParam(raw: string | undefined): number {

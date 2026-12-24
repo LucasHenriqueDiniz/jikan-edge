@@ -46,6 +46,10 @@ export function buildDocument() {
       count: z.number().int(),
       total: z.number().int().nullable().openapi({ description: 'Only the user lists know a total; null elsewhere.' }),
       hasNextPage: z.boolean(),
+      truncatedAt: z.number().int().optional().openapi({
+        description:
+          "Present when the answer ends before MyAnimeList's list does: how many of its places were read for a filter MyAnimeList does not have.",
+      }),
     }),
   );
   const meta = registry.register(

@@ -296,8 +296,8 @@ Key differences to apply:
    hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every
    route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two
    user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from
-   total. ?limit= exists ONLY on users/:u/animelist and /mangalist (1-300, default 100); on any
-   other route it returns 400.
+   total. ?limit= exists on the searches (anime, manga, characters, people) and on top/* (1-50),
+   and on users/:u/animelist and /mangalist (1-300, default 100); on any other route it returns 400.
 3. Field naming: camelCase instead of snake_case (mal_id -&gt; malId, title_english -&gt; titleEnglish).
 4. Shapes that differ beyond the naming - these need real code changes, not a rename:
    - images.jpg.image_url -&gt; images.medium. The key is also called "images" here but the shape is
@@ -315,10 +315,11 @@ Key differences to apply:
    honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
 6. Query parameters are strict: anything the route does not accept returns 400 rather than being
    ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
-   has it and this API does not, and the message says why. Refused on search: limit, max_score,
-   unapproved, kids. Accepted: q, page, type, status, rating (anime), score, min_score, genres,
-   genres_exclude, sfw, producers (anime, one id), magazines (manga, one id), order_by, sort,
-   letter, start_date, end_date. Multiple genre ids mean "has all of them", not "has any".
+   has it and this API does not, and the message says why. Refused on search: unapproved, kids.
+   Accepted: q, page, limit, type (one or several), status, rating (anime), score, min_score,
+   max_score, genres, genres_exclude, sfw, producers (anime, one id), magazines (manga, one id),
+   order_by, sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not
+   "has any". top/anime and top/manga take type and filter, and refuse rating.
 7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
 8. Not served (adjust or remove features that depend on them):
    clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,

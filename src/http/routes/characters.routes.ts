@@ -1,10 +1,10 @@
 import type { App } from '../app-context';
-import { cacheHeader } from '../app-context';
+import { cacheHeader, sliceBody, sliceRequest } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
-import { paginationMeta } from '../../domain/pagination';
 import { SEARCH_PAGE_SIZE, TOP_PAGE_SIZE } from '../../source/mal-urls';
 import type { CharacterService } from '../../services/character.service';
+import { readSlice } from '../../services/list-slice';
 import type { SearchService } from '../../services/search.service';
 
 import type { AppContext } from '../app-context';
@@ -18,17 +18,11 @@ export function registerCharactersRoutes(
   const { characterService, searchService } = deps;
   app.get('/v1/top/characters', async (c) => {
     try {
-      const result = await characterService(c).topCharacters(c.get('page'), c.get('requestId'));
+      const service = characterService(c);
+      const slice = { ...sliceRequest(c, TOP_PAGE_SIZE), pageSize: TOP_PAGE_SIZE };
+      const result = await readSlice(slice, (page) => service.topCharacters(page, c.get('requestId')));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), TOP_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }
@@ -36,17 +30,11 @@ export function registerCharactersRoutes(
 
   app.get('/v1/characters', async (c) => {
     try {
-      const result = await searchService(c).characters(c.req.query('q'), c.get('page'), c.get('requestId'));
+      const service = searchService(c);
+      const slice = { ...sliceRequest(c, SEARCH_PAGE_SIZE), pageSize: SEARCH_PAGE_SIZE };
+      const result = await readSlice(slice, (page) => service.characters(c.req.query('q'), page, c.get('requestId')));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), SEARCH_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }

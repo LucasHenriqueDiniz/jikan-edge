@@ -1,7 +1,8 @@
 import type { RuntimeConfig } from '../config/env';
 import { MANGA_PARSER_VERSION, TOP_MANGA_PARSER_VERSION, type MangaDetail, type MangaListEntry } from '../domain/manga';
-import { TOP_MANGA_FILTERS } from '../source/mal-urls';
-import { parseTopFilter } from './top-filter';
+import { TOP_MANGA_FILTERS, TOP_MANGA_TYPES, TOP_PAGE_SIZE } from '../source/mal-urls';
+import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
 import type { ExternalLink, RelationEntry } from '../domain/anime';
 import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
 import { MAGAZINE_PARSER_VERSION, type Magazine } from '../domain/magazine';
@@ -178,13 +179,21 @@ export class MangaService {
     return filter ? { ...result, data: result.data.filter((entry) => entry.type === filter) } : result;
   }
 
-  async topManga(
+  topManga(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<MangaListEntry>> {
+    const { tab, keep } = parseRanking(query, TOP_MANGA_FILTERS, TOP_MANGA_TYPES);
+    return readSlice(
+      { ...slice, pageSize: TOP_PAGE_SIZE },
+      (page) => this.topMangaPage(page, tab, requestId),
+      keep ? { keep, maxPages: RANKING_WALK_PAGES } : {},
+    );
+  }
+
+  private topMangaPage(
     page: number,
-    rawFilter: string | undefined,
+    tab: string | null,
     requestId: string,
   ): Promise<ServiceResponse<MangaListEntry[]>> {
-    const filter = parseTopFilter(rawFilter, TOP_MANGA_FILTERS);
-    const cacheKey = `catalog:top:manga:page:${page}${filter ? `:${filter}` : ''}`;
+    const cacheKey = `catalog:top:manga:page:${page}${tab ? `:${tab}` : ''}`;
     return withCache(
       this.deps,
       cacheKey,
@@ -192,7 +201,7 @@ export class MangaService {
       TOP_MANGA_PARSER_VERSION,
       () => this.catalog.get<MangaListEntry[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(topMangaUrl(page, filter), ['ranking-list']);
+        const source = await this.source.getHtml(topMangaUrl(page, tab), ['ranking-list']);
         if (isPastLastPage(source, page)) {
           return storeEmptyPage(this.catalog, cacheKey, TOP_MANGA_PARSER_VERSION);
         }

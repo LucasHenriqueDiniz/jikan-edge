@@ -1,10 +1,10 @@
 import type { App } from '../app-context';
-import { cacheHeader } from '../app-context';
+import { cacheHeader, sliceBody, sliceRequest } from '../app-context';
 import { errorResponse } from '../../http/errors';
 import { success } from '../../http/response';
-import { paginationMeta } from '../../domain/pagination';
 import { SEARCH_PAGE_SIZE, TOP_PAGE_SIZE } from '../../source/mal-urls';
 import type { PersonService } from '../../services/person.service';
+import { readSlice } from '../../services/list-slice';
 import type { SearchService } from '../../services/search.service';
 
 import type { AppContext } from '../app-context';
@@ -18,17 +18,11 @@ export function registerPeopleRoutes(
   const { personService, searchService } = deps;
   app.get('/v1/top/people', async (c) => {
     try {
-      const result = await personService(c).topPeople(c.get('page'), c.get('requestId'));
+      const service = personService(c);
+      const slice = { ...sliceRequest(c, TOP_PAGE_SIZE), pageSize: TOP_PAGE_SIZE };
+      const result = await readSlice(slice, (page) => service.topPeople(page, c.get('requestId')));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), TOP_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }
@@ -36,17 +30,11 @@ export function registerPeopleRoutes(
 
   app.get('/v1/people', async (c) => {
     try {
-      const result = await searchService(c).people(c.req.query('q'), c.get('page'), c.get('requestId'));
+      const service = searchService(c);
+      const slice = { ...sliceRequest(c, SEARCH_PAGE_SIZE), pageSize: SEARCH_PAGE_SIZE };
+      const result = await readSlice(slice, (page) => service.people(c.req.query('q'), page, c.get('requestId')));
       cacheHeader(c, result);
-      return c.json(
-        success(result.data, {
-          cached: result.cached,
-          stale: result.stale,
-          refreshFailed: result.refreshFailed,
-          fetchedAt: result.fetchedAt,
-          pagination: paginationMeta(c.get('page'), SEARCH_PAGE_SIZE, result.data.length),
-        }),
-      );
+      return c.json(sliceBody(c, result));
     } catch (error) {
       return errorResponse(c, error, c.get('requestId'));
     }

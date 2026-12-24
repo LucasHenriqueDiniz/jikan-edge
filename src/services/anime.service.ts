@@ -79,10 +79,13 @@ import {
   titleRecommendationsUrl,
   titleReviewsUrl,
   TOP_ANIME_FILTERS,
+  TOP_ANIME_TYPES,
+  TOP_PAGE_SIZE,
   topAnimeUrl,
   videosUrl,
 } from '../source/mal-urls';
-import { parseTopFilter } from './top-filter';
+import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
 import {
   CHARACTERS_PAGE_MARKERS,
@@ -565,13 +568,17 @@ export class AnimeService {
     return filter ? { ...result, data: result.data.filter((entry) => entry.type === filter) } : result;
   }
 
-  async topAnime(
-    page: number,
-    rawFilter: string | undefined,
-    requestId: string,
-  ): Promise<ServiceResponse<TopAnimeEntry[]>> {
-    const filter = parseTopFilter(rawFilter, TOP_ANIME_FILTERS);
-    const cacheKey = `catalog:top:anime:page:${page}${filter ? `:${filter}` : ''}`;
+  topAnime(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<TopAnimeEntry>> {
+    const { tab, keep } = parseRanking(query, TOP_ANIME_FILTERS, TOP_ANIME_TYPES);
+    return readSlice(
+      { ...slice, pageSize: TOP_PAGE_SIZE },
+      (page) => this.topAnimePage(page, tab, requestId),
+      keep ? { keep, maxPages: RANKING_WALK_PAGES } : {},
+    );
+  }
+
+  private topAnimePage(page: number, tab: string | null, requestId: string): Promise<ServiceResponse<TopAnimeEntry[]>> {
+    const cacheKey = `catalog:top:anime:page:${page}${tab ? `:${tab}` : ''}`;
     return withCache(
       this.deps,
       cacheKey,
@@ -579,7 +586,7 @@ export class AnimeService {
       TOP_ANIME_PARSER_VERSION,
       () => this.catalog.get<TopAnimeEntry[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(topAnimeUrl(page, filter), ['ranking-list']);
+        const source = await this.source.getHtml(topAnimeUrl(page, tab), ['ranking-list']);
         if (isPastLastPage(source, page)) {
           return storeEmptyPage(this.catalog, cacheKey, TOP_ANIME_PARSER_VERSION);
         }
