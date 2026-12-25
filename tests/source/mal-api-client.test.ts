@@ -7,6 +7,7 @@ const config: RuntimeConfig = {
   profileTtlSeconds: 1,
   listTtlSeconds: 1,
   animeTtlSeconds: 1,
+  finishedTtlSeconds: 1,
   catalogTtlSeconds: 1,
   sourceTimeoutMs: 1_000,
   maxUpstreamBytes: 100_000,

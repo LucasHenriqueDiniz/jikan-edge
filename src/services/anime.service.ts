@@ -110,6 +110,7 @@ import {
   withCache,
 } from './cacheable';
 import type { ReviewFilter } from './review-filter';
+import { titleTtl } from './title-ttl';
 import { parseGenreFilter } from './genre-filter';
 
 const GENRES_CACHE_KEY = 'catalog:genres:anime';
@@ -166,7 +167,7 @@ export class AnimeService {
     return withCache(
       this.deps,
       `anime:${malId}:detail`,
-      this.config.animeTtlSeconds,
+      titleTtl(this.config),
       ANIME_PARSER_VERSION,
       () => this.anime.get(malId),
       async () => {
@@ -188,7 +189,7 @@ export class AnimeService {
     return withCache(
       this.deps,
       cacheKey,
-      this.config.animeTtlSeconds,
+      titleTtl(this.config),
       ANIME_FULL_PARSER_VERSION,
       () => this.catalog.get<AnimeFull>(cacheKey),
       async () => {
@@ -215,7 +216,7 @@ export class AnimeService {
       const full = parseAnimeFull(html, malId, fetchedAt);
       const cacheKey = `catalog:anime:${malId}:full`;
       await this.catalog.put(cacheKey, full, fetchedAt, ANIME_FULL_PARSER_VERSION);
-      await this.primeCacheEntry(cacheKey, ANIME_FULL_PARSER_VERSION, fetchedAt);
+      await this.primeCacheEntry(cacheKey, ANIME_FULL_PARSER_VERSION, full);
     } catch (error) {
       console.warn(
         JSON.stringify({ type: 'cache_priming_failed', resource: 'anime_full', malId, error: String(error) }),
@@ -229,7 +230,7 @@ export class AnimeService {
       // table, or /v1/anime/:id would start leaking a field that only /full ever promised.
       const { themeSongs: _themeSongs, ...detail } = full;
       await this.anime.put(detail, fetchedAt, ANIME_PARSER_VERSION);
-      await this.primeCacheEntry(`anime:${malId}:detail`, ANIME_PARSER_VERSION, fetchedAt);
+      await this.primeCacheEntry(`anime:${malId}:detail`, ANIME_PARSER_VERSION, detail);
     } catch (error) {
       console.warn(
         JSON.stringify({ type: 'cache_priming_failed', resource: 'anime_detail', malId, error: String(error) }),
@@ -237,8 +238,9 @@ export class AnimeService {
     }
   }
 
-  private async primeCacheEntry(resourceKey: string, parserVersion: string, fetchedAt: string): Promise<void> {
-    const expiresAt = new Date(Date.parse(fetchedAt) + this.config.animeTtlSeconds * 1000).toISOString();
+  private async primeCacheEntry(resourceKey: string, parserVersion: string, title: AnimeDetail): Promise<void> {
+    const { fetchedAt } = title;
+    const expiresAt = new Date(Date.parse(fetchedAt) + titleTtl(this.config)(title) * 1000).toISOString();
     await this.cache.put({ resourceKey, fetchedAt, expiresAt, sourceStatus: 'success', parserVersion });
   }
 

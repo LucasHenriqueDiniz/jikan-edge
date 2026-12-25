@@ -5,6 +5,7 @@ const config = {
   profileTtlSeconds: 1,
   listTtlSeconds: 1,
   animeTtlSeconds: 1,
+  finishedTtlSeconds: 1,
   catalogTtlSeconds: 1,
   sourceTimeoutMs: 1000,
   maxUpstreamBytes: 10_000,

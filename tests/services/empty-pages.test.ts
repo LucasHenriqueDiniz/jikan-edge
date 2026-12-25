@@ -16,7 +16,7 @@ import { classifyHtml } from '../../src/source/response-validator';
 // what the caller must get back: an empty page where the list simply ran out, a 404 where the thing
 // asked for does not exist, and an error where the page is genuinely broken.
 
-const config = { catalogTtlSeconds: 60, animeTtlSeconds: 60, sourceTimeoutMs: 1_000 } as never;
+const config = { catalogTtlSeconds: 60, animeTtlSeconds: 60, finishedTtlSeconds: 60, sourceTimeoutMs: 1_000 } as never;
 
 function stubDb() {
   const row = { first: async () => null, run: async () => ({ meta: { changes: 1 }, success: true }) };

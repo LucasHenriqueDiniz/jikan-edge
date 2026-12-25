@@ -69,6 +69,7 @@ import {
   withCache,
 } from './cacheable';
 import type { ReviewFilter } from './review-filter';
+import { titleTtl } from './title-ttl';
 import { parseGenreFilter } from './genre-filter';
 
 const GENRES_CACHE_KEY = 'catalog:genres:manga';
@@ -106,7 +107,7 @@ export class MangaService {
     return withCache(
       this.deps,
       `manga:${malId}:detail`,
-      this.config.animeTtlSeconds,
+      titleTtl(this.config),
       MANGA_PARSER_VERSION,
       () => this.manga.get(malId),
       async () => {

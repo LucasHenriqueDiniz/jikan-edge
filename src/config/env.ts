@@ -6,6 +6,7 @@ export interface Env {
   PROFILE_TTL_SECONDS?: string;
   LIST_TTL_SECONDS?: string;
   ANIME_TTL_SECONDS?: string;
+  FINISHED_TTL_SECONDS?: string;
   CATALOG_TTL_SECONDS?: string;
   SOURCE_TIMEOUT_MS?: string;
   MAX_UPSTREAM_BYTES?: string;
@@ -46,6 +47,8 @@ export interface RuntimeConfig {
   profileTtlSeconds: number;
   listTtlSeconds: number;
   animeTtlSeconds: number;
+  /** For the page of a title that finished airing or publishing. */
+  finishedTtlSeconds: number;
   catalogTtlSeconds: number;
   sourceTimeoutMs: number;
   maxUpstreamBytes: number;
@@ -62,6 +65,7 @@ export function configFrom(env: Env): RuntimeConfig {
     profileTtlSeconds: numberEnv(env.PROFILE_TTL_SECONDS, 21_600),
     listTtlSeconds: numberEnv(env.LIST_TTL_SECONDS, 7_200),
     animeTtlSeconds: numberEnv(env.ANIME_TTL_SECONDS, 21_600),
+    finishedTtlSeconds: numberEnv(env.FINISHED_TTL_SECONDS, 604_800),
     catalogTtlSeconds: numberEnv(env.CATALOG_TTL_SECONDS, 21_600),
     sourceTimeoutMs: numberEnv(env.SOURCE_TIMEOUT_MS, 8_000),
     maxUpstreamBytes: numberEnv(env.MAX_UPSTREAM_BYTES, 5 * 1024 * 1024),

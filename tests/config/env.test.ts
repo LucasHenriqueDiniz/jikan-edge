@@ -21,6 +21,7 @@ describe('runtime config defaults', () => {
     expect(defaults.profileTtlSeconds).toBe(declaredVar('PROFILE_TTL_SECONDS'));
     expect(defaults.listTtlSeconds).toBe(declaredVar('LIST_TTL_SECONDS'));
     expect(defaults.animeTtlSeconds).toBe(declaredVar('ANIME_TTL_SECONDS'));
+    expect(defaults.finishedTtlSeconds).toBe(declaredVar('FINISHED_TTL_SECONDS'));
     expect(defaults.catalogTtlSeconds).toBe(declaredVar('CATALOG_TTL_SECONDS'));
   });
 

@@ -31,6 +31,7 @@
     "PROFILE_TTL_SECONDS": "21600",
     "LIST_TTL_SECONDS": "7200",
     "ANIME_TTL_SECONDS": "21600",
+    "FINISHED_TTL_SECONDS": "604800",
     "CATALOG_TTL_SECONDS": "21600",
     "SOURCE_TIMEOUT_MS": "8000",
     // 5 MiB. At 2 MiB the character/staff pages of long-running series were refused outright
@@ -85,6 +86,7 @@
       "PROFILE_TTL_SECONDS": "21600",
       "LIST_TTL_SECONDS": "7200",
       "ANIME_TTL_SECONDS": "21600",
+      "FINISHED_TTL_SECONDS": "604800",
       "CATALOG_TTL_SECONDS": "21600",
       "SOURCE_TIMEOUT_MS": "8000",
       "MAX_UPSTREAM_BYTES": "5242880"

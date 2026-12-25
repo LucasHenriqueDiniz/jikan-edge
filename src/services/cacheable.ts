@@ -234,7 +234,7 @@ async function rememberMissing(deps: CacheDeps, key: string, parserVersion: stri
 async function landedRefresh<T>(
   deps: CacheDeps,
   key: string,
-  ttl: number,
+  ttl: (value: T) => number,
   parserVersion: string,
   read: () => Promise<T | null>,
 ): Promise<ServiceResponse<T> | null> {
@@ -249,7 +249,7 @@ async function landedRefresh<T>(
     stale: false,
     refreshFailed: false,
     fetchedAt: cache.fetchedAt,
-    ttlSeconds: ttl,
+    ttlSeconds: ttl(stored),
   };
 }
 
@@ -270,7 +270,7 @@ async function landedRefresh<T>(
 async function awaitRunningRefresh<T>(
   deps: CacheDeps,
   key: string,
-  ttl: number,
+  ttl: (value: T) => number,
   parserVersion: string,
   read: () => Promise<T | null>,
   owner: string,
@@ -342,16 +342,18 @@ async function recordFailedRefresh(deps: CacheDeps, key: string, cache: CacheEnt
   else await write;
 }
 
+/** `ttl` is in seconds. A function reads it off the value, for a resource whose life depends on what it says. */
 export async function withCache<T>(
   deps: CacheDeps,
   key: string,
-  ttl: number,
+  ttl: number | ((value: T) => number),
   parserVersion: string,
   read: () => Promise<T | null>,
   refresh: () => Promise<T>,
   owner: string,
   leaseSeconds?: number,
 ): Promise<ServiceResponse<T>> {
+  const ttlOf = typeof ttl === 'function' ? ttl : () => ttl;
   const [row, stored] = await Promise.all([deps.cache.get(key), read()]);
   if (isKnownMissing(deps, row, parserVersion)) throw missingError();
   // An expired 404 says nothing about a stored copy: a detail row outlives its cache entry, and read as
@@ -364,7 +366,7 @@ export async function withCache<T>(
       stale: false,
       refreshFailed: false,
       fetchedAt: cache.fetchedAt,
-      ttlSeconds: ttl,
+      ttlSeconds: ttlOf(stored),
     };
   // The stale fallbacks below deliberately do NOT re-check `parserVersion`. After a change to the
   // *shape* of a payload that would mean serving the previous shape back, flagged only as
@@ -386,12 +388,12 @@ export async function withCache<T>(
         stale: true,
         refreshFailed: false,
         fetchedAt: cache.fetchedAt,
-        ttlSeconds: ttl,
+        ttlSeconds: ttlOf(stored),
       };
     // Nothing to serve while the other request fetches, so wait for what it writes. Until 2026-11-18
     // this answered 503 at once: two requests for an uncached resource, sent together, lost one of
     // the two every time — and it was the GET as often as not.
-    const outcome = await awaitRunningRefresh(deps, key, ttl, parserVersion, read, owner, leaseSeconds);
+    const outcome = await awaitRunningRefresh(deps, key, ttlOf, parserVersion, read, owner, leaseSeconds);
     if (outcome?.kind === 'landed') return outcome.response;
     if (!outcome)
       throw new ServiceError('REFRESH_IN_PROGRESS', 503, 'Resource refresh is already in progress.', {
@@ -418,7 +420,7 @@ export async function withCache<T>(
       await deps.cache.put({
         resourceKey: key,
         fetchedAt,
-        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + ttlOf(value) * 1000).toISOString(),
         sourceStatus: 'success',
         parserVersion,
       });
@@ -444,7 +446,7 @@ export async function withCache<T>(
     stored &&
     cache &&
     cache.parserVersion === parserVersion &&
-    withinRevalidateWindow(cache.expiresAt, ttl)
+    withinRevalidateWindow(cache.expiresAt, ttlOf(stored))
   ) {
     deps.waitUntil(
       runRefresh()
@@ -471,7 +473,7 @@ export async function withCache<T>(
       stale: true,
       refreshFailed: false,
       fetchedAt: cache.fetchedAt,
-      ttlSeconds: ttl,
+      ttlSeconds: ttlOf(stored),
     };
   }
 
@@ -480,14 +482,14 @@ export async function withCache<T>(
     // row between this request's last look and its try for the lease. One more look,
     // now that nobody else can be writing, keeps that from fetching the same page twice — and from
     // answering MyAnimeList's error over a value that is already stored.
-    const landed = locked ? null : await landedRefresh(deps, key, ttl, parserVersion, read);
+    const landed = locked ? null : await landedRefresh(deps, key, ttlOf, parserVersion, read);
     if (landed) return landed;
     const { value, fetchedAt } = await runRefresh().catch(async (error) => {
       const answers404 = error instanceof ServiceError && error.code === 'NOT_FOUND' && !(stored && cache);
       if (answers404) rowWritten = await rememberMissing(deps, key, parserVersion);
       throw error;
     });
-    return { data: value, cached: false, stale: false, refreshFailed: false, fetchedAt, ttlSeconds: ttl };
+    return { data: value, cached: false, stale: false, refreshFailed: false, fetchedAt, ttlSeconds: ttlOf(value) };
   } catch (error) {
     // A row D1 will not accept is a different animal from an upstream outage, and it is the more
     // dangerous of the two because it never clears on its own: MyAnimeList comes back, a document
@@ -498,27 +500,27 @@ export async function withCache<T>(
         JSON.stringify({ type: 'payload_too_large', key, parserVersion, servingStale: Boolean(stored && cache) }),
       );
       if (stored && cache) {
-        await recordFailedRefresh(deps, key, cache, ttl);
+        await recordFailedRefresh(deps, key, cache, ttlOf(stored));
         return {
           data: stored,
           cached: true,
           stale: true,
           refreshFailed: true,
           fetchedAt: cache.fetchedAt,
-          ttlSeconds: ttl,
+          ttlSeconds: ttlOf(stored),
         };
       }
       throw new ServiceError('PAYLOAD_TOO_LARGE', 507, 'This resource is larger than this deployment can store.');
     }
     if (stored && cache) {
-      if (!isGoneOrHidden(error)) await recordFailedRefresh(deps, key, cache, ttl);
+      if (!isGoneOrHidden(error)) await recordFailedRefresh(deps, key, cache, ttlOf(stored));
       return {
         data: stored,
         cached: true,
         stale: true,
         refreshFailed: true,
         fetchedAt: cache.fetchedAt,
-        ttlSeconds: ttl,
+        ttlSeconds: ttlOf(stored),
         ...(error instanceof ServiceError && error.sourceBlocked ? { sourceBlocked: true } : {}),
       };
     }
