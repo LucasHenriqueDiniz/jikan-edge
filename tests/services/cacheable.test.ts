@@ -652,12 +652,12 @@ describe('withCache when the request it waits for ends without writing anything'
   });
 
   it('answers the error its own refresh gets, not REFRESH_IN_PROGRESS', async () => {
-    const notFound = new ServiceError('NOT_FOUND', 404, 'Unable to refresh this resource.');
+    const timedOut = new ServiceError('UPSTREAM_TIMEOUT', 504, 'Unable to refresh this resource.');
     const { call, release } = abandonedRefresh(2, async () => {
-      throw notFound;
+      throw timedOut;
     });
 
-    await expect(call()).rejects.toBe(notFound);
+    await expect(call()).rejects.toBe(timedOut);
     // Held past the failure, the lease would keep the next request waiting out its 30 seconds.
     expect(release).toHaveBeenCalledOnce();
   });

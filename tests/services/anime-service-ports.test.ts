@@ -5,7 +5,6 @@ import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../../src/domain/
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import type { CacheEntry, CatalogStore } from '../../src/ports/driven/catalog-store.port';
 import { AnimeService } from '../../src/services/anime.service';
-import { ServiceError } from '../../src/services/cacheable';
 import type { SourceResult } from '../../src/source/source-types';
 
 // The point of this file is what it does NOT contain: no `D1Database`, no `applyD1Migrations`, no
@@ -209,17 +208,16 @@ describe('AnimeService built from ports alone', () => {
   });
 
   // The cold path: nothing in the store, so the lease is taken, the source is asked, and its
-  // domain-shaped refusal becomes the HTTP-shaped one. The lease must come back either way —
-  // withCache releases it in a `finally`, and a leaked lease would block the key for its whole
-  // 30-second term.
-  it('turns a not_found from the injected source into a 404 and releases the lease', async () => {
+  // domain-shaped refusal becomes the HTTP-shaped one. A refresh that stores nothing has to let the lease
+  // go — withCache releases it in a `finally` — or it would block the key for its whole 30-second term.
+  it('turns a timeout from the injected source into a 504 and releases the lease', async () => {
     const { store, held, released } = inMemoryStore();
     const { source, calls } = countingSource(async () => ({
-      kind: 'not_found',
+      kind: 'timeout',
       metadata: {
         url: 'https://myanimelist.net/anime/1',
-        status: 404,
-        contentType: 'text/html',
+        status: 0,
+        contentType: '',
         durationMs: 1,
         sizeBytes: 0,
       },
@@ -227,7 +225,7 @@ describe('AnimeService built from ports alone', () => {
 
     const service = new AnimeService(store, source, config);
 
-    await expect(service.detail('1', 'req-3')).rejects.toBeInstanceOf(ServiceError);
+    await expect(service.detail('1', 'req-3')).rejects.toMatchObject({ code: 'UPSTREAM_TIMEOUT', status: 504 });
     expect(calls).toHaveLength(1);
     expect(released).toEqual(['anime:1:detail']);
     expect(held.size).toBe(0);

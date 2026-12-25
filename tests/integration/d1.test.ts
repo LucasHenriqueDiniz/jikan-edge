@@ -132,7 +132,8 @@ describe('D1 integration: persistence and cache', () => {
     // One scored, one gone, one new.
     const changed = [{ ...entry(1), score: 9.5 }, list[1], entry(4)].map((item) => ({ ...item, fetchedAt: later }));
     await users.replaceList('caseuser', 'anime', changed);
-    expect(db.written()).toBe(1 + 1 + 3);
+    // The scored one takes two: SQLite writes the index entry of a column the UPDATE names, changed or not.
+    expect(db.written()).toBe(2 + 1 + 3);
     expect(await stored()).toEqual([changed[0], list[1], changed[2]]);
   });
   it('writes an unchanged entry again when another parser version had stored it', async () => {
@@ -142,7 +143,7 @@ describe('D1 integration: persistence and cache', () => {
     await bindings.DB.prepare("UPDATE user_media_list_entries SET parser_version='older' WHERE mal_id=1").run();
     db.written();
     await users.replaceList('caseuser', 'anime', [entry(1), entry(2)]);
-    expect(db.written()).toBe(1);
+    expect(db.written()).toBe(2);
   });
   // The entries go to D1 in groups of 500, as JSON.
   it('stores a long list whole, with every field as it was', async () => {

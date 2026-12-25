@@ -10,22 +10,8 @@ import app from '../../src/app';
 const officialAnime = readFileSync('tests/fixtures/users/official-animelist.json', 'utf8');
 const challengePage = readFileSync('tests/fixtures/users/aws-waf-challenge.html', 'utf8');
 
-const LIST_COLUMNS = [
-  'username_key',
-  'media_type',
-  'mal_id',
-  'title',
-  'image_url',
-  'status',
-  'score',
-  'progress',
-  'total',
-  'started_at',
-  'finished_at',
-  'updated_at',
-  'fetched_at',
-  'parser_version',
-];
+/** `imageUrl` to `image_url`: the entries arrive as JSON and are read back as columns. */
+const columnOf = (field: string) => field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
 /** A D1 with nothing cached, every lease free, and a `user_media_list_entries` that keeps its rows. */
 function listDatabase(): D1Database {
@@ -44,7 +30,8 @@ function listDatabase(): D1Database {
       statements.map(({ sql, args }) => {
         if (sql.startsWith('DELETE FROM user_media_list_entries')) rows = [];
         if (sql.startsWith('INSERT INTO user_media_list_entries'))
-          rows.push(Object.fromEntries(LIST_COLUMNS.map((column, index) => [column, args[index]])));
+          for (const entry of JSON.parse(String(args[3])) as Record<string, unknown>[])
+            rows.push(Object.fromEntries(Object.entries(entry).map(([field, value]) => [columnOf(field), value])));
         if (sql.includes('COUNT(*)')) return { results: [{ total: rows.length }] };
         if (sql.startsWith('SELECT * FROM user_media_list_entries')) return { results: rows };
         return { results: [], meta: { changes: 1 } };
