@@ -2,6 +2,8 @@ export interface Env {
   DB: D1Database;
   API_RATE_LIMIT: RateLimit;
   API_BURST_LIMIT: RateLimit;
+  /** Requests a minute of one HTTP library from one network. Absent, that limit does not exist. */
+  NETWORK_RATE_LIMIT?: RateLimit;
   MAL_USER_AGENT?: string;
   PROFILE_TTL_SECONDS?: string;
   LIST_TTL_SECONDS?: string;

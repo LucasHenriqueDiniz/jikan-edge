@@ -19,6 +19,7 @@ import { probeDatabase, SETUP_HINT } from './http/diagnostics';
 import { etagFor, matchesEtag, NO_STORE } from './http/caching';
 import { errorResponse } from './http/errors';
 import { notFoundMessage, notFoundPage } from './http/not-found';
+import { networkKey } from './http/network-key';
 import { rateLimitKey } from './http/rate-limit-key';
 import { ServiceError } from './domain/errors';
 import { type CacheStatus, logMetric } from './observability/metrics';
@@ -71,7 +72,14 @@ app.use('*', async (c, next) => {
     burst.success && c.env?.API_RATE_LIMIT
       ? await c.env.API_RATE_LIMIT.limit({ key: client })
       : { success: burst.success };
-  if (!burst.success || !sustained.success) {
+  // A script that takes a new address for every request never reaches either: its network has a budget too.
+  const { cf } = c.req.raw as { cf?: { asn?: number } };
+  const network = networkKey(cf?.asn, c.req.header('User-Agent'));
+  const shared =
+    sustained.success && network && c.env?.NETWORK_RATE_LIMIT
+      ? await c.env.NETWORK_RATE_LIMIT.limit({ key: network })
+      : { success: sustained.success };
+  if (!shared.success) {
     logMetric({
       route: new URL(c.req.url).pathname,
       resourceType: 'http',
