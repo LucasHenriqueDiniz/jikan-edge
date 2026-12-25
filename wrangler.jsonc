@@ -71,7 +71,9 @@
   // these values as they are: counters never cross accounts.
   "ratelimits": [
     { "name": "API_RATE_LIMIT", "namespace_id": "18973", "simple": { "limit": 60, "period": 60 } },
-    { "name": "API_BURST_LIMIT", "namespace_id": "18974", "simple": { "limit": 30, "period": 10 } }
+    { "name": "API_BURST_LIMIT", "namespace_id": "18974", "simple": { "limit": 30, "period": 10 } },
+    // One HTTP library from one network, whatever its address: what one address may ask, no less.
+    { "name": "NETWORK_RATE_LIMIT", "namespace_id": "18977", "simple": { "limit": 60, "period": 60 } }
   ],
   // Worker Previews: what a branch build (`wrangler preview`) runs with. Nothing here is inherited
   // from the top level — a binding or var left out is missing in the Preview, not defaulted — so the
@@ -102,7 +104,8 @@
     // Their own counters, so testing a Preview never spends production's budget.
     "ratelimits": [
       { "name": "API_RATE_LIMIT", "namespace_id": "18975", "simple": { "limit": 60, "period": 60 } },
-      { "name": "API_BURST_LIMIT", "namespace_id": "18976", "simple": { "limit": 30, "period": 10 } }
+      { "name": "API_BURST_LIMIT", "namespace_id": "18976", "simple": { "limit": 30, "period": 10 } },
+      { "name": "NETWORK_RATE_LIMIT", "namespace_id": "18978", "simple": { "limit": 60, "period": 60 } }
     ]
   }
 }

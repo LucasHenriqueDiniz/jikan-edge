@@ -4,7 +4,7 @@ import { networkKey } from '../../src/http/network-key';
 
 describe('networkKey', () => {
   it('joins the network and the library with its version', () => {
-    expect(networkKey(200373, 'curl/7.88.1')).toBe('AS200373 curl/7.88.1');
+    expect(networkKey(64496, 'curl/7.88.1')).toBe('AS64496 curl/7.88.1');
     expect(networkKey(16509, 'axios/1.7.2 (something)')).toBe('AS16509 axios/1.7.2');
   });
 
@@ -24,14 +24,14 @@ describe('the limit by network', () => {
   const call = (userAgent: string, limit: (options: { key: string }) => Promise<{ success: boolean }>) => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const request = new Request('http://localhost/nope', { headers: { 'User-Agent': userAgent } });
-    Object.defineProperty(request, 'cf', { value: { asn: 200373 } });
+    Object.defineProperty(request, 'cf', { value: { asn: 64496 } });
     return app.request(request, undefined, { NETWORK_RATE_LIMIT: { limit } });
   };
 
   it('refuses a library over it with 429 and Retry-After', async () => {
     const limit = vi.fn(async () => ({ success: false }));
     const response = await call('curl/7.88.1', limit);
-    expect(limit).toHaveBeenCalledWith({ key: 'AS200373 curl/7.88.1' });
+    expect(limit).toHaveBeenCalledWith({ key: 'AS64496 curl/7.88.1' });
     expect(response.status).toBe(429);
     expect(response.headers.get('retry-after')).toBe('60');
   });
