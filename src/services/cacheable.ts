@@ -200,7 +200,7 @@ function isKnownMissing(deps: CacheDeps, cache: CacheEntry | null, parserVersion
 
 /**
  * Stores that MyAnimeList has no such page, so that asking again costs two primary-key reads instead of a
- * MyAnimeList request and two lease writes. Awaited while the lease is still held, so a request waiting for it reads
+ * MyAnimeList request and a lease write. Awaited while the lease is still held, so a request waiting for it reads
  * this row instead of asking MyAnimeList too. Best effort: the caller gets the same 404 either way. Answers
  * whether the row was written, which is what ends the lease.
  *

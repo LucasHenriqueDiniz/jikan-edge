@@ -6,6 +6,20 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-25
+
+Published version: to be confirmed.
+
+### Changed
+
+- **A cached resource nobody asks for goes up to half a day later than before.** It is still deleted once it
+  has been expired for 14 days, by a cleanup that now walks the cache twice a day instead of looking for the
+  oldest entry. No answer changes: this, and writing only what a refresh changed, is so that the database
+  writes fewer rows for the same requests. *Before:* deleted within ten minutes of the 14 days.
+  *After:* within twelve hours.
+- **Self-hosting: two migrations, `0016` and `0017`.** They drop two indexes and change no data. Deploy the code
+  first, then run `pnpm run db:migrate:remote`.
+
 ## 2026-12-24
 
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
