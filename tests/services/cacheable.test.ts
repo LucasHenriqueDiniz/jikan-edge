@@ -377,21 +377,28 @@ describe('withCache serving stale while it revalidates', () => {
 
   // The background task owns the lock once the response leaves, so it has to be the one to drop it.
   // Releasing on the way out instead would let a second request start a duplicate scrape.
-  it('holds the lock until the background refresh finishes, then releases it', async () => {
+  it('holds the lock until the background refresh fails, then releases it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const waitUntil = background();
     const dependencies = { ...deps(entry('v3', JUST_EXPIRED)), waitUntil };
+    let fail = (_error: Error) => {};
     await withCache(
       dependencies,
       'user:x:profile',
       60,
       'v3',
       async () => 'stored',
-      async () => 'new',
+      () =>
+        new Promise<string>((_resolve, reject) => {
+          fail = reject;
+        }),
       'req',
     );
     expect(dependencies.release).not.toHaveBeenCalled();
+    fail(new Error('upstream down'));
     await waitUntil.settled();
     expect(dependencies.release).toHaveBeenCalledWith('user:x:profile', 'req');
+    warn.mockRestore();
   });
 
   // Nobody is left to receive the error — the caller already has a 200 — so it must not surface as
@@ -466,7 +473,50 @@ describe('withCache serving stale while it revalidates', () => {
       'req',
     );
     expect(result).toMatchObject({ data: 'new', cached: false, stale: false });
-    expect(dependencies.release).toHaveBeenCalledOnce();
+  });
+});
+
+// The store ends a lease when the refresh it covers writes its cache row (`refreshLeases` in the store port).
+// Releasing it too was a D1 row written on every refresh, 15% of all the rows production wrote on 2026-12-25.
+describe('withCache and the lease of a refresh that ended', () => {
+  const ended = async (dependencies: CacheDeps, refresh: () => Promise<string>, stored: string | null = null) =>
+    withCache(dependencies, 'anime:1:detail', 60, 'v3', async () => stored, refresh, 'req');
+
+  it('leaves it to the cache row the refresh wrote', async () => {
+    const dependencies = deps(null);
+    await ended(dependencies, async () => 'new');
+    expect(dependencies.put).toHaveBeenCalledOnce();
+    expect(dependencies.release).not.toHaveBeenCalled();
+  });
+
+  it('does the same behind the response', async () => {
+    const waitUntil = background();
+    const dependencies = { ...deps(entry('v3', JUST_EXPIRED)), waitUntil };
+    await ended(dependencies, async () => 'new', 'stored');
+    await waitUntil.settled();
+    expect(dependencies.put).toHaveBeenCalledOnce();
+    expect(dependencies.release).not.toHaveBeenCalled();
+  });
+
+  // Nothing would end it before it expires, and until then every request would wait and answer 503.
+  it('releases it when the refresh worked and the cache row could not be written', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dependencies = deps(null);
+    dependencies.put.mockRejectedValueOnce(new Error('D1 blip'));
+    await ended(dependencies, async () => 'new');
+    expect(dependencies.release).toHaveBeenCalledWith('anime:1:detail', 'req');
+    warn.mockRestore();
+  });
+
+  it('releases it when the refresh failed, with a copy to serve or without', async () => {
+    const down = async () => {
+      throw new ServiceError('UPSTREAM_TIMEOUT', 504, 'Unable to refresh this resource.');
+    };
+    const [empty, withCopy] = [deps(null), deps(entry('v3', '2026-12-01T00:00:00.000Z'))];
+    await expect(ended(empty, down)).rejects.toMatchObject({ code: 'UPSTREAM_TIMEOUT' });
+    expect(await ended(withCopy, down, 'stored')).toMatchObject({ stale: true, refreshFailed: true });
+    expect(empty.release).toHaveBeenCalledOnce();
+    expect(withCopy.release).toHaveBeenCalledOnce();
   });
 });
 
@@ -591,13 +641,12 @@ describe('withCache when the request it waits for ends without writing anything'
   }
 
   it('takes the lease once it is free and refreshes itself', async () => {
-    const { call, refresh, release, sleeps } = abandonedRefresh(3, async () => 'fetched here');
+    const { call, refresh, sleeps } = abandonedRefresh(3, async () => 'fetched here');
 
     const result = await call();
 
     expect(result).toMatchObject({ data: 'fetched here', cached: false, stale: false });
     expect(refresh).toHaveBeenCalledOnce();
-    expect(release).toHaveBeenCalledOnce();
     // Attempt 1 is the one before the wait; attempt 4, after the third pause, is free.
     expect(sleeps).toHaveLength(3);
   });
@@ -613,8 +662,8 @@ describe('withCache when the request it waits for ends without writing anything'
     expect(release).toHaveBeenCalledOnce();
   });
 
-  // A look and the try for the lease are two trips to D1, and so are the other request's write and
-  // its release: both can land in between. The free lease then means "done", not "failed".
+  // A look and the try for the lease are two trips to D1, and the other request's row can land in between,
+  // which ends its lease. The free lease then means "done", not "failed".
   it('answers what the other request wrote when it lands between the look and the lease', async () => {
     const dependencies = deps(null);
     let written: CacheEntry | null = null;
@@ -651,6 +700,7 @@ describe('withCache when several requests wait for the same refresh', () => {
       let row: CacheEntry | null = null;
       let payload: string | null = null;
       let holder: string | null = null;
+      let heldSince = '';
       let running = 0;
       let mostRunning = 0;
       const dependencies: CacheDeps = {
@@ -664,8 +714,9 @@ describe('withCache when several requests wait for the same refresh', () => {
         },
         locks: {
           acquire: async (_key, owner) => {
-            if (holder) return false;
+            if (holder && !(row && row.fetchedAt >= heldSince)) return false;
             holder = owner;
+            heldSince = new Date().toISOString();
             return true;
           },
           release: async (_key, owner) => {
@@ -720,13 +771,12 @@ describe('withCache when several requests wait for the same refresh', () => {
   });
 
   it('answers the rest with the 404 the first one got, without asking MyAnimeList again', async () => {
-    const { answers, fetches, holder } = await sendTogether(3, () => {
+    const { answers, fetches } = await sendTogether(3, () => {
       throw missingError();
     });
 
     expect(answers).toEqual(Array(3).fill({ status: 'rejected', reason: missingError() }));
     expect(fetches).toBe(1);
-    expect(holder).toBeNull();
   });
 });
 
@@ -755,7 +805,7 @@ describe('withCache and a page MyAnimeList does not have', () => {
     vi.useRealTimers();
   });
 
-  it('writes the 404 down for an hour, before letting the lease go', async () => {
+  it('writes the 404 down for an hour, which is what ends the lease', async () => {
     const dependencies = deps(null);
 
     await expect(withCache(dependencies, KEY, 21_600, 'v3', async () => null, missing, 'req')).rejects.toMatchObject({
@@ -774,7 +824,7 @@ describe('withCache and a page MyAnimeList does not have', () => {
         },
       ],
     ]);
-    expect(dependencies.put.mock.invocationCallOrder[0]).toBeLessThan(dependencies.release.mock.invocationCallOrder[0]);
+    expect(dependencies.release).not.toHaveBeenCalled();
   });
 
   it('answers the next request from it, without a lease or a fetch', async () => {
@@ -840,6 +890,7 @@ describe('withCache and a page MyAnimeList does not have', () => {
     await expect(withCache(dependencies, key, 21_600, 'v3', async () => null, refresh, 'req')).rejects.toBe(error);
 
     expect(dependencies.put).not.toHaveBeenCalled();
+    expect(dependencies.release).toHaveBeenCalledOnce();
   });
 
   it('answers the 404 when writing it down fails', async () => {

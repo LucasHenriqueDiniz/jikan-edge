@@ -1,10 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyD1Migrations, env } from 'cloudflare:test';
 import { CacheRepository } from '../../src/repositories/cache.repository';
+import { CatalogListRepository } from '../../src/repositories/catalog-list.repository';
 import { RefreshLockRepository } from '../../src/repositories/refresh-lock.repository';
 import { UserRepository } from '../../src/repositories/user.repository';
 import type { UserProfile, UserStatistics } from '../../src/domain/user';
 import type { UserMediaListEntry } from '../../src/domain/list-entry';
+import { withCache } from '../../src/services/cacheable';
+import { countingD1 } from '../helpers/counting-d1';
 
 const bindings = env as unknown as { DB: D1Database; TEST_MIGRATIONS: import('cloudflare:test').D1Migration[] };
 const fetchedAt = '2026-07-19T00:00:00.000Z';
@@ -69,7 +72,7 @@ function entry(id: number, type: 'anime' | 'manga' = 'anime'): UserMediaListEntr
 
 beforeAll(async () => applyD1Migrations(bindings.DB, bindings.TEST_MIGRATIONS));
 beforeEach(async () => {
-  for (const table of ['user_media_list_entries', 'user_statistics', 'users', 'cache_entries', 'refresh_leases'])
+  for (const table of ['user_media_list_entries', 'user_statistics', 'users', 'cache_entries', 'catalog_lists', 'refresh_leases'])
     await bindings.DB.prepare(`DELETE FROM ${table}`).run();
 });
 
@@ -99,6 +102,65 @@ describe('D1 integration: persistence and cache', () => {
     expect((await users.listEntries('caseuser', 'anime', 1, 10)).entries.map((item) => item.malId)).toEqual([2]);
     expect((await users.listEntries('caseuser', 'manga', 1, 10)).total).toBe(1);
   });
+  // A list of 300 entries used to cost 1,500 rows every two hours, changed or not.
+  it('writes only the list entries that changed', async () => {
+    const db = countingD1(bindings.DB);
+    const users = new UserRepository(db);
+    const stored = async () => (await users.listEntries('caseuser', 'anime', 1, 10)).entries;
+    const list = [entry(1), { ...entry(2), score: 7, progress: 3, total: 12, status: 'watching' }, entry(3)];
+    await users.replaceList('caseuser', 'anime', list);
+    // Three per entry: its row, its key and its title in the index the pages are read from.
+    expect(db.written()).toBe(9);
+    expect(await stored()).toEqual(list);
+
+    const later = '2026-07-19T02:00:00.000Z';
+    await users.replaceList(
+      'caseuser',
+      'anime',
+      list.map((item) => ({ ...item, fetchedAt: later })),
+    );
+    expect(db.written()).toBe(0);
+    expect(await stored()).toEqual(list);
+
+    // One scored, one gone, one new.
+    const changed = [{ ...entry(1), score: 9.5 }, list[1], entry(4)].map((item) => ({ ...item, fetchedAt: later }));
+    await users.replaceList('caseuser', 'anime', changed);
+    expect(db.written()).toBe(1 + 1 + 3);
+    expect(await stored()).toEqual([changed[0], list[1], changed[2]]);
+  });
+  it('writes an unchanged entry again when another parser version had stored it', async () => {
+    const db = countingD1(bindings.DB);
+    const users = new UserRepository(db);
+    await users.replaceList('caseuser', 'anime', [entry(1), entry(2)]);
+    await bindings.DB.prepare("UPDATE user_media_list_entries SET parser_version='older' WHERE mal_id=1").run();
+    db.written();
+    await users.replaceList('caseuser', 'anime', [entry(1), entry(2)]);
+    expect(db.written()).toBe(1);
+  });
+  // The entries go to D1 in groups of 500, as JSON.
+  it('stores a long list whole, with every field as it was', async () => {
+    const users = new UserRepository(bindings.DB);
+    const long = Array.from({ length: 1_201 }, (_, i) => entry(i + 1));
+    const full: UserMediaListEntry = {
+      ...entry(5_000),
+      title: 'Zoku "Owarimonogatari" \\ 続・終物語 — é \u{1f431}',
+      imageUrl: 'https://cdn.myanimelist.net/images/anime/1/1.jpg?a=1&b=2',
+      status: 'completed',
+      score: 8,
+      progress: 6,
+      total: 6,
+      startedAt: '2019-05-19',
+      finishedAt: '2019-06-22',
+      updatedAt: '2019-06-22T10:00:00.000Z',
+    };
+    await users.replaceList('caseuser', 'anime', [...long, full]);
+    const { entries, total } = await users.listEntries('caseuser', 'anime', 1, 2_000);
+    expect(total).toBe(1_202);
+    expect(entries.at(-1)).toEqual(full);
+    expect(new Set(entries.map((item) => item.malId)).size).toBe(1_202);
+    await users.replaceList('caseuser', 'anime', []);
+    expect((await users.listEntries('caseuser', 'anime', 1, 10)).total).toBe(0);
+  });
   it('marks cache fresh or stale from real D1 timestamps', async () => {
     const cache = new CacheRepository(bindings.DB);
     await cache.put({
@@ -125,25 +187,48 @@ describe('D1 integration: persistence and cache', () => {
   // D1 bills rows written and an index entry counts as one, so the lease table carries no index besides
   // its key (migration 0015, issue #65). An index added back shows here as a 2 or a 3.
   it('writes one row to take a lease, one to take over an expired one and one to release it', async () => {
-    const written: number[] = [];
-    const counting = {
-      prepare: (sql: string) => ({
-        bind: (...values: unknown[]) => ({
-          run: async () => {
-            const result = await bindings.DB.prepare(sql)
-              .bind(...values)
-              .run();
-            written.push(result.meta.rows_written);
-            return result;
-          },
-        }),
-      }),
-    } as unknown as D1Database;
-    const locks = new RefreshLockRepository(counting);
+    const db = countingD1(bindings.DB);
+    const locks = new RefreshLockRepository(db);
     expect(await locks.acquire('anime:1:detail', 'first', -1)).toBe(true);
+    expect(db.written()).toBe(1);
     expect(await locks.acquire('anime:1:detail', 'second')).toBe(true);
+    expect(db.written()).toBe(1);
+    expect(await locks.acquire('anime:1:detail', 'refused')).toBe(false);
+    expect(db.written()).toBe(0);
     await locks.release('anime:1:detail', 'second');
-    expect(written).toEqual([1, 1, 1]);
+    expect(db.written()).toBe(1);
+  });
+  // What production pays for each page it reads from MyAnimeList (issue #66). Before 2026-12-25 the three were 7, 5
+  // and 5: an index on the expiry nobody read, a delete to let the lease go, and the same list written again.
+  it('writes five rows for a new list, two when it comes back the same and three when it changed', async () => {
+    const db = countingD1(bindings.DB);
+    const lists = new CatalogListRepository(db);
+    const deps = { cache: new CacheRepository(db), locks: new RefreshLockRepository(db) };
+    // A TTL already over, so that every call is a refresh, right after the last one took its 30-second lease.
+    const refresh = (episodes: string[], version = 'v1') =>
+      withCache(
+        deps,
+        'catalog:anime:1:episodes:page:1',
+        -1,
+        version,
+        () => lists.get<string[]>('catalog:anime:1:episodes:page:1'),
+        async () => {
+          await lists.put('catalog:anime:1:episodes:page:1', episodes, new Date().toISOString(), version);
+          return episodes;
+        },
+        crypto.randomUUID(),
+      );
+
+    expect(await refresh(['one'])).toMatchObject({ data: ['one'], cached: false });
+    expect(db.written()).toBe(5);
+    expect(await refresh(['one'])).toMatchObject({ data: ['one'], cached: false });
+    expect(db.written()).toBe(2);
+    expect(await refresh(['one', 'two'])).toMatchObject({ data: ['one', 'two'], cached: false });
+    expect(db.written()).toBe(3);
+    // Same list read by a newer parser: the row has to say so.
+    await refresh(['one', 'two'], 'v2');
+    expect(db.written()).toBe(3);
+    expect(await lists.get('catalog:anime:1:episodes:page:1')).toEqual(['one', 'two']);
   });
   it('gives a lease to one of many refreshes racing for a key, and to the next once it is released', async () => {
     const locks = new RefreshLockRepository(bindings.DB);
@@ -189,6 +274,27 @@ describe('D1 integration: refresh leases', () => {
     const same = await Promise.all(['a', 'b'].map((owner) => leases.acquire('same', owner)));
     expect(same.filter(Boolean)).toHaveLength(1);
     expect(await Promise.all([leases.acquire('one', 'a'), leases.acquire('two', 'b')])).toEqual([true, true]);
+  });
+  // A refresh that worked leaves its lease behind: the cache row it wrote is what ends it.
+  it('ends a lease when a cache row fetched since is stored under its key, and only then', async () => {
+    const leases = new RefreshLockRepository(bindings.DB);
+    const cache = new CacheRepository(bindings.DB);
+    const row = (resourceKey: string, at: number) => ({
+      resourceKey,
+      fetchedAt: new Date(at).toISOString(),
+      expiresAt: '2999-01-01T00:00:00.000Z',
+      sourceStatus: 'success',
+      parserVersion: 'test',
+    });
+    await cache.put(row('x', Date.now() - 60_000));
+    expect(await leases.acquire('x', 'first', 300)).toBe(true);
+    // The row of the refresh before this one, and the row of another key, say nothing about this lease.
+    await cache.put(row('y', Date.now() + 1_000));
+    expect(await leases.acquire('x', 'second')).toBe(false);
+
+    await cache.put(row('x', Date.now()));
+    expect(await leases.acquire('x', 'second')).toBe(true);
+    expect(await leases.acquire('x', 'third')).toBe(false);
   });
   it('does not release another owner and recovers an expired lease', async () => {
     const leases = new RefreshLockRepository(bindings.DB);
