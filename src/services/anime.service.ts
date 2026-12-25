@@ -576,7 +576,7 @@ export class AnimeService {
 
   async topAnime(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<TopAnimeEntry>> {
     const { tab, keep } = parseRanking(query, TOP_ANIME_FILTERS, TOP_ANIME_TYPES);
-    return readSlice(
+    return readSlice<TopAnimeEntry>(
       { ...slice, pageSize: TOP_PAGE_SIZE },
       (page) => this.topAnimePage(page, tab, requestId),
       keep ? { keep, maxPages: RANKING_WALK_PAGES } : {},

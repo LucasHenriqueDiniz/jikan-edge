@@ -12,7 +12,7 @@ Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new sit
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
 remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`);
 `11132590` (the hours of the schedule); `d793cab6` (`ids`); `1fd344d8` (the last updates of
-a user).
+a user); to be confirmed (a title listed twice).
 
 ### Added
 
@@ -111,6 +111,12 @@ Found by comparing the 80 routes that read a MyAnimeList page with the page itse
   `/v1/people` and `/v1/users`.
   *Before:* `GET /v1/anime?q=Yuusha Party wo Tsuihou sareta Beast Tamer, Saikyoushu no Nekomimi Shoujo to Deau`
   → `400 INVALID_QUERY`. *After:* `200`, with that anime first.
+- **A title is not listed twice in one answer.** With several types, `max_score`, or a `limit` that is not
+  a divisor of 50, the searches and the rankings join pages of MyAnimeList read at different times, and a title
+  that changed place in between was on both. It is answered once, so an answer with `limit` alone can have one
+  entry less than the limit: `hasNextPage` still says whether there is more.
+  *Before:* `GET /v1/anime?q=love&type=tv,movie&max_score=6.5&order_by=members&sort=desc` → 24 entries, two of
+  them `41182`. *After:* 23.
 - **`/v1/random/users` answers again.** It drew any user ever saved, and nearly all of them have no copy
   left to serve since MyAnimeList blocked profile pages, so it answered `502` almost every time. It now
   draws only among the profiles that can be served.
