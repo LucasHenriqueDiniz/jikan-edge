@@ -26,6 +26,15 @@ interface Selection<T> {
 // took 15 s when none was cached and 2.7 s when all were (2026-12-24).
 const PAGES_AT_ONCE = 5;
 
+/** The entries without the ones already in `seen`, which it adds to. */
+function unseen<T extends { malId: number }>(entries: T[], seen = new Set<number>()): T[] {
+  return entries.filter(({ malId }) => {
+    const isNew = !seen.has(malId);
+    seen.add(malId);
+    return isNew;
+  });
+}
+
 /**
  * Cuts the asked part out of MyAnimeList's own list, in its own order.
  *
@@ -36,10 +45,14 @@ const PAGES_AT_ONCE = 5;
  * and says so in `truncatedAt`. After the first page it reads several at once: as many as the rows kept so far
  * say are missing.
  *
+ * The pages of one answer can be hours apart, and an entry that changed place in between is on two of them. It
+ * is answered once, where it came first. With `keep` the next entry takes the free place. Without it the answer
+ * is one short, so that the pages after it still start where they did.
+ *
  * Every page goes through `readPage` and its own cache entry, shared by all the windows over it. Without
  * `limit`, `keep` or `until` this reads the one page asked for, and answers what it says.
  */
-export async function readSlice<T>(
+export async function readSlice<T extends { malId: number }>(
   { page, limit, pageSize }: SliceRequest & { pageSize: number },
   readPage: (page: number) => Promise<ServiceResponse<T[]>>,
   { keep, until, maxPages = Number.POSITIVE_INFINITY }: Selection<T> = {},
@@ -53,6 +66,7 @@ export async function readSlice<T>(
 
   const parts: ServiceResponse<T[]>[] = [];
   const entries: T[] = [];
+  const kept = new Set<number>();
   let ended = false;
   let at = firstPage;
   const done = () => ended || outOfReach || at > maxPages || skipped + entries.length >= end;
@@ -69,7 +83,7 @@ export async function readSlice<T>(
       parts.push(part);
       const cut = until ? part.data.findIndex((entry) => !until(entry)) : -1;
       const inside = cut === -1 ? part.data : part.data.slice(0, cut);
-      entries.push(...(keep ? inside.filter(keep) : inside));
+      entries.push(...(keep ? unseen(inside.filter(keep), kept) : inside));
       ended = cut !== -1 || part.data.length < pageSize;
       at += 1;
       if (done()) break;
@@ -78,9 +92,10 @@ export async function readSlice<T>(
 
   const more = skipped + entries.length > end;
   const truncated = !ended && !more && (outOfReach || at > maxPages);
+  const asked = entries.slice(start - skipped, end - skipped);
   return {
     ...parts[0],
-    data: entries.slice(start - skipped, end - skipped),
+    data: parts.length > 1 ? unseen(asked) : asked,
     cached: parts.every((part) => part.cached),
     stale: parts.some((part) => part.stale),
     refreshFailed: parts.some((part) => part.refreshFailed),

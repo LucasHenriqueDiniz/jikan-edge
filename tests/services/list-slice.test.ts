@@ -2,12 +2,20 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ServiceResponse } from '../../src/services/cacheable';
 import { readSlice } from '../../src/services/list-slice';
 
-/** A list of `length` numbers, 1 first, served in pages of 50 like MyAnimeList's. */
-function list(length: number, meta: Record<number, Partial<ServiceResponse<number[]>>> = {}) {
-  return vi.fn(async (page: number): Promise<ServiceResponse<number[]>> => {
+interface Title {
+  malId: number;
+}
+const titles = (ids: number[]): Title[] => ids.map((malId) => ({ malId }));
+const range = (from: number, to: number) => titles(Array.from({ length: to - from + 1 }, (_, index) => from + index));
+/** The even ids from `2 * from` to `2 * to`. */
+const evens = (from: number, to: number) => range(from, to).map(({ malId }) => ({ malId: malId * 2 }));
+
+/** A list of `length` titles, 1 first, served in pages of 50 like MyAnimeList's. */
+function list(length: number, meta: Record<number, Partial<ServiceResponse<Title[]>>> = {}) {
+  return vi.fn(async (page: number): Promise<ServiceResponse<Title[]>> => {
     const from = (page - 1) * 50;
     return {
-      data: Array.from({ length: Math.max(0, Math.min(50, length - from)) }, (_, index) => from + index + 1),
+      data: range(from + 1, Math.min(from + 50, Math.max(from, length))),
       cached: true,
       stale: false,
       refreshFailed: false,
@@ -18,7 +26,6 @@ function list(length: number, meta: Record<number, Partial<ServiceResponse<numbe
   });
 }
 const pages = (read: ReturnType<typeof list>) => read.mock.calls.map(([page]) => page);
-const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
 describe('readSlice without a limit', () => {
   it('reads the page asked for and answers what it says', async () => {
@@ -35,6 +42,12 @@ describe('readSlice without a limit', () => {
       hasNextPage: true,
     });
     expect(pages(read)).toEqual([2]);
+  });
+
+  it('leaves the page as it is', async () => {
+    const read = async () => ({ ...(await list(500)(1)), data: titles([7, 7, 8]) });
+
+    expect((await readSlice({ page: 1, pageSize: 50 }, read)).data).toEqual(titles([7, 7, 8]));
   });
 
   it('says there is no next page after a short one', async () => {
@@ -54,7 +67,7 @@ describe('readSlice with a limit', () => {
     ['the last entries', 5, 25, range(101, 120), [3], false],
     ['a window that ends with the list', 6, 20, range(101, 120), [3], false],
     ['nothing past the end', 7, 25, [], [4], false],
-    ['one entry', 1, 1, [1], [1], true],
+    ['one entry', 1, 1, titles([1]), [1], true],
   ])('answers %s', async (_name, page, limit, data, read, hasNextPage) => {
     const readPage = list(120);
 
@@ -82,7 +95,7 @@ describe('readSlice with a limit', () => {
 });
 
 describe('readSlice with entries left out', () => {
-  const even = (entry: number) => entry % 2 === 0;
+  const even = ({ malId }: Title) => malId % 2 === 0;
 
   it('keeps the order of the list and fills the page from the ones after', async () => {
     const read = list(500);
@@ -90,8 +103,8 @@ describe('readSlice with entries left out', () => {
     const first = await readSlice({ page: 1, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 });
     const third = await readSlice({ page: 3, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 });
 
-    expect(first).toMatchObject({ data: range(1, 25).map((n) => n * 2), hasNextPage: true });
-    expect(third).toMatchObject({ data: range(51, 75).map((n) => n * 2), hasNextPage: true });
+    expect(first).toMatchObject({ data: evens(1, 25), hasNextPage: true });
+    expect(third).toMatchObject({ data: evens(51, 75), hasNextPage: true });
     expect(first).not.toHaveProperty('truncatedAt');
     expect(pages(read)).toEqual([1, 1, 2, 3]);
   });
@@ -100,7 +113,7 @@ describe('readSlice with entries left out', () => {
     const read = list(500);
 
     expect(await readSlice({ page: 4, limit: 25, pageSize: 50 }, read, { keep: even, maxPages: 4 })).toMatchObject({
-      data: range(76, 100).map((n) => n * 2),
+      data: evens(76, 100),
       hasNextPage: false,
       truncatedAt: 200,
     });
@@ -120,11 +133,11 @@ describe('readSlice with entries left out', () => {
 
     // One entry in fifty is kept, so a page of 10 needs ten pages.
     const answer = await readSlice({ page: 1, limit: 10, pageSize: 50 }, slow, {
-      keep: (entry) => entry % 50 === 1,
+      keep: ({ malId }) => malId % 50 === 1,
       maxPages: 15,
     });
 
-    expect(answer.data).toEqual([1, 51, 101, 151, 201, 251, 301, 351, 401, 451]);
+    expect(answer.data).toEqual(titles([1, 51, 101, 151, 201, 251, 301, 351, 401, 451]));
     expect(pages(slow)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(Math.max(...together)).toBe(5);
   });
@@ -134,7 +147,7 @@ describe('readSlice with entries left out', () => {
       vi.fn(async (page: number) => {
         if (page === bad) throw new Error(`page ${page}`);
         // Two entries in the first page and all of the second: the first page alone asks for five more.
-        return page === 1 ? { ...(await list(500)(1)), data: [...Array(48).fill(1), 2, 4] } : list(500)(page);
+        return page === 1 ? { ...(await list(500)(1)), data: titles([...Array(48).fill(1), 2, 4]) } : list(500)(page);
       });
     const slice = { page: 1, limit: 20, pageSize: 50 };
 
@@ -145,7 +158,7 @@ describe('readSlice with entries left out', () => {
   it('does not say so when the list ended first', async () => {
     const answer = await readSlice({ page: 2, pageSize: 50 }, list(120), { keep: even, maxPages: 4 });
 
-    expect(answer).toMatchObject({ data: range(51, 60).map((n) => n * 2), hasNextPage: false });
+    expect(answer).toMatchObject({ data: evens(51, 60), hasNextPage: false });
     expect(answer).not.toHaveProperty('truncatedAt');
   });
 
@@ -161,8 +174,35 @@ describe('readSlice with entries left out', () => {
   });
 });
 
+describe('readSlice with a title that moved between two pages', () => {
+  // Page 1 was read when 50 was the last on it, page 2 after 50 had gone down one place.
+  const moved = () =>
+    vi.fn(async (page: number) =>
+      page === 2 ? { ...(await list(500)(2)), data: [...titles([50]), ...range(52, 100)] } : list(500)(page),
+    );
+
+  it('answers it once and fills the place, with entries left out', async () => {
+    const from40 = { keep: ({ malId }: Title) => malId >= 40, maxPages: 5 };
+
+    expect(await readSlice({ page: 1, limit: 20, pageSize: 50 }, moved(), from40)).toMatchObject({
+      data: [...range(40, 50), ...range(52, 60)],
+      hasNextPage: true,
+    });
+    expect((await readSlice({ page: 2, limit: 20, pageSize: 50 }, moved(), from40)).data).toEqual(range(61, 80));
+  });
+
+  it('answers it once and leaves the next pages where they were, with a limit alone', async () => {
+    expect(await readSlice({ page: 2, limit: 30, pageSize: 50 }, moved())).toMatchObject({
+      data: [...range(31, 50), ...range(52, 60)],
+      perPage: 30,
+      hasNextPage: true,
+    });
+    expect((await readSlice({ page: 3, limit: 30, pageSize: 50 }, moved())).data).toEqual(range(61, 90));
+  });
+});
+
 describe('readSlice with an end of its own', () => {
-  const upTo = (last: number) => ({ until: (entry: number) => entry <= last });
+  const upTo = (last: number) => ({ until: ({ malId }: Title) => malId <= last });
 
   it('starts at the page asked for, not at the first', async () => {
     const read = list(500);

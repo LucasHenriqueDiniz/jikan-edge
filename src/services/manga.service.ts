@@ -187,7 +187,7 @@ export class MangaService {
 
   async topManga(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<MangaListEntry>> {
     const { tab, keep } = parseRanking(query, TOP_MANGA_FILTERS, TOP_MANGA_TYPES);
-    return readSlice(
+    return readSlice<MangaListEntry>(
       { ...slice, pageSize: TOP_PAGE_SIZE },
       (page) => this.topMangaPage(page, tab, requestId),
       keep ? { keep, maxPages: RANKING_WALK_PAGES } : {},
