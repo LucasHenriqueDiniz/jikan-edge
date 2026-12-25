@@ -12,7 +12,7 @@ Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new sit
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
 remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`);
 `11132590` (the hours of the schedule); `d793cab6` (`ids`); `1fd344d8` (the last updates of
-a user); to be confirmed (a title listed twice).
+a user); `fb80f21b` (a title listed twice).
 
 ### Added
 
