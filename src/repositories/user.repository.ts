@@ -20,6 +20,38 @@ type UserRow = {
   fetched_at: string;
 };
 
+// The columns of a list entry besides its key, with the field of the entry each one stores.
+const ENTRY_FIELDS = {
+  title: 'title',
+  image_url: 'imageUrl',
+  status: 'status',
+  score: 'score',
+  progress: 'progress',
+  total: 'total',
+  started_at: 'startedAt',
+  finished_at: 'finishedAt',
+  updated_at: 'updatedAt',
+} as const;
+const ENTRY_COLUMNS = Object.keys(ENTRY_FIELDS);
+const COMPARED_COLUMNS = [...ENTRY_COLUMNS, 'parser_version'];
+
+/** Entries per statement: some 200 KB of JSON, far under the 2 MB D1 takes in one value. */
+const ENTRIES_PER_STATEMENT = 500;
+
+// Inserts the entries of a JSON array, and rewrites a stored one only when something in it changed.
+const UPSERT_ENTRIES = [
+  `INSERT INTO user_media_list_entries(username_key, media_type, mal_id, ${COMPARED_COLUMNS.join(', ')}, fetched_at)`,
+  "SELECT ?1, ?2, value->>'malId',",
+  `${Object.values(ENTRY_FIELDS)
+    .map((field) => `value->>'${field}'`)
+    .join(', ')}, ?3, value->>'fetchedAt'`,
+  // `WHERE true` is what tells SQLite that the ON after it is not a join's.
+  'FROM json_each(?4) WHERE true',
+  'ON CONFLICT(username_key, media_type, mal_id) DO UPDATE SET',
+  [...COMPARED_COLUMNS, 'fetched_at'].map((column) => `${column}=excluded.${column}`).join(', '),
+  `WHERE ${COMPARED_COLUMNS.map((column) => `user_media_list_entries.${column} IS NOT excluded.${column}`).join(' OR ')}`,
+].join(' ');
+
 export class UserRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -79,34 +111,20 @@ export class UserRepository {
     ]);
   }
 
+  // Writes only what changed: a list is read again every two hours while somebody asks for it, and deleting
+  // it whole to insert it back wrote five rows per entry each time (2026-12-25).
   async replaceList(key: string, mediaType: MediaType, entries: UserMediaListEntry[]): Promise<void> {
-    const statements: D1PreparedStatement[] = [
+    const statements = [
       this.db
-        .prepare('DELETE FROM user_media_list_entries WHERE username_key = ? AND media_type = ?')
-        .bind(key, mediaType),
+        .prepare(
+          'DELETE FROM user_media_list_entries WHERE username_key = ? AND media_type = ? AND mal_id NOT IN (SELECT value FROM json_each(?))',
+        )
+        .bind(key, mediaType, JSON.stringify(entries.map((entry) => entry.malId))),
     ];
-    for (const entry of entries)
-      statements.push(
-        this.db
-          .prepare(`INSERT INTO user_media_list_entries(username_key, media_type, mal_id, title, image_url, status, score, progress, total, started_at, finished_at, updated_at, fetched_at, parser_version)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-          .bind(
-            key,
-            mediaType,
-            entry.malId,
-            entry.title,
-            entry.imageUrl,
-            entry.status,
-            entry.score,
-            entry.progress,
-            entry.total,
-            entry.startedAt,
-            entry.finishedAt,
-            entry.updatedAt,
-            entry.fetchedAt,
-            LIST_PARSER_VERSION,
-          ),
-      );
+    for (let start = 0; start < entries.length; start += ENTRIES_PER_STATEMENT) {
+      const chunk = JSON.stringify(entries.slice(start, start + ENTRIES_PER_STATEMENT));
+      statements.push(this.db.prepare(UPSERT_ENTRIES).bind(key, mediaType, LIST_PARSER_VERSION, chunk));
+    }
     await this.db.batch(statements);
   }
 

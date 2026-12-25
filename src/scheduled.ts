@@ -25,7 +25,7 @@ export async function scheduled(controller: ScheduledController, env: Env): Prom
   const report =
     type === 'producer_census'
       ? await new ProducerCensusService(store.producerCensus, store.catalogLists).run()
-      : await new CacheRetentionService(store.retention).run();
+      : await new CacheRetentionService(store.retention, store.catalogLists).run();
   const log = report.stoppedBy === 'error' ? console.error : console.log;
   log(JSON.stringify({ type, ...report }));
 }

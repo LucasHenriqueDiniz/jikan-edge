@@ -485,7 +485,7 @@ The friends lists came from one client: user agent `manga-recsys-scraper/1.0`, 1
 
 **D1 gives the space back.** Measured on the preview database, since the documentation does not say: 50,000 rows of 1 KB took it from 1.32 MB to 69.8 MB, and deleting them brought it back to 1.41 MB at once.
 
-**What runs.** `triggers.crons` in `wrangler.jsonc` calls `scheduled` (`src/scheduled.ts`) every ten minutes. `CacheRetentionService` prunes in batches of 500: `RetentionRepository.pruneExpiredBefore` deletes the oldest cache entries that expired before the cutoff (now minus 14 days) through `idx_cache_entries_expiry`, and in the same `batch()` the `catalog_lists` payloads stored under the same keys. A payload kept anywhere else — the detail tables, which `/v1/random/*` draws from, and the user list entries — stays; only its cache row goes. One run stops after 30 batches, or as soon as a batch comes back short, with a second between batches; the loop is bounded by attempts, so a refusing database is asked at most 30 times. The cron builds its store with no retry window, and the first failure ends the run: the next run is ten minutes away.
+**What runs.** `triggers.crons` in `wrangler.jsonc` calls `scheduled` (`src/scheduled.ts`) every ten minutes. What a run does changed on 2026-12-25, and the end of this section describes it. Until then `CacheRetentionService` pruned in batches of 500: `RetentionRepository.pruneExpiredBefore` deleted the oldest cache entries that expired before the cutoff (now minus 14 days) through `idx_cache_entries_expiry`, and in the same `batch()` the `catalog_lists` payloads stored under the same keys. A payload kept anywhere else — the detail tables, which `/v1/random/*` draws from, and the user list entries — stays; only its cache row goes. One run stops after 30 batches, or as soon as a batch comes back short, with a second between batches; the loop is bounded by attempts, so a refusing database is asked at most 30 times. The cron builds its store with no retry window, and the first failure ends the run: the next run is ten minutes away.
 
 **Why 14 days.** An entry is refreshed whenever it is requested after it expires, so one that expired 14 days ago has not been served fresh in two weeks. Deleting it costs only the stale copy for something nobody asked for since.
 
@@ -505,6 +505,27 @@ At this pace production's backlog (~1.6 million expired rows) clears in about a 
 **A failed refresh restarts the clock (2026-12-13).** "Expired 14 days ago" means "nobody asked for it in 14 days" only while refreshes succeed: a request after the expiry refreshes the row and moves the expiry forward. A refresh that fails leaves the expiry where the last good fetch put it. Since 2026-12-07 MyAnimeList answers the profile and list pages fetched from Cloudflare with a bot challenge (`202`, `x-amzn-waf-action: challenge`, 2,255 bytes, measured 2026-12-13), so every user resource has been served stale with `refreshFailed: true` since then — and the cron would have deleted the cache rows of users requested every day, with the `catalog_lists` payload for friends, clubs, reviews and recommendations, turning their `200` into a `502`. The first would have been AMayacrab's lists, fetched 2026-12-02T15:02Z, on 2026-12-16.
 
 Now a refresh that fails while a stored copy is served moves that row's `expires_at` to one TTL before now and sets `source_status` to `refresh_failed` (`recordFailedRefresh` in `cacheable.ts`, SQL in `CacheRepository`). The row stays expired and outside the stale-while-revalidate window, so the next request still tries MyAnimeList first and still gets `refreshFailed: true`; only the cron's clock restarts, and a copy nobody asks for still goes about two weeks after the last request (between 13 and 14 days, less the TTL, because of the day of slack below). Not when MyAnimeList answers that the page is gone or hidden (`NOT_FOUND`, `PRIVATE_PROFILE`, `PRIVATE_CLUB`, `GONE_OR_HIDDEN` in `cacheable.ts`): the copy is still served stale, but a profile deleted, renamed or made private goes on the schedule its last good fetch set, as `/privacy` promises. The write is skipped while the expiry is less than a day behind that target, so a resource whose refresh keeps failing costs one D1 write a day, not one per request. It only applies while the row still holds the copy that was read (`fetched_at` matches) and never moves the expiry back; the next successful refresh writes `source_status = 'success'` again. **Reading production:** on a `refresh_failed` row, `expires_at` is the last failed attempt minus the TTL, not `fetched_at` plus the TTL.
+
+**Since 2026-12-25 the cleanup walks the table instead of asking for the oldest expiry (issue #66).** `RetentionRepository.prunePage` reads the next 500 entries by `rowid` and deletes the ones that expired before the cutoff, with their `catalog_lists` payload and their refresh lease. A run does 30 pages with a second between them and saves where it stopped (`internal:cache-retention:position` in `catalog_lists`). The first failure still ends the run, and the next one starts at the page that failed. A pass over the table starts twelve hours after the last one did, so a small self-hosted table is read twice a day and not 144 times; until then a run logs `stoppedBy: rest` and reads only the position. Production had some 990,000 entries that day (40 windows of 100 rowids), a pass of about eleven hours, so an entry goes at 14 days and up to half a day more. A page of 500 reads 500 rows in 0.27 ms on the preview database, the same as the old query did through the index.
+
+What it buys is the index: `idx_cache_entries_expiry` was rewritten by every refresh, 376,000 rows a day. Dropping it took 2.8 ms on the preview database with 100,000 entries, and is billed as one row. Creating it again took 78 ms there and writes one row per entry.
+
+## What a refresh writes in D1 (2026-12-25)
+
+D1 bills rows written, and an index entry is a row. Production was writing 1.87 million a day (24 hours to 2026-12-25 14:00 UTC), a pace of 56 million a month where the paid plan includes 50. Issues #66 and #87. The same statements on the preview database, before and after:
+
+| | rows before | rows after |
+| --- | --- | --- |
+| a list nobody had asked for | 7 | 5 |
+| a list that came back the same | 5 | 2 |
+| a list that changed | 5 | 3 |
+| a user list of 300 entries, new | 1,200 | 900 |
+| the same list, two hours later, unchanged | 1,500 | 0 |
+| the same list with one score changed | 1,500 | 2 |
+
+The user list rows are besides the lease and the cache entry. In practice some entries change on every read: MyAnimeList's API answers the same picture as `.jpg` one time and `.webp` another, on 8 of 399 entries read again after a minute and a half and on 111 of 300 against a copy some hours old. Each costs two rows, where every entry cost five.
+
+Nothing in an answer changed; how each cut works is in `docs/agent-guide/cache.md`.
 
 ## D1 internal errors answer 503 (2026-11-17)
 

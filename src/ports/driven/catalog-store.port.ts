@@ -93,6 +93,10 @@ export interface CatalogStore {
      */
     recordFailedRefresh(resourceKey: string, fetchedAt: string, expiresAt: string): Promise<void>;
   };
+  /**
+   * A lease ends when it expires, when `release` drops it, or when a cache entry fetched after it was taken is
+   * stored under its key. So a refresh that wrote its entry has nothing to release, and one that did not must.
+   */
   readonly refreshLeases: {
     acquire(resourceKey: string, owner: string, leaseSeconds?: number): Promise<boolean>;
     release(resourceKey: string, owner: string): Promise<void>;
@@ -110,12 +114,16 @@ export interface CatalogStore {
   readonly updates: KeyedStore<UserUpdates>;
   readonly catalogLists: {
     get<T>(resourceKey: string): Promise<T | null>;
+    /** Storing a payload equal to the stored one writes nothing. */
     put<T>(resourceKey: string, payload: T, fetchedAt: string, version: string): Promise<void>;
   };
   /**
    * The profile side is not a `KeyedStore`: it reads and writes two payloads at once (the profile
    * and its statistics), and the list is a collection rather than a payload. Forcing it into the
    * generic would have meant renaming its methods to fit a shape it does not have.
+   *
+   * `replaceList` leaves the stored list equal to `entries` and writes only the entries that differ, so the
+   * `fetchedAt` that `listEntries` answers is when each one last changed, not when the list was read.
    */
   readonly users: {
     getProfile(key: string): Promise<UserProfile | null>;
@@ -140,13 +148,14 @@ export interface CatalogStore {
     pickUser(): Promise<{ username: string } | null>;
   };
   /**
-   * Housekeeping, not a read path: drops the cache entries that expired before `cutoff`, oldest
-   * first, at most `limit` of them, together with the catalog payload stored under the same key. A
-   * payload kept anywhere else (the detail tables, the user lists) is left alone. Bounded per call so
-   * the caller can pace the work against a database that also serves live traffic.
+   * Housekeeping, not a read path: looks at the `limit` cache entries stored after position `after` (0 is the
+   * start) and drops the ones that expired before `cutoff`, together with the catalog payload and the
+   * refresh lease under the same key. A payload kept anywhere else (the detail tables, the user lists) is
+   * left alone. Bounded per call so the caller can pace the work against a database that also serves live
+   * traffic.
    */
   readonly retention: {
-    pruneExpiredBefore(cutoff: string, limit: number): Promise<PrunedBatch>;
+    prunePage(after: number, cutoff: string, limit: number): Promise<PrunedPage>;
   };
   /**
    * The companies the stored anime name, for the producers MyAnimeList's directory leaves out. It reads
@@ -158,8 +167,12 @@ export interface CatalogStore {
   };
 }
 
-/** What one bounded prune removed, and how big the database is afterwards. */
-export interface PrunedBatch {
+/** What one bounded prune looked at and removed, and how big the database is afterwards. */
+export interface PrunedPage {
+  /** Entries looked at. Fewer than asked for means the end of the table. */
+  scanned: number;
+  /** The position of the last one, to continue from. */
+  last: number;
   cacheEntries: number;
   payloads: number;
   databaseBytes: number;

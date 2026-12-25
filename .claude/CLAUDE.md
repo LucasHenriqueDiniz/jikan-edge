@@ -10,9 +10,9 @@ Preserve the separation between source client, pure parser, domain, D1, services
 
 ## Commands
 
-`pnpm test` (vitest) · `pnpm typecheck` · `pnpm lint` (biome; `pnpm lint:fix`) · `pnpm test:integration` (real workerd, not in CI) · `pnpm benchmark` · `pnpm dev` (`wrangler dev --remote`, binds the preview D1) · `pnpm dev:local` · `pnpm build` · `pnpm run db:migrate:remote` + `pnpm run db:migrate:preview` (every migration goes to both) · `pnpm vitest run tests/changelog -u` after editing `CHANGELOG.md`.
+`pnpm test` (vitest) · `pnpm typecheck` · `pnpm lint` (biome; `pnpm lint:fix`) · `pnpm test:integration` (real workerd, its own CI job) · `pnpm benchmark` · `pnpm dev` (`wrangler dev --remote`, binds the preview D1) · `pnpm dev:local` · `pnpm build` · `pnpm run db:migrate:remote` + `pnpm run db:migrate:preview` (every migration goes to both) · `pnpm vitest run tests/changelog -u` after editing `CHANGELOG.md`.
 
-A code change is ready when lint, typecheck and `pnpm test` pass: CI and the pre-push hook run those three. Add `pnpm test:integration` when it touches D1, a repository or cache priming.
+A code change is ready when lint, typecheck and `pnpm test` pass: CI and the pre-push hook run those three. Add `pnpm test:integration` when it touches D1, a repository or cache priming; CI runs it too.
 
 To see how MAL answers Cloudflare's network, run the Worker with the `jikan-edge-remote` config in `.claude/launch.json` (`wrangler dev --remote`); `--local` goes out through the machine's network and reproduces none of it.
 
