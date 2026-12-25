@@ -94,7 +94,7 @@
   <div class="doc">
 <section class="entry">
 <h2 id="2026-12-25"><a href="#2026-12-25">2026-12-25</a></h2>
-<p>Published version: to be confirmed.</p>
+<p>Published version: <code>be8e4692</code>.</p>
 <h3 class="group-label changed">Changed</h3>
 <ul>
 <li><strong>A cached resource nobody asks for goes up to half a day later than before.</strong> It is still deleted once it has been expired for 14 days, by a cleanup that now walks the cache twice a day instead of looking for the oldest entry. No answer changes: this, and writing only what a refresh changed, is so that the database writes fewer rows for the same requests. <em>Before:</em> deleted within ten minutes of the 14 days. <em>After:</em> within twelve hours.</li>
