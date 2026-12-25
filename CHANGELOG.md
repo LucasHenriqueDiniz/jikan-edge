@@ -11,7 +11,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 Published versions: `749928f9` (everything under Fixed); `1549e3c6` (the new site); `6ec87342`
 (`rank` and dates on the rankings); `1e1a9405` (the producer search); `cc9fc814` (the
 remembered `404`, and the search filters); `9d5890da` (`limit`, types and `max_score`);
-`11132590` (the hours of the schedule); `d793cab6` (`ids`); to be confirmed (the last updates of a user).
+`11132590` (the hours of the schedule); `d793cab6` (`ids`); `1fd344d8` (the last updates of
+a user).
 
 ### Added
 
