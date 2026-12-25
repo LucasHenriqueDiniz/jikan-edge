@@ -9,5 +9,6 @@ export default defineConfig({
       miniflare: { bindings: { TEST_MIGRATIONS: await readD1Migrations(path.join(__dirname, 'migrations')) } },
     })),
   ],
-  test: { include: ['tests/integration/**/*.test.ts'] },
+  // Some of these run hundreds of statements against a real SQLite: 5.7 s for the slowest on a CI machine.
+  test: { include: ['tests/integration/**/*.test.ts'], testTimeout: 30_000 },
 });
