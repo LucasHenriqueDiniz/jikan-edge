@@ -46,3 +46,20 @@ jobs:
       - name: Tests
         run: pnpm test
 
+  # The SQL against a real SQLite, in the workerd the package brings: nothing is
+  # deployed and no remote database is touched.
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:integration
+

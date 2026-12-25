@@ -43,7 +43,8 @@ const keys = async (table: 'cache_entries' | 'catalog_lists' | 'refresh_leases')
 
 beforeAll(async () => applyD1Migrations(bindings.DB, bindings.TEST_MIGRATIONS));
 beforeEach(async () => {
-  for (const table of ['cache_entries', 'catalog_lists', 'refresh_leases', 'anime']) await db().prepare(`DELETE FROM ${table}`).run();
+  for (const table of ['cache_entries', 'catalog_lists', 'refresh_leases', 'anime'])
+    await db().prepare(`DELETE FROM ${table}`).run();
 });
 
 const prune = (after = 0, limit = PAGE) => new RetentionRepository(db()).prunePage(after, CUTOFF, limit);

@@ -72,7 +72,14 @@ function entry(id: number, type: 'anime' | 'manga' = 'anime'): UserMediaListEntr
 
 beforeAll(async () => applyD1Migrations(bindings.DB, bindings.TEST_MIGRATIONS));
 beforeEach(async () => {
-  for (const table of ['user_media_list_entries', 'user_statistics', 'users', 'cache_entries', 'catalog_lists', 'refresh_leases'])
+  for (const table of [
+    'user_media_list_entries',
+    'user_statistics',
+    'users',
+    'cache_entries',
+    'catalog_lists',
+    'refresh_leases',
+  ])
     await bindings.DB.prepare(`DELETE FROM ${table}`).run();
 });
 
@@ -293,6 +300,8 @@ describe('D1 integration: refresh leases', () => {
     expect(await leases.acquire('x', 'second')).toBe(false);
 
     await cache.put(row('x', Date.now()));
+    // The next lease has to start after that row, or the row would end it too.
+    await new Promise((resolve) => setTimeout(resolve, 10));
     expect(await leases.acquire('x', 'second')).toBe(true);
     expect(await leases.acquire('x', 'third')).toBe(false);
   });
