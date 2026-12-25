@@ -201,13 +201,14 @@ function isKnownMissing(deps: CacheDeps, cache: CacheEntry | null, parserVersion
 /**
  * Stores that MyAnimeList has no such page, so that asking again costs two primary-key reads instead of a
  * MyAnimeList request and two lease writes. Awaited while the lease is still held, so a request waiting for it reads
- * this row instead of asking MyAnimeList too. Best effort: the caller gets the same 404 either way.
+ * this row instead of asking MyAnimeList too. Best effort: the caller gets the same 404 either way. Answers
+ * whether the row was written, which is what ends the lease.
  *
  * Not for users: a name that does not exist can be registered at any moment, and a name somebody typed
  * is not something to keep.
  */
-async function rememberMissing(deps: CacheDeps, key: string, parserVersion: string): Promise<void> {
-  if (key.startsWith('user:')) return;
+async function rememberMissing(deps: CacheDeps, key: string, parserVersion: string): Promise<boolean> {
+  if (key.startsWith('user:')) return false;
   const now = Date.now();
   try {
     await deps.cache.put({
@@ -217,8 +218,10 @@ async function rememberMissing(deps: CacheDeps, key: string, parserVersion: stri
       sourceStatus: MISSING,
       parserVersion,
     });
+    return true;
   } catch (error) {
     console.warn(JSON.stringify({ type: 'cache_bookkeeping_failed', key, error: String(error) }));
+    return false;
   }
 }
 
@@ -259,7 +262,7 @@ async function landedRefresh<T>(
  * would make the wait the expensive part.
  *
  * When the row has not landed, the look also tries the lease. The other request releases it when its
- * refresh ends, written or not, and a refresh that ended without writing anything failed. Waiting on
+ * refresh ends without writing the row, and a refresh that ended so failed. Waiting on
  * after that only ran out the clock: anime 99999991 in production (5774f35e, before a 404 was written
  * down) answered the waiting request 503 at 6.9 s, where the request that fetched had its 404 at 1.87 s.
  * Taking the lease lets this request fetch and answer what MyAnimeList says.
@@ -397,6 +400,13 @@ export async function withCache<T>(
     // The other request let the lease go; this one holds it now and goes on to refresh like any
     // request that took the lease first.
   }
+  // Whether this refresh wrote its cache row. That row ends the lease (`refreshLeases` in the store port), so
+  // releasing it as well would only be one more row written, on every refresh there is: 280,000 of the
+  // 1.87 million rows production wrote on 2026-12-25.
+  let rowWritten = false;
+  const releaseUnlessWritten = async () => {
+    if (!rowWritten) await deps.locks.release(key, owner);
+  };
   const runRefresh = async (): Promise<{ value: T; fetchedAt: string }> => {
     const value = await refresh();
     const fetchedAt = new Date().toISOString();
@@ -412,6 +422,7 @@ export async function withCache<T>(
         sourceStatus: 'success',
         parserVersion,
       });
+      rowWritten = true;
     } catch (bookkeepingError) {
       console.warn(JSON.stringify({ type: 'cache_bookkeeping_failed', key, error: String(bookkeepingError) }));
     }
@@ -452,7 +463,7 @@ export async function withCache<T>(
                 }),
               ),
         )
-        .finally(() => deps.locks.release(key, owner)),
+        .finally(releaseUnlessWritten),
     );
     return {
       data: stored,
@@ -466,14 +477,14 @@ export async function withCache<T>(
 
   try {
     // A lease taken after waiting does not prove the other refresh failed: it may have written its
-    // row and released between this request's last look and its try for the lease. One more look,
+    // row between this request's last look and its try for the lease. One more look,
     // now that nobody else can be writing, keeps that from fetching the same page twice — and from
     // answering MyAnimeList's error over a value that is already stored.
     const landed = locked ? null : await landedRefresh(deps, key, ttl, parserVersion, read);
     if (landed) return landed;
     const { value, fetchedAt } = await runRefresh().catch(async (error) => {
       const answers404 = error instanceof ServiceError && error.code === 'NOT_FOUND' && !(stored && cache);
-      if (answers404) await rememberMissing(deps, key, parserVersion);
+      if (answers404) rowWritten = await rememberMissing(deps, key, parserVersion);
       throw error;
     });
     return { data: value, cached: false, stale: false, refreshFailed: false, fetchedAt, ttlSeconds: ttl };
@@ -513,6 +524,6 @@ export async function withCache<T>(
     }
     throw error;
   } finally {
-    await deps.locks.release(key, owner);
+    await releaseUnlessWritten();
   }
 }

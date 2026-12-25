@@ -472,7 +472,7 @@ export class UserService {
   ): Promise<ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:${mediaType}-list`;
-    return this.withCache(
+    const result = await this.withCache(
       cacheKey,
       this.config.listTtlSeconds,
       LIST_PARSER_VERSION,
@@ -499,6 +499,10 @@ export class UserService {
       requestId,
       listRefreshLeaseSeconds(this.config.sourceTimeoutMs, this.officialLists ? OFFICIAL_LIST_MAX_PAGES : 0),
     );
+    // A stored entry keeps the time of its last change (`replaceList`). The whole list was read at once, and
+    // that is the time every entry answers with.
+    const entries = result.data.entries.map((entry) => ({ ...entry, fetchedAt: result.fetchedAt }));
+    return { ...result, data: { ...result.data, entries } };
   }
 
   /**
