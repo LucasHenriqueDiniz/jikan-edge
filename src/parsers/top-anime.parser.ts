@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import type { DateRange, TopAnimeEntry } from '../domain/anime';
-import { dateRangeSchema, decodeHtml, imageFrom, numeric, ParserError, parseMonthRange, rankingPosition } from './html';
+import {
+  dateRangeSchema,
+  decodeHtml,
+  imageFrom,
+  numeric,
+  ParserError,
+  parseMonthRange,
+  rankingCount,
+  rankingPosition,
+} from './html';
 
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
@@ -13,6 +22,7 @@ export const entrySchema = z.object({
   startDate: z.string().nullable(),
   aired: dateRangeSchema,
   members: z.number().nullable(),
+  favorites: z.number().nullable(),
 });
 
 const ROW_PATTERN = /<tr class="ranking-list">([\s\S]*?)<\/tr>/gi;
@@ -32,11 +42,20 @@ function rowInformation(row: string): {
   startDate: string | null;
   aired: DateRange;
   members: number | null;
+  favorites: number | null;
 } {
   const match = row.match(/<div class="information[^"]*">([\s\S]*?)<\/div>/i);
-  if (!match) return { type: null, episodes: null, startDate: null, aired: parseMonthRange(null), members: null };
+  if (!match)
+    return {
+      type: null,
+      episodes: null,
+      startDate: null,
+      aired: parseMonthRange(null),
+      members: null,
+      favorites: null,
+    };
   const segments = match[1].split(/<br\s*\/?>/i).map((segment) => decodeHtml(segment));
-  const [typeEpisodes, startDate, membersText] = segments;
+  const [typeEpisodes, startDate, countText] = segments;
   const episodesMatch = typeEpisodes?.match(/\((\d+)/);
   return {
     type: typeEpisodes?.match(/^([^(]+?)\s*(?:\(|$)/)?.[1] ?? null,
@@ -44,7 +63,7 @@ function rowInformation(row: string): {
     // The whole line, and not a date: apps read it since before `aired` existed, so it stays as it is.
     startDate: startDate || null,
     aired: parseMonthRange(startDate || null),
-    members: numeric(membersText?.match(/([\d,]+)/)?.[1] ?? null),
+    ...rankingCount(countText),
   };
 }
 

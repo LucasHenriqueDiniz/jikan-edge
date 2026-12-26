@@ -6,6 +6,19 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-26
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **The favorites ranking puts its count in `favorites`, not `members`.** On `/v1/top/anime?filter=favorite`
+  and `/v1/top/manga?filter=favorite`, MyAnimeList prints the favorites count where the other tabs print
+  members, so `members` carried that number instead. Every entry of `/v1/top/anime` and `/v1/top/manga` now
+  has a `favorites` field: filled on `?filter=favorite` (with `members: null`) and `null` on every other tab.
+  Callers that read `members` as favorites on `?filter=favorite` will now receive `null` there and should
+  read `favorites` instead. *Before:* `"members": 258412`. *After:* `"members": null, "favorites": 258412`.
+
 ## 2026-12-25
 
 Published version: `be8e4692`.

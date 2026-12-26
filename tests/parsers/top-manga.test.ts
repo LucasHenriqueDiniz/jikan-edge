@@ -15,6 +15,7 @@ describe('top manga parser', () => {
       type: 'Manga',
       volumes: null,
       members: 804_370,
+      favorites: null,
     });
     expect(entries[1]).toMatchObject({ malId: 656, title: 'Vagabond', score: 9.24, volumes: 37 });
   });
@@ -53,5 +54,18 @@ describe('a title with an apostrophe', () => {
 
   it('comes out as text, without HTML entities', () => {
     expect(parseTopManga(row)).toMatchObject([{ malId: 143441, title: "Omniscient Reader's Viewpoint" }]);
+  });
+});
+
+// The first two rows of `topmanga.php?type=favorite`, fetched on 2026-12-26, where MAL prints
+// `favorites` in place of `members`.
+describe('the favorites tab', () => {
+  const rows = readFileSync('tests/fixtures/manga/top-manga-favorites-real.html', 'utf8');
+
+  it('fills `favorites` and leaves `members` null', () => {
+    expect(parseTopManga(rows)).toMatchObject([
+      { malId: 2, rank: 1, title: 'Berserk', members: null, favorites: 140_331 },
+      { malId: 13, rank: 2, title: 'One Piece', members: null, favorites: 127_458 },
+    ]);
   });
 });

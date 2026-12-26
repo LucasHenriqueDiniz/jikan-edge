@@ -67,6 +67,7 @@
     <div class="side-list" id="side-list">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-26">2026-12-26</a></li>
 <li><a href="#2026-12-25">2026-12-25</a></li>
 <li><a href="#2026-12-24">2026-12-24</a></li>
 <li><a href="#2026-12-22">2026-12-22</a></li>
@@ -92,6 +93,15 @@
     </div>
   </nav>
   <div class="doc">
+<section class="entry">
+<h2 id="2026-12-26"><a href="#2026-12-26">2026-12-26</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>The favorites ranking puts its count in <code>favorites</code>, not <code>members</code>.</strong> On <code>/v1/top/anime?filter=favorite</code> and <code>/v1/top/manga?filter=favorite</code>, MyAnimeList prints the favorites count where the other tabs print members, so <code>members</code> carried that number instead. Every entry of <code>/v1/top/anime</code> and <code>/v1/top/manga</code> now has a <code>favorites</code> field: filled on <code>?filter=favorite</code> (with <code>members: null</code>) and <code>null</code> on every other tab. Callers that read <code>members</code> as favorites on <code>?filter=favorite</code> will now receive <code>null</code> there and should read <code>favorites</code> instead. <em>Before:</em> <code>&quot;members&quot;: 258412</code>. <em>After:</em> <code>&quot;members&quot;: null, &quot;favorites&quot;: 258412</code>.</li>
+</ul>
+</section>
+
 <section class="entry">
 <h2 id="2026-12-25"><a href="#2026-12-25">2026-12-25</a></h2>
 <p>Published version: <code>be8e4692</code>.</p>

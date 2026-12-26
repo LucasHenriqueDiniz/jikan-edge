@@ -6758,6 +6758,12 @@
                               "number",
                               "null"
                             ]
+                          },
+                          "favorites": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -6770,7 +6776,8 @@
                           "episodes",
                           "startDate",
                           "aired",
-                          "members"
+                          "members",
+                          "favorites"
                         ]
                       }
                     },
@@ -11562,6 +11569,12 @@
                               "number",
                               "null"
                             ]
+                          },
+                          "favorites": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -11574,7 +11587,8 @@
                           "volumes",
                           "startDate",
                           "published",
-                          "members"
+                          "members",
+                          "favorites"
                         ]
                       }
                     },
