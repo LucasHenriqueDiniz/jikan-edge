@@ -15,6 +15,7 @@ describe('top anime parser', () => {
       type: 'TV',
       episodes: 28,
       members: 1_487_685,
+      favorites: null,
     });
     expect(entries[1]).toMatchObject({ malId: 1, title: 'Cowboy Bebop', score: 8.75 });
   });
@@ -83,6 +84,19 @@ describe('a title with an apostrophe or an ampersand', () => {
     expect(parseTopAnime(rows)).toMatchObject([
       { malId: 33050, title: "Fate/stay night Movie: Heaven's Feel - III. Spring Song" },
       { malId: 57864, title: 'Monogatari Series: Off & Monster Season' },
+    ]);
+  });
+});
+
+// The first two rows of `topanime.php?type=favorite`, fetched on 2026-12-26, where MAL prints
+// `favorites` in place of `members`.
+describe('the favorites tab', () => {
+  const rows = readFileSync('tests/fixtures/anime/top-anime-favorites-real.html', 'utf8');
+
+  it('fills `favorites` and leaves `members` null', () => {
+    expect(parseTopAnime(rows)).toMatchObject([
+      { malId: 21, rank: 1, title: 'One Piece', members: null, favorites: 258_412 },
+      { malId: 5114, rank: 2, title: 'Fullmetal Alchemist: Brotherhood', members: null, favorites: 247_724 },
     ]);
   });
 });

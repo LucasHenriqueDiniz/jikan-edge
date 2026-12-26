@@ -98,6 +98,7 @@ export interface AnimeListEntry {
 export interface TopAnimeEntry extends AnimeListEntry {
   rank: number | null;
   aired: DateRange;
+  favorites: number | null;
 }
 
 // A season page entry. `continuing` is true for the cards MAL lists under "TV (Continuing)" — shows
@@ -124,7 +125,8 @@ export const ANIME_PARSER_VERSION = 'anime-html-v3';
 // v2: `type` was cut to its first word ("TV Special" came out as "TV").
 // v3: titles still held HTML entities ("Gintama&#039;").
 // v4: `rank` and `aired`.
-export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v4';
+// v5: `favorites` on `?filter=favorite`, where `members` previously carried the favorites count.
+export const TOP_ANIME_PARSER_VERSION = 'top-anime-html-v5';
 // v2: every seasonal entry carried `type: null`, so the cached rows are all missing a field that
 // now has a value. Schedules read the same card parser and bump alongside it.
 //

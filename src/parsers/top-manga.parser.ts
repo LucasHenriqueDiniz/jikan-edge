@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import type { DateRange } from '../domain/anime';
 import type { MangaListEntry } from '../domain/manga';
-import { dateRangeSchema, decodeHtml, imageFrom, numeric, ParserError, parseMonthRange, rankingPosition } from './html';
+import {
+  dateRangeSchema,
+  decodeHtml,
+  imageFrom,
+  numeric,
+  ParserError,
+  parseMonthRange,
+  rankingCount,
+  rankingPosition,
+} from './html';
 
 export const entrySchema = z.object({
   malId: z.number().int().positive(),
@@ -14,6 +23,7 @@ export const entrySchema = z.object({
   startDate: z.string().nullable(),
   published: dateRangeSchema,
   members: z.number().nullable(),
+  favorites: z.number().nullable(),
 });
 
 const ROW_PATTERN = /<tr class="ranking-list">([\s\S]*?)<\/tr>/gi;
@@ -33,11 +43,20 @@ function rowInformation(row: string): {
   startDate: string | null;
   published: DateRange;
   members: number | null;
+  favorites: number | null;
 } {
   const match = row.match(/<div class="information[^"]*">([\s\S]*?)<\/div>/i);
-  if (!match) return { type: null, volumes: null, startDate: null, published: parseMonthRange(null), members: null };
+  if (!match)
+    return {
+      type: null,
+      volumes: null,
+      startDate: null,
+      published: parseMonthRange(null),
+      members: null,
+      favorites: null,
+    };
   const segments = match[1].split(/<br\s*\/?>/i).map((segment) => decodeHtml(segment));
-  const [typeVolumes, startDate, membersText] = segments;
+  const [typeVolumes, startDate, countText] = segments;
   const volumesMatch = typeVolumes?.match(/\((\d+)/);
   return {
     type: typeVolumes?.match(/^([^(]+?)\s*(?:\(|$)/)?.[1] ?? null,
@@ -45,7 +64,7 @@ function rowInformation(row: string): {
     // The whole line, and not a date: apps read it since before `published` existed, so it stays as it is.
     startDate: startDate || null,
     published: parseMonthRange(startDate || null),
-    members: numeric(membersText?.match(/([\d,]+)/)?.[1] ?? null),
+    ...rankingCount(countText),
   };
 }
 

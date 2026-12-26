@@ -401,6 +401,17 @@ export function rankingPosition(row: string): number | null {
   return numeric(row.match(/<span class="[^"]*-rank-text[^"]*">\s*([\d,]+)\s*<\/span>/i)?.[1] ?? null);
 }
 
+// The third line of a ranking row says `N members` on every tab except `?type=favorite`, where MAL
+// prints `N favorites` instead.
+export function rankingCount(line: string | undefined): { members: number | null; favorites: number | null } {
+  const match = line?.match(/([\d,]+)\s+(members?|favorites?)\b/i);
+  if (!match) return { members: null, favorites: null };
+  const value = numeric(match[1]);
+  return match[2].toLowerCase().startsWith('favorite')
+    ? { members: null, favorites: value }
+    : { members: value, favorites: null };
+}
+
 // The curated "Background" section, which most titles do not have. Anchored on the heading id and
 // stopped at the next heading — not at a byte budget, which is the mistake this codebase has
 // already paid for twice in the profile parser.
