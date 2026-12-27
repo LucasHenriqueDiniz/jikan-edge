@@ -64,11 +64,13 @@ describe('the pages of the site', () => {
     expect(existsSync(join(SITE, '_redirects'))).toBe(false);
   });
 
-  it.each(['support.html', 'index.html', 'examples.html'])('%s draws a can for each dollar of the goal', (name) => {
-    const goal = Number(read('site.js').match(/var GOAL = (\d+);/)?.[1]);
-    expect(goal).toBeGreaterThan(0);
-    expect(read(name).match(/<g class="can"/g)).toHaveLength(goal);
-  });
+  it.each(['support.html', 'index.html', 'examples.html'])(
+    '%s draws a can for every two days of the full machine',
+    (name) => {
+      const [, can, full] = read('site.js').match(/var CAN = (\d+), DOLLAR = \d+, FULL = (\d+);/) ?? [];
+      expect(read(name).match(/<g class="can"/g)).toHaveLength(Number(full) / Number(can));
+    },
+  );
 
   it('are in the sitemap, except the 404', () => {
     const listed = [...read('sitemap.xml').matchAll(/<loc>https:\/\/jikan\.lucashdo\.com\/(.*)<\/loc>/g)];

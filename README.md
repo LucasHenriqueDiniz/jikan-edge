@@ -400,11 +400,9 @@ The public site (home with a live request demo, docs, examples, service status, 
 
 ## Support
 
-The API is free for everyone, and the server costs $5 a month. One person pays that bill. If jikan-edge saves you work,
-you can [buy the server a coffee](https://jikan.lucashdo.com/support): each dollar lights a can in the machine, and 15
-of them pay for three months.
-
-[![Donated for the next three months](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Flucashdo.com%2Fapi%2Fgoals%2Fjikan&query=%24.raised&prefix=%24&suffix=%20of%20%2415&label=next%20three%20months&color=ffbf47)](https://jikan.lucashdo.com/support)
+The API is free for everyone, and the server costs $5 a month. If jikan-edge saves you work, you can
+[buy the server a coffee](https://jikan.lucashdo.com/support): one dollar pays for six days and lights three cans in the
+machine. When the cans run out, the maintainer pays the bill.
 
 Donating does not change your access: the routes and the limits are the same for everyone.
 

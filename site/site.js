@@ -372,38 +372,47 @@
 
   /* ---------- the coffee count ---------- */
 
-  // 15 dollars pay for three months of server and are drawn as 15 cans, so each dollar lights a can. The amount comes
-  // from the counter on lucashdo.com. No answer, or an answer the cans were not drawn for, is null and shows no amount
-  // at all: never a guess and never the last one seen.
-  var GOAL = 15;
-  function goal() {
+  // Donations pay for server time: a dollar is six days, and five dollars, a month, fill a machine of 15 cans. So a can
+  // is two days, a dollar lights three, and the server drinks one every two days. Until when it is paid comes from the
+  // counter on lucashdo.com. No answer, or an answer with another price than the one the pages say, is null and shows
+  // no time at all: never a guess and never the last one seen.
+  var CAN = 2, DOLLAR = 6, FULL = 30;
+  function paid() {
     return fetch('https://lucashdo.com/api/goals/jikan', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }).then(function (response) {
       return response.ok ? response.json() : null;
     }).then(function (g) {
-      if (!g || g.currency !== 'USD' || g.goal !== GOAL || typeof g.raised !== 'number' || g.raised < 0 || (g.active && !Date.parse(g.until))) return null;
-      return { raised: Math.min(GOAL, Math.round(g.raised * 100) / 100), until: g.active ? g.until : null };
+      if (!g || g.currency !== 'USD' || g.days !== FULL || g.days / g.goal !== DOLLAR || typeof g.active !== 'boolean') return null;
+      if (!g.active) return { days: 0, until: null };
+      var left = Math.ceil((Date.parse(g.until) - Date.now()) / 864e5);
+      return isNaN(left) ? null : { days: Math.max(0, left), until: left > 0 ? date(g.until, left) : null };
     }).catch(function () { return null; });
   }
-  function money(value) { return '$' + (Number.isInteger(value) ? value : value.toFixed(2)); }
-  /** A lit can for each dollar, and the last one lit as far up as the cents go. */
-  function light(root, amount) {
-    var whole = Math.floor(amount), cents = amount - whole, level = $('.level', root);
-    if (level) level.setAttribute('y', 1 - Math.min(.8, Math.max(.2, cents)));
+  function date(iso, left) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: left > 300 ? 'numeric' : undefined }); }
+  /** What the drawing shows for that time: nothing left, the last can, or more. */
+  function tally(time) { return !time ? 'quiet' : !time.days ? 'empty' : time.days <= CAN ? 'low' : 'on'; }
+  /** A lit can for every two days, half a can for one day, and the three that the next dollar would light. */
+  function light(root, days) {
+    var full = days / CAN, dollar = DOLLAR / CAN;
     $$('.can', root).forEach(function (can, i) {
-      can.classList.toggle('lit', i < whole);
-      can.classList.toggle('part', i === whole && cents > 0);
-      can.classList.toggle('next', i === whole);
+      can.classList.toggle('lit', i + 1 <= full);
+      can.classList.toggle('half', i < full && i + 1 > full);
+      can.classList.toggle('next', i >= full && i < full + dollar);
     });
-    root.style.setProperty('--share', amount / GOAL);
+    $$('.price', root).forEach(function (price, i) {
+      price.classList.toggle('lit', i * dollar < full);
+      price.classList.toggle('next', i === Math.floor(Math.ceil(full) / dollar));
+    });
+    root.style.setProperty('--share', Math.min(1, days / FULL));
   }
-  /** The dollars come in one at a time: `each` gets every amount up to `to`, and stops it all by answering false. */
-  function pour(from, to, pause, each) {
+  /** The days come in one at a time, in about two seconds: `each` gets every count, and stops it all by answering false. */
+  function pour(from, to, each) {
+    var pause = Math.max(16, Math.min(130, 2000 / (to - from)));
     return new Promise(function (done) {
-      (function next(amount) {
-        var last = CALM || amount >= to;
-        if (each(last ? to : amount) === false) return;
-        if (last) done(); else setTimeout(next, pause, amount + 1);
-      })(Math.floor(from));
+      (function next(days) {
+        var last = CALM || days >= to;
+        if (each(last ? to : days) === false) return;
+        if (last) done(); else setTimeout(next, pause, days + 1);
+      })(from);
     });
   }
   function watch(el, options, then) {
@@ -411,17 +420,17 @@
       if (entries.some(function (entry) { return entry.isIntersecting; })) { eye.disconnect(); then(el); }
     }, options).observe(el);
   }
-  /** An invitation to /support. It asks for the count when it is about to come into view, says it in the words of its
-      own data-count or data-paid, and lights its cans once they are on the screen. Without an answer it stays as written. */
+  /** An invitation to /support. It asks for the time when it is about to come into view, says it in the words of its own
+      data-on or data-empty, and lights its cans once they are on the screen. Without an answer it stays as written. */
   function invite(root) {
-    var words = $('[data-count]', root);
+    var words = $('[data-on]', root);
     root.dataset.tally = 'loading';
-    goal().then(function (g) {
-      root.dataset.tally = !g ? 'quiet' : g.until ? 'paid' : 'count';
-      if (!g) return;
-      words.innerHTML = words.dataset[root.dataset.tally].replace('{raised}', money(g.raised)).replace('{until}', g.until && day(g.until));
+    paid().then(function (time) {
+      root.dataset.tally = tally(time);
+      if (!time) return;
+      words.innerHTML = time.days ? words.dataset.on.replace('{until}', time.until) : words.dataset.empty;
       light(root, 0);
-      watch(root, { threshold: .4 }, function () { pour(0, g.raised, 110, function (amount) { light(root, amount); }); });
+      watch(root, { threshold: .4 }, function () { pour(0, time.days, function (days) { light(root, days); }); });
     });
   }
   if ('IntersectionObserver' in window) $$('[data-invite]').forEach(function (el) { watch(el, { rootMargin: '500px' }, invite); });
@@ -477,5 +486,5 @@
     $$('.reveal, .case').forEach(function (el) { seen.observe(el); });
   } else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, GOAL: GOAL, goal: goal, money: money, light: light, pour: pour, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
+  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, FULL: FULL, CAN: CAN, paid: paid, tally: tally, light: light, pour: pour, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
 })();

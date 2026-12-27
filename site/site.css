@@ -475,10 +475,10 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 .sign .kanji { font-size: 34px; font-weight: 750; padding-top: 30px; letter-spacing: .2em; margin-right: -.2em; } .sign h1 { font-size: clamp(30px, 5vw, 48px); padding: 4px 24px 0; } .sign p { padding: 14px 28px 0; font-size: 17px; color: var(--ticket-dim); } .sign p code { background: var(--ticket-2); color: var(--ticket-ink); } .sign .strip { display: grid; grid-template-columns: 1fr 74px 1fr; align-items: center; margin-top: 28px; background: var(--vermillion); min-height: 62px; } .sign .strip a { color: var(--ink); font-weight: 720; font-size: 18px; text-decoration: none; min-height: 62px; display: grid; place-items: center; } .sign .strip a:hover { text-decoration: underline; text-underline-offset: 4px; } .sign .strip b { height: 62px; display: grid; place-items: center; background: var(--ticket); font-size: 22px; }
 
 /* ---------- the support page ---------- */
-/* 15 cans, 15 dollars: here, in the machine of the home page and on the shelf of the examples. data-tally on the section
-   says what they show: loading, count (each dollar lights a can), paid (three months are covered, so the window is lit)
-   or quiet (no answer from the counter: plain cans). On this page everything that moves on its own is its own small SVG,
-   for the browser to slide without drawing the machine again. */
+/* 15 cans, two days of server each: here, in the machine of the home page and on the shelf of the examples. data-tally on
+   the section says what they show: loading, count (the days are coming in), on (time is left), low (the last can), empty
+   (none) or quiet (no answer from the counter: a plain machine, lights on). On this page everything that moves on its own
+   is its own small SVG, for the browser to slide without drawing the machine again. */
 .coffee { --floor: 86px; --ground: #141a31; position: relative; isolation: isolate; overflow: hidden; border-radius: 0 0 44px 44px; background: var(--ground); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, .3fr) auto auto minmax(calc(var(--floor) + 80px), 1fr); column-gap: 48px; min-height: min(100svh, 900px); padding: 92px max(20px, (100% - 1200px) / 2) 0; }
 .coffee .stage { display: contents; }
 .coffee .backdrop { position: absolute; inset: 0; z-index: -1; padding: 0; }
@@ -496,46 +496,43 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 /* The can of the menu button keeps its label when the button is the current page. */
 .nav .give[aria-current] path + path { fill: var(--ink); }
 
-/* the window: dark until the three months are paid */
-.glass { fill: #fff3cf; } .ledge { fill: #c9b98f; } .shine-down { fill: #fff3c4; opacity: 0; } .can use, .fallen use, .pile use, .server use { fill: var(--c); } .can-label { fill: #fff; fill-opacity: .78; }
-.halo { opacity: 0; } .glowing { opacity: 0; } .price { fill: #f6eedc; } .can text { font: 700 9.5px var(--display); text-anchor: middle; fill: #575242; }
-:is([data-tally="loading"], [data-tally="count"]) .glass { fill: #111941; } :is([data-tally="loading"], [data-tally="count"]) .ledge { fill: #26326a; } :is([data-tally="loading"], [data-tally="count"]) .shine-down { opacity: .1; }
-:is([data-tally="loading"], [data-tally="count"]) .dim { fill: #35427c; fill: color-mix(in srgb, var(--c) 30%, #1d2858); } :is([data-tally="loading"], [data-tally="count"]) .dim { --label: .16; }
-.can-label { fill-opacity: var(--label, .78); }
-:is([data-tally="loading"], [data-tally="count"]) .price { fill: #3b4988; } :is([data-tally="loading"], [data-tally="count"]) .can text { fill: #cdd6f5; }
-[data-tally="paid"] .dim { fill: #e6d9b4; fill: color-mix(in srgb, var(--c) 20%, #f0e2bb); --label: .4; }
-.can .glowing, .can .halo { transition: opacity .12s; } .can:is(.lit, .part) .glowing { opacity: 1; } .can.part .glowing { clip-path: url(#filled); } .can.lit .halo { opacity: 1; } .can.part .halo { opacity: .45; }
-.can.lit .price { fill: var(--gold); } .can.lit text { fill: #4a3000; } .can.lit .glowing use { animation: lit .34s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 12.5px 42px; }
-@keyframes lit { from { transform: scale(1.22, .8); } }
-[data-tally="count"] .can.next .price, [data-tally="paid"] .can.next .price { fill: var(--teal); animation: blink 1.5s steps(1) infinite; } .can.next text { fill: var(--ink); }
+/* the window: dark, so that a lit can shows. Without a count it is an ordinary one, with its light on */
+.glass { fill: #fff3cf; } .ledge { fill: #c9b98f; } .lane { fill: #f7e6b4; } .shine-down { fill: #fff3c4; opacity: 0; } .can use, .fallen use, .pile use, .server use { fill: var(--c); } .can-label { fill: #fff; fill-opacity: var(--label, .78); }
+.halo, .glowing { opacity: 0; transition: opacity .14s; } .price rect { fill: var(--tag, #f6eedc); } .price text { font: 750 16px var(--display); text-anchor: middle; fill: var(--on-tag, #4a3000); }
+:where([data-tally]:not([data-tally="quiet"])) { .glass { fill: #111941; } .lane { fill: #1a2558; } .ledge { fill: #2c3a78; } .shine-down { opacity: .1; } .can .dim { fill: #35427c; fill: color-mix(in srgb, var(--c) 30%, #1d2858); --label: .16; } .price { --tag: #3b4988; --on-tag: #dfe5fb; } }
+.can:is(.lit, .half) .glowing { opacity: 1; } .can.half .glowing { clip-path: url(#filled); } .can.lit .halo { opacity: 1; } .can.half .halo { opacity: .5; }
+.can.lit .glowing use { animation: lit .34s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 12.5px 42px; } @keyframes lit { from { transform: scale(1.22, .8); } }
+.price.lit { --tag: var(--gold); --on-tag: #4a3000; } [data-tally]:not([data-tally="quiet"]) .price.next { --tag: var(--teal); --on-tag: var(--ink); } [data-tally]:not([data-tally="quiet"]) .price.next rect { animation: blink 1.5s steps(1) infinite; }
 @keyframes blink { 0%, 100% { opacity: 1; } 66% { opacity: .25; } }
-.led { fill: none; stroke: #ffb648; stroke-width: 1; stroke-linecap: round; } .coffee.empty[data-tally="count"] .led { animation: blink 1.5s steps(1) infinite; } [data-tally="loading"] .led { animation: blink .9s steps(1) infinite; } [data-tally="paid"] .led { stroke: #7ff0df; }
+/* Reaching for the button shows what a dollar does: three more cans. */
+.can.next .glowing { transition: opacity .3s .45s; } :is(.coffee, .support, .treat):has(.btn:hover, .btn:focus-visible) .can.next .glowing { opacity: .6; }
+.led { fill: none; stroke: #ffb648; stroke-width: 1; stroke-linecap: round; } :is([data-tally="empty"], [data-tally="low"]) .led { animation: blink 1.5s steps(1) infinite; } [data-tally="loading"] .led { animation: blink .9s steps(1) infinite; } [data-tally="on"] .led { stroke: #7ff0df; }
 .slot-lamp { fill: #35e0a1; animation: blink 1.5s steps(1) infinite; }
-.fallen { opacity: 0; } [data-tally="paid"] .fallen, .coffee:has(.btn:hover, .btn:focus-visible) .fallen { opacity: 1; animation: can .7s cubic-bezier(.3, 1.4, .5, 1); }
+.fallen { opacity: 0; } .coffee:has(.btn:hover, .btn:focus-visible) .fallen { opacity: 1; animation: can .7s cubic-bezier(.3, 1.4, .5, 1); }
 
 /* the coin waits by the slot, and goes in when someone reaches for the button */
 .coin { animation: bob 2.6s ease-in-out infinite alternate; } .coin > * { transform-origin: 22px 22px; } .coffee:has(.btn:hover, .btn:focus-visible) .coin { animation: pay .8s cubic-bezier(.5, 0, .7, 1) forwards; }
 @keyframes bob { from { transform: translateY(-9%) rotate(-7deg); } to { transform: translateY(13%) rotate(7deg); } }
 @keyframes pay { 45% { transform: translate(-92%, 26%) scaleX(1); opacity: 1; } 80% { transform: translate(-92%, 26%) scaleX(.16); opacity: 1; } 100% { transform: translate(-92%, 26%) scaleX(.16); opacity: 0; } }
 
-/* the server: asleep on the machine at zero, up with the first dollar, drinking when it is paid */
+/* the server: drinking while there is time, sleepy on the last can, asleep on the machine at zero */
 .server .body { transform-origin: 316px 484px; transition: transform .6s cubic-bezier(.4, 1.5, .5, 1); animation: breathe 2.6s ease-in-out infinite alternate; }
 @keyframes breathe { from { scale: 1 1; } to { scale: 1.012 .985; } }
 .server .face { display: none; fill: none; stroke: #6fe3d3; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .server .awake path:first-child { stroke-width: 9; animation: wink 4.4s infinite; transform-origin: 353px 338px; } .server .grin { fill: #6fe3d3; stroke-width: 3; } .server .asleep circle { stroke-width: 3; }
 @keyframes wink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
-.server .awake { display: block; } .server .sip, .server .zzz { display: none; } [data-tally="paid"] .server :is(.happy, .sip) { display: block; } .coffee.empty[data-tally="count"] .server :is(.asleep, .zzz) { display: block; } .coffee.empty[data-tally="count"] .awake, [data-tally="paid"] .awake { display: none; }
-.coffee.empty[data-tally="count"] .server .body { transform: rotate(-7deg); }
-.server .blink { fill: #35e0a1; } .server .blink circle:nth-child(3n + 2) { fill: #ffbf47; } .server .blink circle:nth-child(odd) { animation: blink 1.1s steps(1) infinite; } .server .blink circle:nth-child(even) { animation: blink 1.7s steps(1) infinite; } .server .bulb { fill: #ff4b33; } [data-tally="paid"] .bulb { fill: #35e0a1; } .coffee.empty[data-tally="count"] .server .blink circle { animation-duration: 3.4s; }
+.server .awake { display: block; } .server .sip, .server .zzz { display: none; } [data-tally="on"] .server :is(.happy, .sip), .coffee[data-tally="empty"] .server :is(.asleep, .zzz), .coffee[data-tally="low"] .server :is(.drowsy, .zzz) { display: block; } [data-tally="on"] .awake, .coffee:is([data-tally="empty"], [data-tally="low"]) .awake { display: none; }
+.coffee[data-tally="empty"] .server .body { transform: rotate(-7deg); } .coffee[data-tally="low"] .server .body { transform: rotate(-3deg); } .drowsy path { fill: #6fe3d3; stroke-width: 3; animation: wink 2.6s infinite; transform-origin: 356px 337px; } .drowsy ellipse { stroke-width: 4; } .coffee[data-tally="low"] .zzz text:not(:nth-child(2)) { display: none; }
+.server .blink { fill: #35e0a1; } .server .blink circle:nth-child(3n + 2) { fill: #ffbf47; } .server .blink circle:nth-child(odd) { animation: blink 1.1s steps(1) infinite; } .server .blink circle:nth-child(even) { animation: blink 1.7s steps(1) infinite; } .server .bulb { fill: #ff4b33; } [data-tally="on"] .bulb { fill: #35e0a1; } .coffee[data-tally="low"] .bulb { fill: #ffbf47; } .coffee[data-tally="empty"] .server .blink circle { animation-duration: 3.4s; }
 .zzz text { animation: doze 3.6s ease-in-out infinite; } .zzz text:nth-child(2) { animation-delay: .5s; } .zzz text:nth-child(3) { animation-delay: 1s; }
 @keyframes doze { 0% { opacity: 0; transform: translate(-6px, 10px); } 35%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(5px, -10px); } }
 .steam { fill: none; stroke: #dbe0ee; stroke-width: 4; stroke-linecap: round; animation: steam 2.4s ease-in-out infinite; } @keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 50% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
-.pile { visibility: hidden; } [data-tally="paid"] .pile { visibility: visible; } [data-tally="paid"] .pile use { animation: stack .36s cubic-bezier(.3, 1.3, .5, 1) calc(.5s + var(--n) * .07s) backwards; } @keyframes stack { from { opacity: 0; transform: translateY(-46px); } }
+.pile use { opacity: 0; } .pile use.in { opacity: 1; animation: stack .36s cubic-bezier(.3, 1.3, .5, 1); } @keyframes stack { from { opacity: 0; transform: translateY(-46px); } }
 .cat-eyes { animation: wink 5.2s 1s infinite; transform-origin: 61px 31px; } .cat-tail { transform-origin: 124px 56px; animation: cat-tail 2.2s ease-in-out infinite alternate; } @keyframes cat-tail { from { transform: rotate(-9deg); } to { transform: rotate(13deg); } }
 
 /* the count, in words and in figures; each state fills the same lines, so nothing below it moves */
-.count { display: none; } .js .count { display: block; } .count .sum { margin-top: 14px; height: 78px; display: flex; align-items: baseline; gap: 12px; font-size: 27px; font-weight: 600; line-height: 78px; letter-spacing: -.02em; color: var(--paper); white-space: nowrap; } .count .sum b { font-size: 76px; font-weight: 780; letter-spacing: -.045em; color: var(--gold); font-variant-numeric: tabular-nums; }
-[data-tally="paid"] .count .sum b { font-size: clamp(30px, 3.6vw, 46px); letter-spacing: -.03em; color: var(--teal); } .count .sub { font-size: 18px; color: #dbe0ee; min-height: 1lh; }
-[data-tally="loading"] .sum { color: transparent; } [data-tally="loading"] .sum b { height: 56px; width: 210px; align-self: center; border-radius: 16px; color: transparent; background: linear-gradient(100deg, #26326a 38%, #40509a 50%, #26326a 62%) 0 0 / 240% 100%; animation: shine 1.3s linear infinite; }
+.count { display: none; } .js .count { display: block; } .count .sum { margin-top: 14px; height: 78px; display: flex; align-items: baseline; gap: 12px; font-size: 27px; font-weight: 600; line-height: 78px; letter-spacing: -.02em; color: var(--paper); white-space: nowrap; } .count .sum b { font-size: 76px; font-weight: 780; letter-spacing: -.045em; color: var(--gold); font-variant-numeric: tabular-nums; } .count .sum span { font-size: 23px; line-height: 1.15; align-self: center; padding-top: 6px; }
+:is([data-tally="count"], [data-tally="on"]) .count .sum b { color: var(--teal); } .count .sub { font-size: 18px; color: #dbe0ee; min-height: 1lh; text-wrap: balance; }
+[data-tally="loading"] .sum { color: transparent; } [data-tally="loading"] .sum b { height: 56px; width: 250px; align-self: center; border-radius: 16px; color: transparent; background: linear-gradient(100deg, #26326a 38%, #40509a 50%, #26326a 62%) 0 0 / 240% 100%; animation: shine 1.3s linear infinite; }
 .coffee .btn { margin-top: 16px; min-height: 64px; padding: 0 30px; border-radius: 20px; font-size: 20px; } .coffee .words > p { margin-top: 20px; max-width: 56ch; font-size: 17px; color: #dbe0ee; } .coffee .words > .fineprint { margin-top: 10px; font-size: 15px; color: #c3cbe0; } .coffee .words a:not(.btn) { color: var(--paper); text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 4px; padding-block: 12px; }
 @media (max-width: 1240px) { .count .sub { min-height: 2lh; } }
 @media (max-width: 860px) {
@@ -543,10 +540,10 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
   .coffee h1 { text-align: center; font-size: clamp(27px, 8.3vw, 46px); } .art { width: min(100%, 520px); margin: 20px auto 0; bottom: calc(var(--floor) * .3); } .coffee .btn { width: 100%; }
   .count .sum { margin-top: 0; justify-content: center; } .count .sub { text-align: center; } .night-train { width: 480px; height: 57px; }
 }
-@media (max-width: 560px) { .coffee { border-radius: 0 0 30px 30px; } .count .sum { font-size: 22px; height: 66px; line-height: 66px; } .count .sum b { font-size: 64px; } .count .sub { font-size: 17px; } [data-tally="paid"] .count .sum { font-size: clamp(17px, 5.1vw, 20px); gap: 9px; } [data-tally="paid"] .count .sum b { font-size: clamp(26px, 8.4vw, 34px); } .coffee .s-orb { display: none; } }
+@media (max-width: 560px) { .coffee { border-radius: 0 0 30px 30px; } .count .sum { font-size: 22px; height: 66px; line-height: 66px; } .count .sum b { font-size: clamp(44px, 14.8vw, 58px); } .count .sum span { font-size: clamp(17px, 5.2vw, 20px); } .count .sub { font-size: 17px; } .coffee .s-orb { display: none; } }
 
 /* ---------- invitations to it ---------- */
-.support .tally b, .treat b { color: var(--gold); font-weight: 700; } .support[data-tally="paid"] .tally b, .treat[data-tally="paid"] b { color: var(--teal); }
+.support .tally { text-wrap: pretty; } .support .tally b, .treat b { color: var(--gold); font-weight: 700; } :is(.support, .treat):is([data-tally="on"], [data-tally="low"]) p b { color: var(--teal); }
 .treat { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; background: linear-gradient(#0d1430, #1c2a5c 70%, #2b3a72); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 40px; align-items: center; padding: 34px 38px; } .treat p { font-size: 17px; color: #dbe0ee; min-height: 2lh; max-width: 58ch; text-wrap: pretty; } .treat .btn { margin-top: 18px; } .treat > svg { overflow: visible; }
 .treat .s-town { --town: #0a1026; z-index: -1; position: absolute; inset: 0; } .treat .s-town-lit { z-index: -1; position: absolute; inset: auto 0 0; height: 96px; opacity: .8; }
 .shelf-row { width: min(500px, 44vw); align-self: end; } .treat .ledge { fill: #6b4f2a; }
