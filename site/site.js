@@ -376,31 +376,32 @@
   // is two days, a dollar lights three, and the server drinks one every two days. Until when it is paid comes from the
   // counter on lucashdo.com. No answer, or an answer with another price than the one the pages say, is null and shows
   // no time at all: never a guess and never the last one seen.
-  var CAN = 2, DOLLAR = 6, FULL = 30;
+  var CAN = 2, DOLLAR = 6, FULL = 30, DAY = 864e5;
   function paid() {
     return fetch('https://lucashdo.com/api/goals/jikan', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }).then(function (response) {
       return response.ok ? response.json() : null;
     }).then(function (g) {
       if (!g || g.currency !== 'USD' || g.days !== FULL || g.days / g.goal !== DOLLAR || typeof g.active !== 'boolean') return null;
-      if (!g.active) return { days: 0, until: null };
-      var left = Math.ceil((Date.parse(g.until) - Date.now()) / 864e5);
-      return isNaN(left) ? null : { days: Math.max(0, left), until: left > 0 ? date(g.until, left) : null };
+      if (!g.active) return { days: 0, ends: null };
+      var ends = Date.parse(g.until), days = Math.max(0, Math.ceil((ends - Date.now()) / DAY));
+      return isNaN(days) ? null : { days: days, ends: days ? ends : null };
     }).catch(function () { return null; });
   }
-  function date(iso, left) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: left > 300 ? 'numeric' : undefined }); }
+  function date(time) { return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: time - Date.now() > 300 * DAY ? 'numeric' : undefined }); }
   /** What the drawing shows for that time: nothing left, the last can, or more. */
   function tally(time) { return !time ? 'quiet' : !time.days ? 'empty' : time.days <= CAN ? 'low' : 'on'; }
-  /** A lit can for every two days, half a can for one day, and the three that the next dollar would light. */
-  function light(root, days) {
-    var full = days / CAN, dollar = DOLLAR / CAN;
+  /** A lit can for every two days, half a can for one day, and the ones that the next dollar would light, or the next few. */
+  function light(root, days, dollars) {
+    var full = days / CAN, dollar = DOLLAR / CAN, next = dollars || 1;
     $$('.can', root).forEach(function (can, i) {
       can.classList.toggle('lit', i + 1 <= full);
       can.classList.toggle('half', i < full && i + 1 > full);
-      can.classList.toggle('next', i >= full && i < full + dollar);
+      can.classList.toggle('next', i >= full && i < full + dollar * next);
     });
+    var first = Math.floor(Math.ceil(full) / dollar);
     $$('.price', root).forEach(function (price, i) {
       price.classList.toggle('lit', i * dollar < full);
-      price.classList.toggle('next', i === Math.floor(Math.ceil(full) / dollar));
+      price.classList.toggle('next', i >= first && i < first + next);
     });
     root.style.setProperty('--share', Math.min(1, days / FULL));
   }
@@ -428,7 +429,7 @@
     paid().then(function (time) {
       root.dataset.tally = tally(time);
       if (!time) return;
-      words.innerHTML = time.days ? words.dataset.on.replace('{until}', time.until) : words.dataset.empty;
+      words.innerHTML = time.days ? words.dataset.on.replace('{until}', date(time.ends)) : words.dataset.empty;
       light(root, 0);
       watch(root, { threshold: .4 }, function () { pour(0, time.days, function (days) { light(root, days); }); });
     });
@@ -486,5 +487,5 @@
     $$('.reveal, .case').forEach(function (el) { seen.observe(el); });
   } else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, FULL: FULL, CAN: CAN, paid: paid, tally: tally, light: light, pour: pour, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
+  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, FULL: FULL, DOLLAR: DOLLAR, CAN: CAN, DAY: DAY, paid: paid, date: date, tally: tally, light: light, pour: pour, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
 })();

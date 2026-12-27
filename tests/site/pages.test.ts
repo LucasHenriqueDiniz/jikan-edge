@@ -67,7 +67,7 @@ describe('the pages of the site', () => {
   it.each(['support.html', 'index.html', 'examples.html'])(
     '%s draws a can for every two days of the full machine',
     (name) => {
-      const [, can, full] = read('site.js').match(/var CAN = (\d+), DOLLAR = \d+, FULL = (\d+);/) ?? [];
+      const [, can, full] = read('site.js').match(/var CAN = (\d+), DOLLAR = \d+, FULL = (\d+)/) ?? [];
       expect(read(name).match(/<g class="can"/g)).toHaveLength(Number(full) / Number(can));
     },
   );
@@ -81,6 +81,17 @@ describe('the pages of the site', () => {
 
   it('load nothing from a font or script host', () => {
     expect(pages.filter((name) => /googleapis|gstatic|<script[^>]+src="https?:/.test(read(name)))).toEqual([]);
+  });
+
+  it('says next to each amount the days it buys, with $3 chosen', () => {
+    const [, dollar, full] = read('site.js').match(/DOLLAR = (\d+), FULL = (\d+)/) ?? [];
+    const amounts = [...read('support.html').matchAll(/value="(\d)"( checked)?><b>\$(\d)<\/b> ([^<]+)</g)];
+    expect(amounts.map(([, value, checked, price, buys]) => [value, price, buys, Boolean(checked)])).toEqual(
+      ['1', '3', '5'].map((n) => {
+        const days = Number(n) * Number(dollar);
+        return [n, n, days === Number(full) ? 'a month' : `${days} days`, n === '3'];
+      }),
+    );
   });
 });
 
