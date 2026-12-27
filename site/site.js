@@ -406,12 +406,12 @@
   }
   /** The days come in one at a time, in about two seconds: `each` gets every count, and stops it all by answering false. */
   function pour(from, to, each) {
-    var pause = Math.max(16, Math.min(130, 2000 / (to - from)));
+    var step = Math.max(1, Math.ceil((to - from) / 100)), pause = Math.min(130, 2000 * step / (to - from));
     return new Promise(function (done) {
       (function next(days) {
         var last = CALM || days >= to;
         if (each(last ? to : days) === false) return;
-        if (last) done(); else setTimeout(next, pause, days + 1);
+        if (last) done(); else setTimeout(next, pause, days + step);
       })(from);
     });
   }
