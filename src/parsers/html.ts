@@ -401,6 +401,15 @@ export function rankingPosition(row: string): number | null {
   return numeric(row.match(/<span class="[^"]*-rank-text[^"]*">\s*([\d,]+)\s*<\/span>/i)?.[1] ?? null);
 }
 
+// The last line of a ranking row: "2,756,624 members", or "258,420 favorites" on the favorites tab. The word
+// says which number it is, so a word MAL has not used before is neither.
+export function rankingAudience(line: string | undefined): { members: number | null; favorites: number | null } {
+  const [, count, word] = line?.match(/([\d,]+)\s+(member|favorite)s?\b/i) ?? [];
+  const total = numeric(count ?? null);
+  const isFavorites = word?.toLowerCase() === 'favorite';
+  return { members: isFavorites ? null : total, favorites: isFavorites ? total : null };
+}
+
 // The curated "Background" section, which most titles do not have. Anchored on the heading id and
 // stopped at the next heading — not at a byte budget, which is the mistake this codebase has
 // already paid for twice in the profile parser.

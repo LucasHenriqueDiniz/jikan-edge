@@ -49,6 +49,8 @@ export interface MangaListEntry {
   startDate: string | null;
   published: DateRange;
   members: number | null;
+  /** Only on the favorites tab, which prints it in place of `members`. Null on the others. */
+  favorites: number | null;
 }
 
 // v3: relations read the `entries-table` as well as the tiles (Berserk lost its Spin-Off and Other).
@@ -61,4 +63,5 @@ export const MANGA_PARSER_VERSION = 'manga-html-v4';
 // v2: `type` was cut to its first word ("Light Novel" came out as "Light").
 // v3: titles still held HTML entities ("Omniscient Reader&#039;s Viewpoint").
 // v4: `rank` and `published`.
-export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v4';
+// v5: `favorites`, which the favorites tab used to answer in `members`.
+export const TOP_MANGA_PARSER_VERSION = 'top-manga-html-v5';
