@@ -21,6 +21,21 @@ export interface RankingQuery {
   type?: string;
 }
 
+/**
+ * A page saved before `favorites` existed holds that number in `members` when it is of the favorites tab. Such
+ * a page is still answered while MyAnimeList does not, so the number is put under its own name on the way out.
+ */
+export function withFavorites<T extends { members: number | null; favorites: number | null }>(
+  stored: T[] | null,
+  tab: string | null,
+): T[] | null {
+  if (!stored) return null;
+  return stored.map((entry) => {
+    if (entry.favorites !== undefined) return entry;
+    return tab === 'favorite' ? { ...entry, members: null, favorites: entry.members } : { ...entry, favorites: null };
+  });
+}
+
 // How far a ranking is read when one of its tabs is filtered by type: 750 places. "Airing" (339) and
 // "upcoming" (603) end before that; "by popularity" and "favorites" have tens of thousands (2026-12-24).
 export const RANKING_WALK_PAGES = 15;

@@ -86,3 +86,28 @@ describe('a title with an apostrophe or an ampersand', () => {
     ]);
   });
 });
+
+// The first two rows of `topanime.php?type=favorite`, fetched on 2026-12-27. That tab prints
+// "258,420 favorites" where the others print "1,487,685 members".
+describe('the number at the end of a row', () => {
+  const favorites = readFileSync('tests/fixtures/anime/top-anime-favorite-real.html', 'utf8');
+
+  it('is `favorites` on the favorites tab, and `members` is null there', () => {
+    expect(parseTopAnime(favorites)[0]).toMatchObject({
+      malId: 21,
+      title: 'One Piece',
+      rank: 1,
+      members: null,
+      favorites: 258_420,
+    });
+  });
+
+  it('is `members` on the others, and `favorites` is null there', () => {
+    expect(parseTopAnime(html)[0]).toMatchObject({ members: 1_487_685, favorites: null });
+  });
+
+  it('is neither when the word is another one', () => {
+    const unknown = favorites.replaceAll(' favorites', ' watchers');
+    expect(parseTopAnime(unknown)[0]).toMatchObject({ members: null, favorites: null });
+  });
+});
