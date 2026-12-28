@@ -20,7 +20,7 @@ Base URL: https://jikan.lucashdo.com
 
 No API key, no signup, no `Authorization` header. The previous hostname, `https://jikan-edge.lucas-hdo.workers.dev`, still serves the same Worker and is not scheduled for removal — existing integrations keep working without a change.
 
-**Contents** — [Quick start](#quick-start) · [Route surface](#route-surface) · [Using the API](#using-the-api) · [Rate limits](#rate-limits) · [Caching](#caching) · [Honest differences from Jikan](#honest-differences-from-jikan) · [Self-hosting](#self-hosting) · [Development](#development)
+**Contents** — [Quick start](#quick-start) · [Route surface](#route-surface) · [Using the API](#using-the-api) · [Rate limits](#rate-limits) · [Caching](#caching) · [Honest differences from Jikan](#honest-differences-from-jikan) · [Self-hosting](#self-hosting) · [Development](#development) · [Support](#support)
 
 ## Quick start
 
@@ -396,7 +396,15 @@ Every route's accepted query parameters live in [`src/http/query-contract.ts`](s
 
 ## Landing site
 
-The public site (home with a live request demo, docs, examples, service status, changelog, privacy) lives in [`site/`](site/index.html) and is served by the same Worker via Cloudflare static assets: `/` serves the site, `/v1/*` and `/health` fall through to the API. No build step: plain HTML files that share `site.css` and `site.js`, deployed together with `wrangler deploy`.
+The public site (home with a live request demo, docs, examples, service status, changelog, privacy, support) lives in [`site/`](site/index.html) and is served by the same Worker via Cloudflare static assets: `/` serves the site, `/v1/*` and `/health` fall through to the API. No build step: plain HTML files that share `site.css` and `site.js`, deployed together with `wrangler deploy`.
+
+## Support
+
+The API is free for everyone. $10 a month pays for the server, the domain, card fees and part of the maintainer's work.
+If jikan-edge saves you work, you can [buy the server a coffee](https://jikan.lucashdo.com/support): one dollar pays for
+three days, and you can give once or every month.
+
+Donating does not change your access: the routes and the limits are the same for everyone.
 
 ## Disclaimer
 

@@ -11,7 +11,7 @@ const part = (html: string, tag: string) => html.match(new RegExp(`<${tag} class
 const withoutCurrent = (html = '') => html.replaceAll(' aria-current="page"', '');
 
 describe('the pages of the site', () => {
-  it('are the seven that are known', () => {
+  it('are the eight that are known', () => {
     expect(pages.sort()).toEqual([
       '404.html',
       'changelog.html',
@@ -20,6 +20,7 @@ describe('the pages of the site', () => {
       'index.html',
       'privacy.html',
       'status.html',
+      'support.html',
     ]);
   });
 
@@ -38,8 +39,8 @@ describe('the pages of the site', () => {
   it.each(pages)('%s links only to pages and files that exist', (name) => {
     const targets = [...read(name).matchAll(/(?:href|src)="\/([^"#?]*)/g)].map((match) => match[1] ?? '');
     const missing = targets.filter((path) => {
-      // Answered by the Worker or by site/_redirects, not by a file.
-      if (path === '' || path === 'support' || path === 'health' || path.startsWith('v1/')) return false;
+      // Answered by the Worker, not by a file.
+      if (path === '' || path === 'health' || path.startsWith('v1/')) return false;
       return !existsSync(join(SITE, path)) && !existsSync(join(SITE, `${path}.html`));
     });
     expect(missing).toEqual([]);
@@ -54,14 +55,48 @@ describe('the pages of the site', () => {
     expect(missing.map(([href]) => href)).toEqual([]);
   });
 
-  it('name the donation page in one place, site/_redirects', () => {
+  it('name the donation pages in one place, support.html', () => {
     const files = [...pages, 'site.js', 'site.css', 'llms.txt'];
-    expect(files.filter((name) => /lucashdo\.com\/(?:doar|donate)|ko-fi|buymeacoffee/i.test(read(name)))).toEqual([]);
-    expect(read('_redirects')).toMatch(/^\/support https:\/\/lucashdo\.com\/donate\/jikan 302$/m);
+    expect(files.filter((name) => /lucashdo\.com\/(?:doar|donate)|ko-fi|buymeacoffee/i.test(read(name)))).toEqual([
+      'support.html',
+    ]);
+    // A redirect is answered before the page of the same name.
+    expect(existsSync(join(SITE, '_redirects'))).toBe(false);
+  });
+
+  it.each(['support.html', 'index.html', 'examples.html'])(
+    '%s draws a can for every two days of the full machine',
+    (name) => {
+      const [, can, full] = read('site.js').match(/var CAN = (\d+), DOLLAR = \d+, FULL = (\d+)/) ?? [];
+      expect(read(name).match(/<g class="can"/g)).toHaveLength(Number(full) / Number(can));
+    },
+  );
+
+  it('are in the sitemap, except the 404', () => {
+    const listed = [...read('sitemap.xml').matchAll(/<loc>https:\/\/jikan\.lucashdo\.com\/(.*)<\/loc>/g)];
+    expect(listed.map(([, path]) => `${path || 'index'}.html`).sort()).toEqual(
+      pages.filter((name) => name !== '404.html'),
+    );
   });
 
   it('load nothing from a font or script host', () => {
     expect(pages.filter((name) => /googleapis|gstatic|<script[^>]+src="https?:/.test(read(name)))).toEqual([]);
+  });
+
+  it.each(['support.html', 'examples.html'])('%s has half a price tag for each dollar of the full machine', (name) => {
+    const [, dollar, full] = read('site.js').match(/DOLLAR = (\d+), FULL = (\d+)/) ?? [];
+    expect(read(name).match(/<g class="dollar"/g)).toHaveLength(Number(full) / Number(dollar));
+  });
+
+  it('says next to each amount the days it buys, with $5 chosen', () => {
+    const [, dollar, full] = read('site.js').match(/DOLLAR = (\d+), FULL = (\d+)/) ?? [];
+    const amounts = [...read('support.html').matchAll(/value="(\d+)"( checked)?><b>\$(\d+)<\/b> ([^<]+)</g)];
+    expect(amounts.map(([, value, checked, price, buys]) => [value, price, buys, Boolean(checked)])).toEqual(
+      ['1', '5', '10'].map((n) => {
+        const days = Number(n) * Number(dollar);
+        return [n, n, days === Number(full) ? 'a month' : `${days} days`, n === '5'];
+      }),
+    );
   });
 });
 

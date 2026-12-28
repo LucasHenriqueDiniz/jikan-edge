@@ -370,6 +370,73 @@
     return '/v1/anime?q=' + encodeURIComponent(value).replace(/%20/g, '+');
   }
 
+  /* ---------- the coffee count ---------- */
+
+  // Donations pay for time: a dollar is three days, and ten dollars, a month, fill a machine of 15 cans. So a can is two
+  // days, a dollar lights one and a half, and the server drinks one every two days. Until when it is paid comes from the
+  // counter on lucashdo.com. No answer, or an answer with another price than the one the pages say, is null and shows
+  // no time at all: never a guess and never the last one seen.
+  var CAN = 2, DOLLAR = 3, FULL = 30, DAY = 864e5;
+  function paid() {
+    return fetch('https://lucashdo.com/api/goals/jikan', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).then(function (g) {
+      if (!g || g.currency !== 'USD' || g.days !== FULL || g.days / g.goal !== DOLLAR || typeof g.active !== 'boolean') return null;
+      if (!g.active) return { days: 0, ends: null };
+      var ends = Date.parse(g.until), days = Math.max(0, Math.ceil((ends - Date.now()) / DAY));
+      return isNaN(days) ? null : { days: days, ends: days ? ends : null };
+    }).catch(function () { return null; });
+  }
+  function date(time) { return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: time - Date.now() > 300 * DAY ? 'numeric' : undefined }); }
+  /** What the drawing shows for that time: nothing left, the last can, or more. */
+  function tally(time) { return !time ? 'quiet' : !time.days ? 'empty' : time.days <= CAN ? 'low' : 'on'; }
+  /** A lit can for every two days, half a can for one day, and what the next dollar would light, or the next few. The
+      halves of the price tags are a dollar each: used, next or neither. */
+  function light(root, days, dollars) {
+    var full = days / CAN, next = dollars || 1, after = full + next * DOLLAR / CAN, used = Math.ceil(days / DOLLAR);
+    $$('.can', root).forEach(function (can, i) {
+      can.classList.toggle('lit', i + 1 <= full);
+      can.classList.toggle('half', i < full && i + 1 > full);
+      can.classList.toggle('next', i + 1 > full && i < after);
+      can.classList.toggle('part', i < after && i + 1 > after);
+    });
+    $$('.dollar', root).forEach(function (dollar, i) {
+      dollar.classList.toggle('lit', i < used);
+      dollar.classList.toggle('next', i >= used && i < used + next);
+    });
+    root.style.setProperty('--share', Math.min(1, days / FULL));
+  }
+  /** The days come in one at a time, in about two seconds: `each` gets every count, and stops it all by answering false. */
+  function pour(from, to, each) {
+    var step = Math.max(1, Math.ceil((to - from) / 100)), pause = Math.min(130, 2000 * step / (to - from));
+    return new Promise(function (done) {
+      (function next(days) {
+        var last = CALM || days >= to;
+        if (each(last ? to : days) === false) return;
+        if (last) done(); else setTimeout(next, pause, days + step);
+      })(from);
+    });
+  }
+  function watch(el, options, then) {
+    new IntersectionObserver(function (entries, eye) {
+      if (entries.some(function (entry) { return entry.isIntersecting; })) { eye.disconnect(); then(el); }
+    }, options).observe(el);
+  }
+  /** An invitation to /support. It asks for the time when it is about to come into view, says it in the words of its own
+      data-on or data-empty, and lights its cans once they are on the screen. Without an answer it stays as written. */
+  function invite(root) {
+    var words = $('[data-on]', root);
+    root.dataset.tally = 'loading';
+    paid().then(function (time) {
+      root.dataset.tally = tally(time);
+      if (!time) return;
+      words.innerHTML = time.days ? words.dataset.on.replace('{until}', date(time.ends)) : words.dataset.empty;
+      light(root, 0);
+      watch(root, { threshold: .4 }, function () { pour(0, time.days, function (days) { light(root, days); }); });
+    });
+  }
+  if ('IntersectionObserver' in window) $$('[data-invite]').forEach(function (el) { watch(el, { rootMargin: '500px' }, invite); });
+
   /* ---------- page furniture ---------- */
 
   function copy(text, button, done) {
@@ -421,5 +488,5 @@
     $$('.reveal, .case').forEach(function (el) { seen.observe(el); });
   } else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
+  window.JK = { BASE: BASE, ORIGIN: ORIGIN, CALM: CALM, FULL: FULL, DOLLAR: DOLLAR, CAN: CAN, DAY: DAY, paid: paid, date: date, tally: tally, light: light, pour: pour, $: $, $$: $$, esc: esc, number: number, age: age, day: day, image: image, call: call, used: used, origin: origin, ticket: ticket, lineOf: lineOf, runner: runner, toPath: toPath, copy: copy, arrive: arrive, pace: pace, tokyo: tokyo, SKELETON: SKELETON };
 })();
