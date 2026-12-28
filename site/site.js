@@ -372,11 +372,11 @@
 
   /* ---------- the coffee count ---------- */
 
-  // Donations pay for server time: a dollar is six days, and five dollars, a month, fill a machine of 15 cans. So a can
-  // is two days, a dollar lights three, and the server drinks one every two days. Until when it is paid comes from the
+  // Donations pay for time: a dollar is three days, and ten dollars, a month, fill a machine of 15 cans. So a can is two
+  // days, a dollar lights one and a half, and the server drinks one every two days. Until when it is paid comes from the
   // counter on lucashdo.com. No answer, or an answer with another price than the one the pages say, is null and shows
   // no time at all: never a guess and never the last one seen.
-  var CAN = 2, DOLLAR = 6, FULL = 30, DAY = 864e5;
+  var CAN = 2, DOLLAR = 3, FULL = 30, DAY = 864e5;
   function paid() {
     return fetch('https://lucashdo.com/api/goals/jikan', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }).then(function (response) {
       return response.ok ? response.json() : null;
@@ -390,18 +390,19 @@
   function date(time) { return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: time - Date.now() > 300 * DAY ? 'numeric' : undefined }); }
   /** What the drawing shows for that time: nothing left, the last can, or more. */
   function tally(time) { return !time ? 'quiet' : !time.days ? 'empty' : time.days <= CAN ? 'low' : 'on'; }
-  /** A lit can for every two days, half a can for one day, and the ones that the next dollar would light, or the next few. */
+  /** A lit can for every two days, half a can for one day, and what the next dollar would light, or the next few. The
+      halves of the price tags are a dollar each: used, next or neither. */
   function light(root, days, dollars) {
-    var full = days / CAN, dollar = DOLLAR / CAN, next = dollars || 1;
+    var full = days / CAN, next = dollars || 1, after = full + next * DOLLAR / CAN, used = Math.ceil(days / DOLLAR);
     $$('.can', root).forEach(function (can, i) {
       can.classList.toggle('lit', i + 1 <= full);
       can.classList.toggle('half', i < full && i + 1 > full);
-      can.classList.toggle('next', i >= full && i < full + dollar * next);
+      can.classList.toggle('next', i + 1 > full && i < after);
+      can.classList.toggle('part', i < after && i + 1 > after);
     });
-    var first = Math.floor(Math.ceil(full) / dollar);
-    $$('.price', root).forEach(function (price, i) {
-      price.classList.toggle('lit', i * dollar < full);
-      price.classList.toggle('next', i >= first && i < first + next);
+    $$('.dollar', root).forEach(function (dollar, i) {
+      dollar.classList.toggle('lit', i < used);
+      dollar.classList.toggle('next', i >= used && i < used + next);
     });
     root.style.setProperty('--share', Math.min(1, days / FULL));
   }

@@ -83,13 +83,18 @@ describe('the pages of the site', () => {
     expect(pages.filter((name) => /googleapis|gstatic|<script[^>]+src="https?:/.test(read(name)))).toEqual([]);
   });
 
-  it('says next to each amount the days it buys, with $3 chosen', () => {
+  it.each(['support.html', 'examples.html'])('%s has half a price tag for each dollar of the full machine', (name) => {
     const [, dollar, full] = read('site.js').match(/DOLLAR = (\d+), FULL = (\d+)/) ?? [];
-    const amounts = [...read('support.html').matchAll(/value="(\d)"( checked)?><b>\$(\d)<\/b> ([^<]+)</g)];
+    expect(read(name).match(/<g class="dollar"/g)).toHaveLength(Number(full) / Number(dollar));
+  });
+
+  it('says next to each amount the days it buys, with $5 chosen', () => {
+    const [, dollar, full] = read('site.js').match(/DOLLAR = (\d+), FULL = (\d+)/) ?? [];
+    const amounts = [...read('support.html').matchAll(/value="(\d+)"( checked)?><b>\$(\d+)<\/b> ([^<]+)</g)];
     expect(amounts.map(([, value, checked, price, buys]) => [value, price, buys, Boolean(checked)])).toEqual(
-      ['1', '3', '5'].map((n) => {
+      ['1', '5', '10'].map((n) => {
         const days = Number(n) * Number(dollar);
-        return [n, n, days === Number(full) ? 'a month' : `${days} days`, n === '3'];
+        return [n, n, days === Number(full) ? 'a month' : `${days} days`, n === '5'];
       }),
     );
   });

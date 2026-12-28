@@ -400,9 +400,9 @@ The public site (home with a live request demo, docs, examples, service status, 
 
 ## Support
 
-The API is free for everyone, and the server costs $5 a month. If jikan-edge saves you work, you can
-[buy the server a coffee](https://jikan.lucashdo.com/support): one dollar pays for six days and lights three cans in the
-machine. When the cans run out, the maintainer pays the bill.
+The API is free for everyone. $10 a month pays for the server, the domain, card fees and part of the maintainer's work.
+If jikan-edge saves you work, you can [buy the server a coffee](https://jikan.lucashdo.com/support): one dollar pays for
+three days, and you can give once or every month.
 
 Donating does not change your access: the routes and the limits are the same for everyone.
 
