@@ -67,6 +67,7 @@
     <div class="side-list" id="side-list">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-27">2026-12-27</a></li>
 <li><a href="#2026-12-25">2026-12-25</a></li>
 <li><a href="#2026-12-24">2026-12-24</a></li>
 <li><a href="#2026-12-22">2026-12-22</a></li>
@@ -92,6 +93,15 @@
     </div>
   </nav>
   <div class="doc">
+<section class="entry">
+<h2 id="2026-12-27"><a href="#2026-12-27">2026-12-27</a></h2>
+<p>Published version: <code>8e78a377</code>.</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>The ranking by favorites says favorites.</strong> <code>/v1/top/anime</code> and <code>/v1/top/manga</code> have a new field, <code>favorites</code>. With <code>?filter=favorite</code> it is how many people have the title in their favorites, and it is <code>null</code> in every other ranking. <strong><code>?filter=favorite</code> no longer puts that number in <code>members</code></strong>, where it was taken for the number of people with the title in their list. MyAnimeList does not show that one there, so <code>members</code> is <code>null</code>. If your app reads favorites from <code>members</code>, read <code>favorites</code> instead. Nothing else in these answers changes. <em>Before:</em> <code>GET /v1/top/anime?filter=favorite</code> → One Piece with <code>&quot;members&quot;: 258371</code>. <em>After:</em> <code>&quot;members&quot;: null, &quot;favorites&quot;: 258420</code>.</li>
+</ul>
+</section>
+
 <section class="entry">
 <h2 id="2026-12-25"><a href="#2026-12-25">2026-12-25</a></h2>
 <p>Published version: <code>be8e4692</code>.</p>

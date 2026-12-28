@@ -3,7 +3,7 @@ import { MANGA_PARSER_VERSION, TOP_MANGA_PARSER_VERSION, type MangaDetail, type 
 import { TOP_MANGA_FILTERS, TOP_MANGA_TYPES, TOP_PAGE_SIZE } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
 import { storedTitles, type StoredTitles } from './stored-titles';
-import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
+import { parseRanking, RANKING_WALK_PAGES, type RankingQuery, withFavorites } from './top-filter';
 import type { ExternalLink, RelationEntry } from '../domain/anime';
 import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
 import { MAGAZINE_PARSER_VERSION, type Magazine } from '../domain/magazine';
@@ -205,7 +205,7 @@ export class MangaService {
       cacheKey,
       this.config.catalogTtlSeconds,
       TOP_MANGA_PARSER_VERSION,
-      () => this.catalog.get<MangaListEntry[]>(cacheKey),
+      async () => withFavorites(await this.catalog.get<MangaListEntry[]>(cacheKey), tab),
       async () => {
         const source = await this.source.getHtml(topMangaUrl(page, tab), ['ranking-list']);
         if (isPastLastPage(source, page)) {

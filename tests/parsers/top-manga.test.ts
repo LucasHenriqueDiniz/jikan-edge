@@ -55,3 +55,28 @@ describe('a title with an apostrophe', () => {
     expect(parseTopManga(row)).toMatchObject([{ malId: 143441, title: "Omniscient Reader's Viewpoint" }]);
   });
 });
+
+// The first two rows of `topmanga.php?type=favorite`, fetched on 2026-12-27. That tab prints
+// "140,336 favorites" where the others print "804,370 members".
+describe('the number at the end of a row', () => {
+  const favorites = readFileSync('tests/fixtures/manga/top-manga-favorite-real.html', 'utf8');
+
+  it('is `favorites` on the favorites tab, and `members` is null there', () => {
+    expect(parseTopManga(favorites)[0]).toMatchObject({
+      malId: 2,
+      title: 'Berserk',
+      rank: 1,
+      members: null,
+      favorites: 140_336,
+    });
+  });
+
+  it('is `members` on the others, and `favorites` is null there', () => {
+    expect(parseTopManga(html)[0]).toMatchObject({ members: 804_370, favorites: null });
+  });
+
+  it('is neither when the word is another one', () => {
+    const unknown = favorites.replaceAll(' favorites', ' watchers');
+    expect(parseTopManga(unknown)[0]).toMatchObject({ members: null, favorites: null });
+  });
+});

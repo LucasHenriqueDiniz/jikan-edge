@@ -86,7 +86,7 @@ import {
 } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
 import { storedTitles, type StoredTitles } from './stored-titles';
-import { parseRanking, RANKING_WALK_PAGES, type RankingQuery } from './top-filter';
+import { parseRanking, RANKING_WALK_PAGES, type RankingQuery, withFavorites } from './top-filter';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
 import {
   CHARACTERS_PAGE_MARKERS,
@@ -590,7 +590,7 @@ export class AnimeService {
       cacheKey,
       this.config.catalogTtlSeconds,
       TOP_ANIME_PARSER_VERSION,
-      () => this.catalog.get<TopAnimeEntry[]>(cacheKey),
+      async () => withFavorites(await this.catalog.get<TopAnimeEntry[]>(cacheKey), tab),
       async () => {
         const source = await this.source.getHtml(topAnimeUrl(page, tab), ['ranking-list']);
         if (isPastLastPage(source, page)) {

@@ -6,6 +6,21 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-27
+
+Published version: `8e78a377`.
+
+### Fixed
+
+- **The ranking by favorites says favorites.** `/v1/top/anime` and `/v1/top/manga` have a new field,
+  `favorites`. With `?filter=favorite` it is how many people have the title in their favorites, and it is
+  `null` in every other ranking. **`?filter=favorite` no longer puts that number in `members`**, where it was
+  taken for the number of people with the title in their list. MyAnimeList does not show that one there, so
+  `members` is `null`. If your app reads favorites from `members`, read `favorites` instead. Nothing else in these
+  answers changes.
+  *Before:* `GET /v1/top/anime?filter=favorite` → One Piece with `"members": 258371`.
+  *After:* `"members": null, "favorites": 258420`.
+
 ## 2026-12-25
 
 Published version: `be8e4692`.
