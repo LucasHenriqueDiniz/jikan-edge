@@ -1,5 +1,5 @@
 import jikan4 from 'jikan4.js';
-import { expect, refusal, run } from './check.mjs';
+import { expect, reads, refusal, run } from './check.mjs';
 
 const { protocol, host, pathname } = new URL(process.env.JIKAN_BASE);
 const jikan = new jikan4.Client({
@@ -42,4 +42,65 @@ await run('jikan4.js', {
     expect(error.status === 400, `a 400 and not ${error}`);
     return error.message;
   },
+  // Not here: the news, which it cannot read without the address of the discussion, the
+  // recommendations, which it cannot read without their date, and the relations of a
+  // club, which it asks for as a list with pages and never stops asking, whoever answers.
+  // MyAnimeList blocks the profile pages for the server of this API, so a user here is one already stored.
+  // It builds an object out of every answer, so each call reads the fields it needs.
+  ...reads({
+    'the staff': () => jikan.anime.getStaff(1),
+    'an episode': () => jikan.anime.getEpisode(1, 1),
+    'the topics': () => jikan.anime.getTopics(1),
+    'the videos': () => jikan.anime.getVideos(1),
+    'the episode videos': () => jikan.anime.getVideosEpisodes(1, 0, 5),
+    'the pictures': () => jikan.anime.getPictures(1),
+    'the statistics': () => jikan.anime.getStatistics(1),
+    'the recommendations': () => jikan.anime.getRecommendations(1),
+    'the updates': () => jikan.anime.getUserUpdates(1, 0, 5),
+    'the reviews': () => jikan.anime.getReviews(1, 0, 5),
+    'the relations': () => jikan.anime.getRelations(1),
+    'the themes': () => jikan.anime.getThemes(1),
+    'the links': () => jikan.anime.getExternal(1),
+    'the streaming links': () => jikan.anime.getStreamingLinks(1),
+    'the week': () => jikan.anime.listScheduled(0, 5),
+    'the characters of a manga': () => jikan.manga.getCharacters(2),
+    'the topics of a manga': () => jikan.manga.getTopics(2),
+    'the pictures of a manga': () => jikan.manga.getPictures(2),
+    'the statistics of a manga': () => jikan.manga.getStatistics(2),
+    'the recommendations of a manga': () => jikan.manga.getRecommendations(2),
+    'the updates of a manga': () => jikan.manga.getUserUpdates(2),
+    'the reviews of a manga': () => jikan.manga.getReviews(2),
+    'the relations of a manga': () => jikan.manga.getRelations(2),
+    'the links of a manga': () => jikan.manga.getExternal(2),
+    'a random manga': () => jikan.manga.random(),
+    'a character in full': () => jikan.characters.getFull(1),
+    'the anime of a character': () => jikan.characters.getAnime(1),
+    'the manga of a character': () => jikan.characters.getManga(1),
+    'the voices of a character': () => jikan.characters.getVoiceActors(1),
+    'the pictures of a character': () => jikan.characters.getPictures(1),
+    'the top characters': () => jikan.characters.listTop(0, 5),
+    'a person search': () => jikan.people.search('seki', {}, 0, 3),
+    'a person in full': () => jikan.people.getFull(1),
+    'the roles of a person': () => jikan.people.getVoiceActors(1),
+    'the pictures of a person': () => jikan.people.getPictures(1),
+    'the top people': () => jikan.people.listTop(0, 5),
+    'the producers': () => jikan.producers.list(0, 30),
+    'a producer in full': () => jikan.producers.getFull(1),
+    'the links of a producer': () => jikan.producers.getExternal(1),
+    'the magazines': () => jikan.magazines.list(0, 30),
+    'a club': () => jikan.clubs.get(1),
+    'the members of a club': () => jikan.clubs.getMembers(1),
+    'the staff of a club': () => jikan.clubs.getStaff(1),
+    'the anime reviews': () => jikan.reviews.getAnimeReviews({}, 0, 5),
+    'the manga reviews': () => jikan.reviews.getMangaReviews({}, 0, 5),
+    'the seasons': () => jikan.seasons.list(),
+    'the next season': () => jikan.seasons.getUpcoming(0, 5),
+    'a past season': () => jikan.seasons.get('fall', 2020, 0, 5),
+    'a user': () => jikan.users.get('Xinil'),
+    'a user in full': () => jikan.users.getFull('Xinil'),
+    'the statistics of a user': () => jikan.users.getStatistics('Xinil'),
+    'the favorites of a user': () => jikan.users.getFavorites('Xinil'),
+    'the updates of a user': () => jikan.users.getUpdates('Xinil'),
+    'the friends of a user': () => jikan.users.getFriends('Xinil', 0, 5),
+  }),
 });

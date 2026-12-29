@@ -1,5 +1,5 @@
 // What each client asks, written the way an app of that client would. The only thing changed is the address.
-const PAUSE_MS = 1_200;
+const PAUSE_MS = Number(process.env.JIKAN_PAUSE_MS ?? 1_200);
 
 /** Runs the checks one at a time, says what each one got and ends with an error if one failed. */
 export async function run(client, checks) {
@@ -29,3 +29,19 @@ export async function refusal(call) {
   }
   throw new Error('expected the call to fail');
 }
+
+/** One check for each call, which passes when the client reads an answer that is not empty. */
+export const reads = (calls) =>
+  Object.fromEntries(
+    Object.entries(calls).map(([name, call]) => [
+      name,
+      async () => {
+        const answer = await call();
+        const read = answer?.data ?? answer;
+        // Written out, so that every field the client keeps is read.
+        const text = JSON.stringify(read, (_, value) => (typeof value === 'bigint' ? String(value) : value));
+        expect(text !== undefined && !['null', '[]', '{}', '""'].includes(text), `something and not ${text}`);
+        return Array.isArray(read) ? `${read.length} entries` : 'read';
+      },
+    ]),
+  );

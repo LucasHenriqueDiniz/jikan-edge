@@ -40,6 +40,15 @@ CHECKS = {
     "the current season": lambda: entries(jikan.seasons(extension="now", parameters={"limit": 12}), 12),
     "the genres": lambda: jikan.genres(type="anime")["data"][0]["name"],
     "a random anime": lambda: jikan.random(type="anime")["data"]["title"],
+    "the reviews": lambda: len(jikan.anime(1, extension="reviews")["data"]),
+    "a character in full": lambda: jikan.characters(1, extension="full")["data"]["name"],
+    "a person in full": lambda: jikan.people(1, extension="full")["data"]["name"],
+    "a producer": lambda: jikan.producers(1)["data"]["titles"][0]["title"],
+    "a club": lambda: jikan.clubs(1)["data"]["name"],
+    "the week": lambda: len(jikan.schedules(day="monday")["data"]),
+    "the recommendations": lambda: len(jikan.recommendations(type="anime")["data"]),
+    "the episodes to watch": lambda: len(jikan.watch(extension="episodes")["data"]),
+    "a user": lambda: jikan.users("Xinil", extension="full")["data"]["username"],
     "an id that does not exist": lambda: refused(404, lambda: jikan.anime(99999999)),
     "an invalid request": lambda: refused(
         400, lambda: jikan.search("anime", "gundam", parameters={"limit": 50})
@@ -53,5 +62,5 @@ for name, check in CHECKS.items():
     except Exception as error:  # every check is told, whatever the one before did
         failed += 1
         print(f"FAIL  jikanpy {name}: {type(error).__name__}: {error}")
-    time.sleep(1.2)
+    time.sleep(float(os.environ.get("JIKAN_PAUSE_MS", 1200)) / 1000)
 sys.exit(1 if failed else 0)

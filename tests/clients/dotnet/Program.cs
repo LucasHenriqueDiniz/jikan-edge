@@ -24,6 +24,15 @@ static async Task<string> Refused(HttpStatusCode status, Func<Task> call)
     throw new Exception("expected the call to fail");
 }
 
+// An answer is read into the models of the library, each field with its type, before it gets here.
+static string Read<T>(T? data) => data switch
+{
+    null => throw new Exception("expected data"),
+    System.Collections.ICollection { Count: 0 } => throw new Exception("expected entries"),
+    System.Collections.ICollection some => $"{some.Count} entries",
+    _ => "read",
+};
+
 var checks = new Dictionary<string, Func<Task<string>>>
 {
     ["an anime"] = async () => (await jikan.GetAnimeAsync(1)).Data.Titles.First().Title,
@@ -43,6 +52,85 @@ var checks = new Dictionary<string, Func<Task<string>>>
     ["an id that does not exist"] = () => Refused(HttpStatusCode.NotFound, () => jikan.GetAnimeAsync(99999999)),
     ["a request that cannot be honoured"] = () => Refused(HttpStatusCode.BadRequest, () =>
         jikan.SearchAnimeAsync(new AnimeSearchConfig { OrderBy = AnimeSearchOrderBy.ScoredBy })),
+
+    // Not here, because the library refuses a null where /v1 does not keep what MyAnimeList prints: the date of
+    // GetRecentAnimeRecommendations, GetRecentMangaRecommendations and GetUserRecommendations, and the id of
+    // GetUserReviews. Nor what comes empty for these ids, or from a profile page nobody stored.
+    ["GetAnimeStaff(1)"] = async () => Read((await jikan.GetAnimeStaffAsync(1)).Data),
+    ["GetAnimeForumTopics(1)"] = async () => Read((await jikan.GetAnimeForumTopicsAsync(1)).Data),
+    ["GetAnimeVideos(1)"] = async () => Read((await jikan.GetAnimeVideosAsync(1)).Data),
+    ["GetAnimeVideosEpisodes(1)"] = async () => Read((await jikan.GetAnimeVideosEpisodesAsync(1)).Data),
+    ["GetAnimePictures(1)"] = async () => Read((await jikan.GetAnimePicturesAsync(1)).Data),
+    ["GetAnimeStatistics(1)"] = async () => Read((await jikan.GetAnimeStatisticsAsync(1)).Data),
+    ["GetAnimeMoreInfo(1)"] = async () => Read((await jikan.GetAnimeMoreInfoAsync(1)).Data),
+    ["GetAnimeRecommendations(1)"] = async () => Read((await jikan.GetAnimeRecommendationsAsync(1)).Data),
+    ["GetAnimeUserUpdates(1)"] = async () => Read((await jikan.GetAnimeUserUpdatesAsync(1)).Data),
+    ["GetAnimeRelations(1)"] = async () => Read((await jikan.GetAnimeRelationsAsync(1)).Data),
+    ["GetAnimeThemes(1)"] = async () => Read((await jikan.GetAnimeThemesAsync(1)).Data),
+    ["GetAnimeExternalLinks(1)"] = async () => Read((await jikan.GetAnimeExternalLinksAsync(1)).Data),
+    ["GetAnimeStreamingLinks(1)"] = async () => Read((await jikan.GetAnimeStreamingLinksAsync(1)).Data),
+    ["GetAnimeNews(1)"] = async () => Read((await jikan.GetAnimeNewsAsync(1)).Data),
+    ["GetAnimeEpisode(1, 1)"] = async () => Read((await jikan.GetAnimeEpisodeAsync(1, 1)).Data),
+    ["GetAnimeReviews(1, false, false)"] = async () => Read((await jikan.GetAnimeReviewsAsync(1, false, false)).Data),
+    ["GetMangaCharacters(2)"] = async () => Read((await jikan.GetMangaCharactersAsync(2)).Data),
+    ["GetMangaNews(2)"] = async () => Read((await jikan.GetMangaNewsAsync(2)).Data),
+    ["GetMangaForumTopics(2)"] = async () => Read((await jikan.GetMangaForumTopicsAsync(2)).Data),
+    ["GetMangaPictures(2)"] = async () => Read((await jikan.GetMangaPicturesAsync(2)).Data),
+    ["GetMangaStatistics(2)"] = async () => Read((await jikan.GetMangaStatisticsAsync(2)).Data),
+    ["GetMangaMoreInfo(2)"] = async () => Read((await jikan.GetMangaMoreInfoAsync(2)).Data),
+    ["GetMangaRecommendations(2)"] = async () => Read((await jikan.GetMangaRecommendationsAsync(2)).Data),
+    ["GetMangaUserUpdates(2)"] = async () => Read((await jikan.GetMangaUserUpdatesAsync(2)).Data),
+    ["GetMangaRelations(2)"] = async () => Read((await jikan.GetMangaRelationsAsync(2)).Data),
+    ["GetMangaExternalLinks(2)"] = async () => Read((await jikan.GetMangaExternalLinksAsync(2)).Data),
+    ["GetMangaReviews(2, false, false)"] = async () => Read((await jikan.GetMangaReviewsAsync(2, false, false)).Data),
+    ["GetCharacterFullData(1)"] = async () => Read((await jikan.GetCharacterFullDataAsync(1)).Data),
+    ["GetCharacterAnime(1)"] = async () => Read((await jikan.GetCharacterAnimeAsync(1)).Data),
+    ["GetCharacterManga(1)"] = async () => Read((await jikan.GetCharacterMangaAsync(1)).Data),
+    ["GetCharacterVoiceActors(1)"] = async () => Read((await jikan.GetCharacterVoiceActorsAsync(1)).Data),
+    ["GetCharacterPictures(1)"] = async () => Read((await jikan.GetCharacterPicturesAsync(1)).Data),
+    ["GetCharacter(1)"] = async () => Read((await jikan.GetCharacterAsync(1)).Data),
+    ["GetPersonFullData(1)"] = async () => Read((await jikan.GetPersonFullDataAsync(1)).Data),
+    ["GetPersonAnime(1)"] = async () => Read((await jikan.GetPersonAnimeAsync(1)).Data),
+    ["GetPersonVoiceActingRoles(1)"] = async () => Read((await jikan.GetPersonVoiceActingRolesAsync(1)).Data),
+    ["GetPersonPictures(1)"] = async () => Read((await jikan.GetPersonPicturesAsync(1)).Data),
+    ["GetPerson(1)"] = async () => Read((await jikan.GetPersonAsync(1)).Data),
+    ["GetProducerFullData(1)"] = async () => Read((await jikan.GetProducerFullDataAsync(1)).Data),
+    ["GetProducerExternalLinks(1)"] = async () => Read((await jikan.GetProducerExternalLinksAsync(1)).Data),
+    ["GetProducer(1)"] = async () => Read((await jikan.GetProducerAsync(1)).Data),
+    ["GetClubMembers(1)"] = async () => Read((await jikan.GetClubMembersAsync(1)).Data),
+    ["GetClubStaff(1)"] = async () => Read((await jikan.GetClubStaffAsync(1)).Data),
+    ["GetClubRelations(1)"] = async () => Read((await jikan.GetClubRelationsAsync(1)).Data),
+    ["GetClub(1)"] = async () => Read((await jikan.GetClubAsync(1)).Data),
+    ["GetTopManga()"] = async () => Read((await jikan.GetTopMangaAsync()).Data),
+    ["GetTopCharacters()"] = async () => Read((await jikan.GetTopCharactersAsync()).Data),
+    ["GetTopPeople()"] = async () => Read((await jikan.GetTopPeopleAsync()).Data),
+    ["GetMangaGenres()"] = async () => Read((await jikan.GetMangaGenresAsync()).Data),
+    ["GetProducers()"] = async () => Read((await jikan.GetProducersAsync()).Data),
+    ["GetMagazines()"] = async () => Read((await jikan.GetMagazinesAsync()).Data),
+    ["GetSeasonArchive()"] = async () => Read((await jikan.GetSeasonArchiveAsync()).Data),
+    ["GetUpcomingSeason()"] = async () => Read((await jikan.GetUpcomingSeasonAsync()).Data),
+    ["GetSchedule()"] = async () => Read((await jikan.GetScheduleAsync()).Data),
+    ["GetRecentAnimeReviews()"] = async () => Read((await jikan.GetRecentAnimeReviewsAsync()).Data),
+    ["GetRecentMangaReviews()"] = async () => Read((await jikan.GetRecentMangaReviewsAsync()).Data),
+    ["GetWatchRecentEpisodes()"] = async () => Read((await jikan.GetWatchRecentEpisodesAsync()).Data),
+    ["GetWatchPopularEpisodes()"] = async () => Read((await jikan.GetWatchPopularEpisodesAsync()).Data),
+    ["GetWatchRecentPromos()"] = async () => Read((await jikan.GetWatchRecentPromosAsync()).Data),
+    ["GetWatchPopularPromos()"] = async () => Read((await jikan.GetWatchPopularPromosAsync()).Data),
+    ["GetRandomManga()"] = async () => Read((await jikan.GetRandomMangaAsync()).Data),
+    ["GetRandomCharacter()"] = async () => Read((await jikan.GetRandomCharacterAsync()).Data),
+    ["GetRandomPerson()"] = async () => Read((await jikan.GetRandomPersonAsync()).Data),
+    ["GetSeason(2020, Season.Fall)"] = async () => Read((await jikan.GetSeasonAsync(2020, Season.Fall)).Data),
+    ["GetSchedule(ScheduledDay.Monday)"] = async () => Read((await jikan.GetScheduleAsync(ScheduledDay.Monday)).Data),
+    ["SearchPerson('seki')"] = async () => Read((await jikan.SearchPersonAsync("seki")).Data),
+    ["SearchUser('xinil')"] = async () => Read((await jikan.SearchUserAsync("xinil")).Data),
+    ["SearchManga('berserk')"] = async () => Read((await jikan.SearchMangaAsync("berserk")).Data),
+    ["GetUserProfile('Xinil')"] = async () => Read((await jikan.GetUserProfileAsync("Xinil")).Data),
+    ["GetUserFullData('Xinil')"] = async () => Read((await jikan.GetUserFullDataAsync("Xinil")).Data),
+    ["GetUserStatistics('Xinil')"] = async () => Read((await jikan.GetUserStatisticsAsync("Xinil")).Data),
+    ["GetUserFavorites('Xinil')"] = async () => Read((await jikan.GetUserFavoritesAsync("Xinil")).Data),
+    ["GetUserUpdates('Xinil')"] = async () => Read((await jikan.GetUserUpdatesAsync("Xinil")).Data),
+    ["GetUserAbout('Xinil')"] = async () => Read((await jikan.GetUserAboutAsync("Xinil")).Data),
+    ["GetUserFriends('Xinil')"] = async () => Read((await jikan.GetUserFriendsAsync("Xinil")).Data),
 };
 
 var failed = 0;
@@ -50,6 +138,6 @@ foreach (var (name, check) in checks)
 {
     try { Console.WriteLine($"ok    JikanDotNet {name}: {await check()}"); }
     catch (Exception error) { failed++; Console.WriteLine($"FAIL  JikanDotNet {name}: {error}"); }
-    await Task.Delay(1200);
+    await Task.Delay(int.Parse(Environment.GetEnvironmentVariable("JIKAN_PAUSE_MS") ?? "1200"));
 }
 return failed > 0 ? 1 : 0;

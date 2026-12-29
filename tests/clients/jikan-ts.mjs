@@ -1,6 +1,6 @@
 import { JikanClient } from '@tutkli/jikan-ts';
 import ky from 'ky';
-import { expect, refusal, run } from './check.mjs';
+import { expect, reads, refusal, run } from './check.mjs';
 
 const jikan = new JikanClient({ kyInstance: ky.create({ prefixUrl: process.env.JIKAN_BASE, retry: 0 }) });
 const list = (answer, count) => {
@@ -37,4 +37,18 @@ await run('jikan-ts', {
     expect(error.response.status === 400, 'a 400');
     return (await error.response.json()).messages.limit[0];
   },
+  // The types of this client are not checked when it runs, so one call of each group is enough.
+  ...reads({
+    'the news': () => jikan.anime.getAnimeNews(1, 1),
+    'the reviews': () => jikan.anime.getAnimeReviews(1),
+    'a character': () => jikan.characters.getCharacterFullById(1),
+    'a person': () => jikan.people.getPersonFullById(1),
+    'the producers': () => jikan.producers.getProducersSearch({ limit: 5 }),
+    'the magazines': () => jikan.magazines.getMagazines({ limit: 5 }),
+    'a club': () => jikan.clubs.getClubsById(1),
+    'the week': () => jikan.schedules.getSchedules({ filter: 'monday' }),
+    'the recommendations': () => jikan.recommendations.getRecentAnimeRecommendations(),
+    'the promos': () => jikan.watch.getWatchRecentPromos(),
+    'a user': () => jikan.users.getUserFullProfile('Xinil'),
+  }),
 });
