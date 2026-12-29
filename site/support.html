@@ -89,7 +89,7 @@
 <rect x="44" y="411" width="212" height="54" rx="16" fill="#0b0e14"/><g class="fallen" style="--c:#b0743c"><use href="#can" width="22" height="37" transform="translate(172 437) rotate(90) scale(1.14)"/></g><rect x="44" y="411" width="212" height="21" rx="10.5" fill="#39415a"/></svg>
       <svg class="server" viewBox="290 200 130 286">
 <g class="zzz" font-family="Bricolage Grotesque, sans-serif" font-weight="750" fill="#c3cbe0"><text x="352" y="282" font-size="20">z</text><text x="368" y="258" font-size="26">z</text><text x="388" y="228" font-size="34">z</text></g>
-<g class="body"><path fill="#4a5478" d="M326 458h18v18h5q5 0 5 5v3h-28zM376 458h18v18h5q5 0 5 5v3h-28z"/><path d="M360 310v-20" stroke="#4a5478" stroke-width="6" stroke-linecap="round"/><circle class="bulb" cx="360" cy="286" r="8"/>
+<g class="body"><path fill="#4a5478" d="M326 458h18v18h5q5 0 5 5v3h-28zM376 458h18v18h5q5 0 5 5v3h-28z"/><path d="M360 310v-20" stroke="#4a5478" stroke-width="6" stroke-linecap="round"/><circle class="bulb" cx="360" cy="286" r="8"/><g class="hat"><path fill="#6fd3c7" d="M331 307l29-54 29 54q-29 9-58 0z"/><path fill="#ffbf47" d="M350.300 271h19.400l7.500 14h-34.400z"/><circle cx="360" cy="251" r="9" fill="#ff4b33"/></g>
 <rect x="312" y="304" width="96" height="162" rx="20" fill="#f6eedc"/><path fill="#dccfb0" d="M392 304q16 2 16 20v122q0 18-16 20z"/><rect x="320" y="314" width="74" height="58" rx="14" fill="#101632"/><path fill="#ff4b33" d="M312 380h96v9h-96z"/><rect x="320" y="397" width="74" height="24" rx="9" fill="#dccfb0"/><rect x="320" y="428" width="74" height="24" rx="9" fill="#dccfb0"/><path fill="#a99c7c" d="M364 403h5v12h-5zM373 403h5v12h-5zM382 403h5v12h-5zM364 434h5v12h-5zM373 434h5v12h-5zM382 434h5v12h-5z"/>
 <g class="blink"><circle cx="331" cy="409" r="4"/><circle cx="342" cy="409" r="4"/><circle cx="353" cy="409" r="4"/><circle cx="331" cy="440" r="4"/><circle cx="342" cy="440" r="4"/><circle cx="353" cy="440" r="4"/></g>
 <g class="face asleep"><path d="M333 339q7.5 7 15 0M366 339q7.5 7 15 0"/><circle cx="357" cy="356" r="4"/></g>
@@ -103,8 +103,11 @@
   </div>
   <div class="words">
     <div class="count">
-      <p class="sum" aria-hidden="true"><b>0 days</b></p>
-      <p class="vh" role="status"></p>
+      <div class="now">
+        <p class="sum" aria-hidden="true"><b>0 days</b></p>
+        <p class="vh" role="status"></p>
+        <p class="goal"></p>
+      </div>
       <fieldset class="amounts">
         <legend class="vh">Choose an amount to see what it pays for</legend>
         <label><input type="radio" name="amount" value="1"><b>$1</b> 3 days</label>
@@ -117,7 +120,7 @@
     <p class="aside">You set the amount on Ko-fi, <br>once or every month.</p>
     <p>I'm Lucas. The API is free: no key, no sign-up. $10 a month pays for the server, the domain, card fees and part
     of my work.</p>
-    <p class="fineprint">Donating does not change your access: the routes and the limits are the same for everyone.</p>
+    <p class="fineprint">The routes and the limits are the same for everyone, donor or not.</p>
     <p class="fineprint">There are <a href="https://lucashdo.com/donate/jikan" target="_blank" rel="noopener">other ways to help</a> on my own site. They do not move this counter.</p>
   </div>
 </section>
@@ -142,16 +145,27 @@
 <script type="module">
 const { $, $$, CALM, CAN, DAY, DOLLAR, FULL } = JK;
 
-const root = $('#coffee'), sum = $('.sum', root), sub = $('.sub', root), said = $('[role=status]', root), amounts = $('.amounts', root), pile = $$('.pile use', root);
+const root = $('#coffee'), sum = $('.sum', root), goal = $('.goal', root), sub = $('.sub', root), said = $('[role=status]', root), amounts = $('.amounts', root), pile = $$('.pile use', root);
 const inDays = (days) => days + (days === 1 ? ' day' : ' days');
+const GOAL = FULL / DOLLAR, money = (dollars) => '$' + (Number.isInteger(dollars) ? dollars : dollars.toFixed(2));
 
 /* The display is a board of lamps. Each letter is five columns of seven lamps, one byte a column, top lamp first. */
-const LETTERS = { 0: '3e5149453e', 1: '427f40', 2: '4261514946', 3: '2141454b31', 4: '1814127f10', 5: '2745454539', 6: '3c4a494930', 7: '0171090503', 8: '3649494936', 9: '064949291e', '-': '080808', A: '7e1111117e', C: '3e41414122', D: '7f4141221c', E: '7f49494941', F: '7f09090901', H: '7f0808087f', I: '417f41', L: '7f40404040', N: '7f0408107f', O: '3e4141413e', P: '7f09090906', R: '7f09192946', S: '4649494931', T: '01017f0101', Y: '0708700807' };
+const LETTERS = { $: '242a7f2a12', '.': '6060', 0: '3e5149453e', 1: '427f40', 2: '4261514946', 3: '2141454b31', 4: '1814127f10', 5: '2745454539', 6: '3c4a494930', 7: '0171090503', 8: '3649494936', 9: '064949291e', '-': '080808', A: '7e1111117e', B: '7f49494936', C: '3e41414122', D: '7f4141221c', E: '7f49494941', F: '7f09090901', G: '3e4149497a', H: '7f0808087f', I: '417f41', J: '2040413f01', L: '7f40404040', M: '7f020c027f', N: '7f0408107f', O: '3e4141413e', P: '7f09090906', R: '7f09192946', S: '4649494931', T: '01017f0101', U: '3f4040403f', V: '1f2040201f', Y: '0708700807' };
 function display(text) {
   const columns = [...text].flatMap((letter) => letter === ' ' ? [0, 0] : [...LETTERS[letter].match(/../g).map((byte) => parseInt(byte, 16)), 0]);
   const left = Math.floor((76 - columns.length) / 2);
   $('.led', root).setAttribute('d', columns.flatMap((byte, x) => [0, 1, 2, 3, 4, 5, 6].filter((y) => byte >> y & 1).map((y) => `M${left + x + .5} ${y + 4.5}h0`)).join(''));
 }
+/* It says the days, and in turns the goal of the month, in the colour of the price tags: half a tag for each dollar. */
+let turns;
+function board(...texts) {
+  const say = (i) => { display(texts[i]); root.classList.toggle('on-goal', i === 1); };
+  clearInterval(turns);
+  say(0);
+  let i = 0;
+  if (texts[1] && !CALM) turns = setInterval(() => say(i = 1 - i), 4000);
+}
+$$('.dollar', root).forEach((dollar, i) => dollar.style.setProperty('--n', i));
 
 /* What the chosen amount would do is drawn over what is paid: clear cans that rock on the shelf, and then beside the
    machine. They are a drawing each, for the browser to rock them without drawing the machine again. */
@@ -172,39 +186,48 @@ function promise() {
     can.classList.toggle('half', on && i + 1 > after);
     if (on) can.style.setProperty('--k', n++);
   });
-  if (settled && shown) JK.light(root, paid, dollars);
+  if (settled && shown) JK.light(root, paid, dollars, shown.goal?.raised);
 }
 amounts.addEventListener('change', promise);
 
 let shown = null, asked = 0, turn = 0;
 async function show(time) {
-  const mine = ++turn, from = shown && time ? Math.min(shown.days, time.days) : 0;
+  const mine = ++turn, from = shown && time ? Math.min(shown.days, time.days) : 0, had = shown?.goal?.raised ?? 0;
   shown = time;
+  delete root.dataset.goal;
+  goal.hidden = !time?.goal;
   if (!time) {
     root.dataset.tally = 'quiet';
     JK.light(root, 0);
     pile.forEach((can) => can.classList.remove('in'));
-    display('OPEN 24H');
+    board('OPEN 24H');
     sum.textContent = said.textContent = 'No count right now';
     promise();
     return;
   }
-  const { days } = time, until = days && JK.date(time.ends), state = JK.tally(time);
+  const { days } = time, until = days && JK.date(time.ends), state = JK.tally(time), { month, raised } = time.goal ?? {}, met = raised >= GOAL;
+  if (month) goal.innerHTML = `${month} goal${met ? ' met' : ''}: <b${raised ? '' : ' class="none"'}>${money(raised)}</b>${met ? '' : ` of $${GOAL}`}<small>${met ? 'Dollars still add days. New goal on the 1st.' : 'It starts over on the 1st. Paid days carry over.'}</small>`;
+  // The dollars of the month come in with the days. A new month has fewer than the last one had, and starts from there.
+  const start = Math.min(had, raised), given = (now) => month && start + (raised - start) * (days > from ? (now - from) / (days - from) : 1);
+  const says = (now) => days ? `${inDays(now)} ${state === 'low' ? 'left' : 'paid'}`.toUpperCase() : 'INSERT COIN', short = month?.slice(0, 3).toUpperCase();
   said.textContent = days ? `${inDays(days)} paid, until ${until}.` : 'No days are paid right now.';
   root.dataset.tally = days ? 'count' : 'empty';
   promise();
   await JK.pour(from, days, (now) => {
     if (mine !== turn) return false;
-    JK.light(root, now, chosen());
+    JK.light(root, now, chosen(), given(now));
     // Cans that do not fit in the machine wait beside it.
     pile.forEach((can, i) => can.classList.toggle('in', i < Math.floor((now - FULL) / CAN)));
     sum.innerHTML = `<b>${inDays(now)}</b><span>${days ? `paid, until<br>${until}` : 'paid<br>right now'}</span>`;
-    display(!days ? 'INSERT COIN' : `${inDays(now)} ${state === 'low' ? 'left' : 'paid'}`.toUpperCase());
+    board(says(now));
   });
   if (!CALM && days) await new Promise((resolve) => setTimeout(resolve, 350));
   if (mine !== turn) return;
   root.dataset.tally = state;
+  if (met) root.dataset.goal = 'met';
   promise();
+  // With cents there is no room for the month.
+  if (month) board(says(days), met ? `${short} GOAL MET` : `${Number.isInteger(raised) ? `${short} ` : ''}${money(raised)} OF $${GOAL}`);
 }
 async function update() {
   asked = Date.now();
