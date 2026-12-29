@@ -82,7 +82,7 @@ var checks = new Dictionary<string, Func<Task<string>>>
     ["GetMangaUserUpdates(2)"] = async () => Read((await jikan.GetMangaUserUpdatesAsync(2)).Data),
     ["GetMangaRelations(2)"] = async () => Read((await jikan.GetMangaRelationsAsync(2)).Data),
     ["GetMangaExternalLinks(2)"] = async () => Read((await jikan.GetMangaExternalLinksAsync(2)).Data),
-    ["GetMangaReviews(2, false, false)"] = async () => Read((await jikan.GetMangaReviewsAsync(2, false, false)).Data),
+    ["GetMangaReviews(1, false, false)"] = async () => Read((await jikan.GetMangaReviewsAsync(1, false, false)).Data),
     ["GetCharacterFullData(1)"] = async () => Read((await jikan.GetCharacterFullDataAsync(1)).Data),
     ["GetCharacterAnime(1)"] = async () => Read((await jikan.GetCharacterAnimeAsync(1)).Data),
     ["GetCharacterManga(1)"] = async () => Read((await jikan.GetCharacterMangaAsync(1)).Data),
