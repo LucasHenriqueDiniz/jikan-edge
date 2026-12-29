@@ -5,7 +5,8 @@ import type { Magazine } from '../../../domain/magazine';
 import type { ProducerDetail } from '../../../domain/producer';
 import type { ProducerFull } from '../../../domain/producer-full';
 import type { ProducerListEntry } from '../../../domain/producer-list';
-import { jpgImage, links, malPage, printedDay, slug } from './common';
+import { printedDay } from '../../../parsers/printed-date';
+import { jpgImage, links, malPage, slug } from './common';
 
 const company = (malId: number, name: string) => `https://myanimelist.net/anime/producer/${malId}/${slug(name)}`;
 
@@ -35,7 +36,7 @@ export const magazine = ({ malId, name, url, count }: Magazine) => ({ mal_id: ma
 
 const clubPage = (malId: number) => `https://myanimelist.net/clubs.php?cid=${malId}`;
 
-/** The list prints no category, date or access. */
+/** The list prints no category, date or access: they are on the club's own page. */
 export function clubRow(entry: ClubListEntry) {
   return {
     mal_id: entry.malId,
@@ -45,15 +46,16 @@ export function clubRow(entry: ClubListEntry) {
     members: entry.members,
     category: null as string | null,
     created: null as string | null,
-    access: null,
+    access: null as string | null,
   };
 }
 
 export function club(detail: ClubDetail) {
   return {
-    ...clubRow({ ...detail, imageUrl: null, description: null }),
+    ...clubRow({ ...detail, description: null }),
     category: detail.category?.toLowerCase() ?? null,
     created: printedDay(detail.created),
+    access: detail.access,
   };
 }
 

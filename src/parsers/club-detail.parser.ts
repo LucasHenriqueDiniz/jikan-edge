@@ -1,6 +1,6 @@
 ﻿import { z } from 'zod';
 import type { ClubDetail, ClubStaffMember } from '../domain/club';
-import { canonicalUrl, capture, decodeHtml, labelValue, numeric, ParserError } from './html';
+import { canonicalUrl, capture, decodeHtml, imageFrom, labelValue, numeric, ParserError } from './html';
 
 export const staffMemberSchema = z.object({
   username: z.string().min(1),
@@ -11,13 +11,18 @@ export const clubDetailSchema = z.object({
   malId: z.number().int().positive(),
   url: z.string().url().nullable(),
   title: z.string().min(1),
+  imageUrl: z.string().url().nullable(),
   members: z.number().nullable(),
   pictures: z.number().nullable(),
   category: z.string().nullable(),
   created: z.string().nullable(),
+  access: z.string().nullable(),
   staff: z.array(staffMemberSchema),
   fetchedAt: z.string().datetime(),
 });
+
+// The club's own picture is right above its figures. The pictures its members added are elsewhere on the page.
+const CLUB_IMAGE = /(<img[^>]*>)\s*<\/div>\s*<div id="profileRows">/i;
 
 // Mirrors club-members.parser.ts: username is the anchor's own text (MAL usernames are already
 // URL-safe), not a slug reconstructed from a display name — the mistake genre-taxonomy/producers-
@@ -46,10 +51,12 @@ export function parseClubDetail(html: string, malId: number, fetchedAt = new Dat
     // A club page carries no <link rel="canonical"> — only og:url, in the `clubs.php?cid=` form.
     url: canonicalUrl(html.slice(0, 60_000)),
     title: capture(html.slice(0, 60_000), /<h1 class="h1">([^<]+)<\/h1>/i) ?? '',
+    imageUrl: imageFrom(html.match(CLUB_IMAGE)?.[1] ?? ''),
     members: numeric(labelValue(stats, 'Members')),
     pictures: numeric(labelValue(stats, 'Pictures')),
     category: labelValue(stats, 'Category'),
     created: labelValue(stats, 'Created'),
+    access: html.match(/Club Type<\/div>\s*This is an? (\w+) club/i)?.[1].toLowerCase() ?? null,
     staff: extractStaff(html),
     fetchedAt,
   };

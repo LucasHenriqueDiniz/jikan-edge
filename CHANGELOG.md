@@ -8,7 +8,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-29
 
-Published version: to be confirmed.
+Published versions: `14442f44` (the format of Jikan at `/v4`); to be confirmed (the new fields, and
+the trailer); to be confirmed (the guide).
 
 ### Added
 
@@ -22,6 +23,26 @@ Published version: to be confirmed.
 - **A guide for an app made for Jikan.**
   [`/jikan-api-alternative`](https://jikan.lucashdo.com/jikan-api-alternative) has the line to change, how to give the
   new address to four client libraries, and where the answers are not the same.
+- **New fields, from pages the API already read.** No field that existed changes.
+  - `/v1/recommendations/anime`, `/v1/recommendations/manga` and `/v1/users/{user}/recommendations`: `date`.
+  - `/v1/anime/{id}/news`, `/v1/manga/{id}/news` and `/v1/people/{id}/news`: `forumUrl` and `comments`.
+  - `/v1/anime/{id}/forum` and `/v1/manga/{id}/forum`: `lastPostDate`.
+  - `/v1/anime/{id}/episodes`: `titleRomaji` and `forumUrl`.
+  - `/v1/anime/{id}/videos`: `songTitle` and `songArtist` in each of `musicVideos`.
+  - `/v1/clubs/{id}`: `imageUrl` and `access`.
+  - `/v1/watch/episodes` and `/v1/watch/episodes/popular`: `paidEpisodes` and `regionLocked`.
+
+  `date` and `lastPostDate` are in UTC, worked out when the page was read. What was cached before has `null` in these
+  fields until it refreshes. `/v4` fills the same fields of Jikan's.
+  *Before:* `GET /v1/recommendations/anime` → `"username": "…"`. *After:* `"username": "…", "date": "2026-12-29T14:50:00+00:00"`.
+
+### Fixed
+
+- **The trailer of the most popular anime is back.** `trailer` was `null` in `/v1/anime/{id}` and
+  `/v1/anime/{id}/full` for titles with a long page, such as One Piece, Death Note and Jujutsu Kaisen, although
+  MyAnimeList shows the video. An anime already cached gets it when it refreshes.
+  *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
+  *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
 
 ## 2026-12-27
 

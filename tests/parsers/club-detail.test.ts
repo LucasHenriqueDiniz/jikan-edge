@@ -17,7 +17,18 @@ describe('club detail parser', () => {
     expect(detail.created).toBe('Mar 29, 2007');
     expect(detail.staff).toEqual([
       { username: 'Xinil', url: 'https://myanimelist.net/profile/Xinil', role: 'President' },
-      { username: 'daya', url: 'https://myanimelist.net/profile/daya', role: 'Secretary' },
+      { username: 'ExampleUser', url: 'https://myanimelist.net/profile/ExampleUser', role: 'Secretary' },
     ]);
+  });
+
+  // The right column of club 1, read on 2026-12-29.
+  it('has the picture of the club and who can see it', () => {
+    const real = readFileSync('tests/fixtures/clubs/detail-image-real.html', 'utf8');
+    expect(parseClubDetail(real, 1)).toMatchObject({
+      imageUrl: 'https://cdn.myanimelist.net/images/clubs/16/222057.jpg',
+      access: 'public',
+      members: 1403,
+    });
+    expect(parseClubDetail(html, 1)).toMatchObject({ imageUrl: null, access: 'public' });
   });
 });

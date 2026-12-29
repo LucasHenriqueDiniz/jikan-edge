@@ -53,9 +53,9 @@ var checks = new Dictionary<string, Func<Task<string>>>
     ["a request that cannot be honoured"] = () => Refused(HttpStatusCode.BadRequest, () =>
         jikan.SearchAnimeAsync(new AnimeSearchConfig { OrderBy = AnimeSearchOrderBy.ScoredBy })),
 
-    // Not here, because the library refuses a null where /v1 does not keep what MyAnimeList prints: the date of
-    // GetRecentAnimeRecommendations, GetRecentMangaRecommendations and GetUserRecommendations, and the id of
-    // GetUserReviews. Nor what comes empty for these ids, or from a profile page nobody stored.
+    // Not here: what comes empty for these ids, or from a profile page nobody stored.
+    ["GetRecentAnimeRecommendations()"] = async () => Read((await jikan.GetRecentAnimeRecommendationsAsync()).Data),
+    ["GetRecentMangaRecommendations()"] = async () => Read((await jikan.GetRecentMangaRecommendationsAsync()).Data),
     ["GetAnimeStaff(1)"] = async () => Read((await jikan.GetAnimeStaffAsync(1)).Data),
     ["GetAnimeForumTopics(1)"] = async () => Read((await jikan.GetAnimeForumTopicsAsync(1)).Data),
     ["GetAnimeVideos(1)"] = async () => Read((await jikan.GetAnimeVideosAsync(1)).Data),
@@ -135,6 +135,8 @@ if (Environment.GetEnvironmentVariable("JIKAN_PROFILES") == "1")
     checks["GetUserFullData('Xinil')"] = async () => Read((await jikan.GetUserFullDataAsync("Xinil")).Data);
     checks["GetUserFavorites('Xinil')"] = async () => Read((await jikan.GetUserFavoritesAsync("Xinil")).Data);
     checks["GetUserAbout('Xinil')"] = async () => Read((await jikan.GetUserAboutAsync("Xinil")).Data);
+    checks["GetUserRecommendations('Xinil')"] = async () => Read((await jikan.GetUserRecommendationsAsync("Xinil")).Data);
+    checks["GetUserReviews('Xinil')"] = async () => Read((await jikan.GetUserReviewsAsync("Xinil")).Data);
     checks["GetUserFriends('Xinil')"] = async () => Read((await jikan.GetUserFriendsAsync("Xinil")).Data);
 }
 

@@ -16,6 +16,8 @@ describe('news parser', () => {
       url: 'https://myanimelist.net/news/69976885',
       date: 'Oct 10, 2023 6:34 AM',
       author: 'Aiimee',
+      forumUrl: 'https://myanimelist.net/forum/?topicid=2122591',
+      comments: 1,
     });
     expect(items[0].excerpt).toContain('North American anime releases for October');
   });
@@ -40,9 +42,15 @@ describe('news parser', () => {
       date: 'Jul 1, 2013 1:44 PM',
       author: 'Brand',
     });
+    expect(items.every((item) => item.forumUrl !== null && Number(item.comments) > 1)).toBe(true);
     expect(items[index - 1].malId).not.toBe(23155607);
     expect(items[index - 1].imageUrl).not.toBeNull();
     expect(new Set(items.map((item) => item.malId)).size).toBe(13);
+  });
+
+  it('keeps an item with no discussion', () => {
+    const [item] = parseNews(html.replace(/ \| <a href="\/forum[^<]*<\/a>/, ''));
+    expect(item).toMatchObject({ author: 'Aiimee', forumUrl: null, comments: null });
   });
 
   it('refuses a page without the news heading', () => {

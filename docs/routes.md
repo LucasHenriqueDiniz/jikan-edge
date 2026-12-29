@@ -898,6 +898,32 @@ Three `GET` pairs fired the same way answered `200` twice each, with the same `d
 
 **The first version waited out a refresh that had already failed.** The other request releases the lease when its refresh ends, written or not, and one that ends without writing anything failed — MyAnimeList answered 404, or did not answer. Shipped as `5774f35e`, a `GET` and a `HEAD` together for anime `99999991` in production: the `HEAD` fetched and got its `404` in 1.87 s, the `GET` waited the full five seconds and answered `503 REFRESH_IN_PROGRESS` at 6.9 s, where before the wait it got that `503` in ~0.3 s. Each look now also tries the lease when the row has not landed; once it is free, the waiting request refreshes itself and answers what MyAnimeList says. On the preview D1, four such pairs on ids that do not exist answered `404` to both requests, the waiting one in 1.3–2.6 s; two pairs on real uncached pages still answered `200` to both. A free lease does not prove the other refresh failed, though: its write and its release can both land between a waiting request's look and its try for the lease, so the request that takes it looks at the row once more before fetching. Without that look, a simulation of 4,000 pairs whose first fetch succeeded, with 30–150 ms per D1 call, fetched the same page twice in 89, and answered the second fetch's error over the value already stored; with it, in none. Several waiting requests take turns: one fetch at a time per key, and whoever has not had the lease by the end of the five seconds gets the `503`. A try that loses the lease reads one row and writes none (local D1).
 
+## What the pages also print (2026-12-29)
+
+Fields that were on pages this API already read, and that it did not keep. No request to MyAnimeList was added, and
+no other field changed.
+
+| Route | New fields | Where the page has it |
+|---|---|---|
+| `recommendations/anime`, `recommendations/manga`, `users/:username/recommendations` | `date` | `Anime rec by X - 46 minutes ago`, or a day alone |
+| `anime/:id/news`, `manga/:id/news`, `people/:id/news` | `forumUrl`, `comments` | `Discuss (13 comments)` |
+| `anime/:id/forum`, `manga/:id/forum` | `lastPostDate` | under the user of the last post: `Yesterday, 12:31 AM` |
+| `anime/:id/episodes` | `titleRomaji`, `forumUrl` | `Rintarou to Kaoruko (凛太郎と薫子)`, and the link of the number of replies |
+| `anime/:id/videos` | `musicVideos[].songTitle`, `musicVideos[].songArtist` | `"Re:member" by FLOW`, below the video |
+| `clubs/:id` | `imageUrl`, `access` | the picture above the figures, and `This is a public club.` |
+| `watch/episodes`, `watch/episodes/popular` | `paidEpisodes`, `regionLocked` | the mark titled `Paid`, and the class `is_blocked` of the block |
+
+**Times.** `date` and `lastPostDate` are ISO 8601 in UTC. MyAnimeList prints them in Pacific time or relative to now, so
+they are worked out when the page is read, and an answer from the cache keeps the same time. A day with no time
+is midnight UTC.
+
+**`paidEpisodes`** has the names in `episodes` that are paid. **`regionLocked`** is what MyAnimeList shows this server, and
+may differ where you are.
+
+**Rows stored before.** The parser versions did not change, so nothing is fetched again for this: a row gets the fields
+when it refreshes, within six hours of being asked for, and answers `null` in them until then. The version published
+before reads the new rows, because it answers a stored entry as it is.
+
 ## Jikan's format at `/v4`
 
 Since 2026-12-29, `https://jikan.lucashdo.com/v4` answers the routes, parameters, fields, pages and errors of Jikan's v4 API, for
@@ -953,19 +979,17 @@ Everything not listed is filled. "Built" is an address or a label put together f
 | every anime | `trailer.images` | built from the YouTube id; `null` without one |
 | every relation | `entry[].url` | built from the id and the title |
 | `/anime`, `/manga`, `/top/*`, `/seasons/*`, `/schedules` | what the list does not print, for a title that is not stored | `null` or `[]`; `airing` and `publishing` follow from the dates the list prints, because typed clients read them as booleans |
-| `/anime/{id}/episodes` | `title_romanji`, `forum_url` | `null` |
 | `/anime/{id}/episodes/{episode}` | `url` | built |
-| `/anime/{id}/news`, `/manga/{id}/news` | `forum_url`, `comments` | `null`; `author_url` is built |
-| `/anime/{id}/forum`, `/manga/{id}/forum` | `last_comment.url`, `last_comment.date` | `null`; `author_url` is built |
-| `/anime/{id}/videos` | `music_videos[].meta` | both fields `null` |
+| `/anime/{id}/news`, `/manga/{id}/news` | `author_url` | built |
+| `/anime/{id}/forum`, `/manga/{id}/forum` | `author_url`, `last_comment.url` | built |
 | `/characters`, `/people`, `/top/people` | what the list does not print, for an entry that is not stored | `null` or `[]` |
 | `/people/{id}`, `/top/people` | `birthday` without a year | `null` |
-| `/clubs`, `/clubs/{id}` | `access`; `images` on the detail; `category` and `created` on the list | `null` |
+| `/clubs` | `category`, `created`, `access` | `null`; they are on `/clubs/{id}` |
 | `/producers` | `titles` | the main name alone; the others are on `/producers/{id}` |
 | `/producers` | `about`; and `established`, `favorites`, `images` for a company that is not stored | `null` |
-| `/watch/episodes*` | `region_locked`, `episodes[].premium` | `false` |
-| `/recommendations/*`, `/users/{username}/recommendations` | `date` | `null` |
-| `/users/{username}/reviews` | `mal_id`, `url` | `null` |
+| `/watch/episodes*` | `region_locked` | whether the title is blocked where this server reads the page |
+| `/users/{username}/reviews` | `mal_id`, `url` | `null` in a copy stored before /v1 kept them, and the blocked pages do not update |
+| the fields of "What the pages also print", above | in a row stored before them | `null`, or `false` for `premium` and `region_locked`, until the row refreshes |
 | `/users/{username}`, `/users/{username}/full` | `mal_id`, `external` | `null` and `[]` |
 | `/users/{username}/statistics`, counted from the lists | days, rewatched, reread, volumes read | `null` |
 
@@ -983,9 +1007,10 @@ Each one is a `404` that says why.
 ### Clients
 
 With only the address changed: `@tutkli/jikan-ts` and `jikanpy-v4` read every route tried.
-`jikan4.js` and JikanDotNet read all but the ones where they refuse a `null`: the news and the recommendations
-in `jikan4.js`, the recommendations and the reviews of a user in JikanDotNet. `jikan4.js` also asks for the
-relations of a club for ever, whoever answers. `tests/clients/` runs the four.
+So do `jikan4.js` and JikanDotNet, but they refuse a `null` in a few fields: a row stored before /v1 kept the date of
+a recommendation or the discussion of a news item breaks them until it refreshes, and so does an old copy of the
+reviews of a user in JikanDotNet. `jikan4.js` also asks for the relations of a club for ever, whoever answers.
+`tests/clients/` runs the four.
 
 ## Rate limiting
 

@@ -42,13 +42,16 @@ await run('jikan4.js', {
     expect(error.status === 400, `a 400 and not ${error}`);
     return error.message;
   },
-  // Not here: the news, which it cannot read without the address of the discussion, the
-  // recommendations, which it cannot read without their date, and the relations of a
-  // club, which it asks for as a list with pages and never stops asking, whoever answers.
+  // Not here: the relations of a club, which it asks for as a list with pages and never stops
+  // asking, whoever answers.
   // It builds an object out of every answer, so each call reads the fields it needs.
   ...reads({
     'the staff': () => jikan.anime.getStaff(1),
     'an episode': () => jikan.anime.getEpisode(1, 1),
+    'the news': () => jikan.anime.getNews(1, 0, 5),
+    'the news of a manga': () => jikan.manga.getNews(2, 0, 5),
+    'the recent recommendations': () => jikan.recommendations.getAnimeRecommendations(0, 5),
+    'the recent recommendations of manga': () => jikan.recommendations.getMangaRecommendations(0, 5),
     'the topics': () => jikan.anime.getTopics(1),
     'the videos': () => jikan.anime.getVideos(1),
     'the episode videos': () => jikan.anime.getVideosEpisodes(1, 0, 5),
@@ -102,6 +105,7 @@ await run('jikan4.js', {
       'a user': () => jikan.users.get('Xinil'),
       'a user in full': () => jikan.users.getFull('Xinil'),
       'the favorites of a user': () => jikan.users.getFavorites('Xinil'),
+      'the recommendations of a user': () => jikan.users.getRecommendations('Xinil', 0, 5),
       'the friends of a user': () => jikan.users.getFriends('Xinil', 0, 5),
     }),
   }),

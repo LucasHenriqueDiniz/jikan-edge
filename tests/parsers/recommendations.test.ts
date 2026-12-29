@@ -17,6 +17,18 @@ describe('recommendations parser', () => {
     });
     expect(entries[0].content).toContain('upper class all girls boarding school');
   });
+
+  it('counts `3 hours ago` from when the page was read', () => {
+    const [entry] = parseRecommendations(html, false, '2026-12-29T15:36:00.000Z');
+    expect(entry.date).toBe('2026-12-29T12:36:00+00:00');
+  });
+
+  it('keeps a recommendation with no date', () => {
+    expect(parseRecommendations(html.replace(' - 3 hours ago', ''))[0]).toMatchObject({
+      username: 'TownsAndCities',
+      date: null,
+    });
+  });
 });
 
 // One card of `recommendations.php?s=recentrecs&t=anime&show=100`, fetched on 2026-12-22, with the
@@ -24,6 +36,10 @@ describe('recommendations parser', () => {
 // times before the `<strong>` that holds it, 1,605 characters after the side's own anchor.
 describe('a recommendation with a very long title', () => {
   const card = readFileSync('tests/fixtures/recommendations/anime-long-title-real.html', 'utf8');
+
+  it('has the day it was written', () => {
+    expect(parseRecommendations(card)[0].date).toBe('2026-12-07T00:00:00+00:00');
+  });
 
   it('is kept, with both titles whole', () => {
     const entries = parseRecommendations(card);

@@ -4,18 +4,9 @@ import type { PersonDetail } from '../../../domain/person';
 import type { PersonFull } from '../../../domain/person-full';
 import type { PublishedManga, StaffPosition, VoiceActingRole } from '../../../domain/person-media';
 import type { VoiceActor } from '../../../domain/voice-actor';
+import { printedDay } from '../../../parsers/printed-date';
 import { character } from './character';
-import {
-  characterMeta,
-  givenNameFirst,
-  jpgImage,
-  type Media,
-  malPage,
-  personMeta,
-  printedDay,
-  titleMeta,
-  written,
-} from './common';
+import { characterMeta, givenNameFirst, jpgImage, type Media, malPage, personMeta, titleMeta, written } from './common';
 
 export interface PersonRow {
   malId: number;

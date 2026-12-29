@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { NewsItem } from '../domain/news';
-import { decodeHtml, imageFrom, ParserError } from './html';
+import { decodeHtml, imageFrom, numeric, ParserError } from './html';
 
 export const newsSchema = z.object({
   malId: z.number().int().positive(),
@@ -10,6 +10,8 @@ export const newsSchema = z.object({
   excerpt: z.string().nullable(),
   date: z.string().nullable(),
   author: z.string().nullable(),
+  forumUrl: z.string().url().nullable(),
+  comments: z.number().nullable(),
 });
 
 // The same heading as NEWS_PAGE_MARKERS: the list starts right after it, on every news page.
@@ -48,7 +50,18 @@ export function parseNews(html: string): NewsItem[] {
     const dateBlock = block.match(/class="lightLink spaceit">([\s\S]*?)<\/p>/i)?.[1] ?? '';
     const date = decodeHtml(dateBlock.split(' by ')[0] ?? '') || null;
     const author = decodeHtml(dateBlock.match(/href="\/profile\/[^"]*">([^<]+)<\/a>/i)?.[1] ?? '') || null;
-    const candidate = { malId, title, url: `https://myanimelist.net/news/${malId}`, imageUrl, excerpt, date, author };
+    const [, topicId, discuss] = dateBlock.match(/href="\/forum\/\?topicid=(\d+)">([^<]*)<\/a>/i) ?? [];
+    const candidate = {
+      malId,
+      title,
+      url: `https://myanimelist.net/news/${malId}`,
+      imageUrl,
+      excerpt,
+      date,
+      author,
+      forumUrl: topicId ? `https://myanimelist.net/forum/?topicid=${topicId}` : null,
+      comments: numeric(discuss?.match(/([\d,]+) comments?/i)?.[1] ?? null),
+    };
     const parsed = newsSchema.safeParse(candidate);
     if (parsed.success) items.push(parsed.data);
   }

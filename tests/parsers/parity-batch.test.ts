@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseProducersList } from '../../src/parsers/producers-list.parser';
 import { parseSeasonArchive } from '../../src/parsers/season-archive.parser';
+import { storedVideos, type TitleVideos } from '../../src/domain/videos';
 import { parseTitleVideos } from '../../src/parsers/videos.parser';
 import { parseEpisodeDetail } from '../../src/parsers/episode-detail.parser';
 import { parseAnimeUserUpdates } from '../../src/parsers/title-userupdates.parser';
@@ -88,6 +89,21 @@ describe('title videos parser', () => {
     <section><div class="video-list-outer po-r pv"><a class="iframe js-fancybox-video video-list di-ib po-r" href="https://www.youtube-nocookie.com/embed/pv1"><img data-src="https://cdn.myanimelist.net/pv.jpg" data-title="PV&#x20;1"></a></div></section>
   </body></html>`;
 
+  // The first two music videos of anime 20, read on 2026-12-29.
+  it('has the song of a music video', () => {
+    const { musicVideos } = parseTitleVideos(readFileSync('tests/fixtures/videos/music-videos-real.html', 'utf8'));
+    expect(musicVideos.map(({ title, songTitle, songArtist }) => [title, songTitle, songArtist])).toEqual([
+      ['OP 2 (Artist ver.)', 'Haruka Kanata (遥か彼方)', 'Asian Kung-fu Generation'],
+      ['OP 8 (Artist ver.)', 'Re:member', 'FLOW'],
+    ]);
+  });
+
+  it('has the song as null in a page stored before it was read', () => {
+    const { songTitle, songArtist, ...old } = parseTitleVideos(html).musicVideos[0];
+    const stored = { promos: [], episodes: [], musicVideos: [old] } as unknown as TitleVideos;
+    expect(storedVideos(stored).musicVideos).toEqual([{ ...old, songTitle: null, songArtist: null }]);
+  });
+
   it('extracts episodes, music videos, and trailers into separate buckets', () => {
     const videos = parseTitleVideos(html);
     expect(videos.episodes).toEqual([
@@ -103,6 +119,8 @@ describe('title videos parser', () => {
         title: 'MV 1',
         videoUrl: 'https://www.youtube-nocookie.com/embed/mv1',
         imageUrl: 'https://cdn.myanimelist.net/mv.jpg',
+        songTitle: null,
+        songArtist: null,
       },
     ]);
     expect(videos.promos).toEqual([

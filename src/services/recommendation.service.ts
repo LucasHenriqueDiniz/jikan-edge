@@ -1,5 +1,9 @@
 import type { RuntimeConfig } from '../config/env';
-import { RECOMMENDATION_PARSER_VERSION, type RecommendationEntry } from '../domain/recommendation';
+import {
+  RECOMMENDATION_PARSER_VERSION,
+  type RecommendationEntry,
+  storedRecommendation,
+} from '../domain/recommendation';
 import { parseRecommendations } from '../parsers/recommendations.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -7,6 +11,7 @@ import { recommendationsUrl } from '../source/mal-urls';
 import {
   type CacheDeps,
   isPastLastPage,
+  mapData,
   type ServiceResponse,
   sourceError,
   storeEmptyPage,
@@ -34,7 +39,7 @@ export class RecommendationService {
   ): Promise<ServiceResponse<RecommendationEntry[]>> {
     // Always suffixed, including page 1 — see the note in review.service.ts and migration 0011.
     const cacheKey = `catalog:recommendations:${type}:page:${page}`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
@@ -53,6 +58,7 @@ export class RecommendationService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(storedRecommendation));
   }
 
   anime(page: number, requestId: string): Promise<ServiceResponse<RecommendationEntry[]>> {
