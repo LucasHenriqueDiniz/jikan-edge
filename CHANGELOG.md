@@ -10,7 +10,9 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
 the trailer); `35e315c5` (the guide, the home page and the support page); to be
-confirmed (the texts).
+confirmed (self-hosting and the docs page, which change no answer); to be confirmed
+(the statistics); to be confirmed
+(the texts).
 
 ### Added
 
@@ -49,6 +51,24 @@ confirmed (the texts).
   `/v1` and `/v4` at once, also for what was cached before. A `<` or a `&` that is part of the text does not change.
   *Before:* `GET /v1/users/{username}/reviews` → `"an all around &quot;fun&quot; manga"`.
   *After:* `"an all around \"fun\" manga"`.
+- **The statistics of a title with a long page are back.** `/v1/anime/{id}/statistics` answered `null` in every
+  number and no score for titles such as Tenki no Ko, although MyAnimeList shows them. The same limit no longer
+  applies to the details of an anime, a manga, a person or a producer, where no field had been lost. An entry
+  already cached gets the numbers when it refreshes. `/v4` had the same error.
+  *Before:* `GET /v1/anime/38826/statistics` → `"completed": null, … "scores": []`.
+  *After:* `"completed": 884096, … "scores": [{ "score": 10, "votes": 133112, … }, …]`.
+- **The [docs page](https://jikan.lucashdo.com/docs) fits a screen of 320 px.** The button with the address of the
+  API and the list of routes made it wider than the screen, and it scrolled sideways.
+- **Self-hosting: `pnpm run setup` works with a database of another name, and is safe to run again.** After
+  `--db-name=my-db`, `pnpm run db:migrate:remote` and `pnpm run db:migrate:local` could not find the database.
+  Running `setup` again put the production database in the place of a separate test one, and removed your own
+  route. Now it changes only what still belongs to this project or to the old database of `DB`, and it also
+  writes your id into `wrangler.preview-migrations.jsonc`. Without `--db-name`, it keeps the database you already
+  use. The [guide](docs/self-hosting.md) has a corrected manual path and D1 limits, and says that `/v4` comes with
+  your copy.
+- **Self-hosting: a copy no longer signs its requests to MyAnimeList as this project.** Without a contact of its
+  own, a copy sent `jikan-edge/0.1 (+https://jikan.lucashdo.com)`. Now it sends `jikan-edge/0.1`, also in a copy
+  made before today, once it updates. Set yours with `pnpm run setup --contact=…`, so MyAnimeList can reach you.
 
 ## 2026-12-27
 

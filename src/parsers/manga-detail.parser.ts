@@ -3,6 +3,7 @@ import type { MangaDetail } from '../domain/manga';
 import {
   anchorRefs,
   backgroundSection,
+  beforeTabs,
   canonicalUrl,
   capture,
   COVER_IMAGE,
@@ -65,7 +66,7 @@ export const mangaDetailSchema = z.object({
 });
 
 export function parseMangaDetail(html: string, malId: number, fetchedAt = new Date().toISOString()): MangaDetail {
-  const head = html.slice(0, 90_000);
+  const head = beforeTabs(html);
   // The name text runs up to the first tag: for most titles that is `</span>`, but a manga with a
   // distinct English title embeds it as `<span itemprop="name">Romaji<br><span class="title-english">
   // English</span></span>`, so anchoring on a trailing `</span>` matched nothing and left the title
