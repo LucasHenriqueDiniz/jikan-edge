@@ -8,8 +8,9 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-29
 
-Published versions: `14442f44` (the format of Jikan at `/v4`); to be confirmed (the new fields, and
-the trailer); to be confirmed (the guide); to be confirmed (self-hosting, which changes no answer).
+Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
+the trailer); `35e315c5` (the guide, the home page and the support page); to be
+confirmed (self-hosting, which changes no answer).
 
 ### Added
 
