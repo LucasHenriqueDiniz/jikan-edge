@@ -31,6 +31,7 @@ import {
   withCache,
 } from './cacheable';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { entriesOnly, type StoredPage } from './results-page';
 
 // MyAnimeList's own limit, on its five searches: "Your search text must be no more than 100 characters in
 // length." (2026-12-24). It counts characters, not bytes: 100 kana search normally. Until then this was
@@ -457,12 +458,12 @@ export class SearchService {
     // Separate versions because the two searches no longer share a shape: the anime row's middle
     // column is episodes, the manga row's is volumes.
     const version = type === 'anime' ? ANIME_SEARCH_PARSER_VERSION : MANGA_SEARCH_PARSER_VERSION;
-    return withCache(
+    return withCache<StoredPage<SearchEntry>>(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
       version,
-      () => this.catalog.get<SearchEntry[]>(cacheKey),
+      () => this.catalog.get<StoredPage<SearchEntry>>(cacheKey),
       async () => {
         // Route on where the fetch actually landed (metadata.finalUrl), not a title-string marker.
         // MAL redirects an exact-title search to the detail page; the old marker guard
@@ -484,7 +485,7 @@ export class SearchService {
         // "No titles that matched your query were found.", the second with MAL's generic page — and both
         // mean the same thing to the caller: an empty page, not a missing resource.
         if (source.kind === 'not_found') {
-          return storeEmptyPage(this.catalog, cacheKey, version);
+          return storeEmptyPage<SearchEntry>(this.catalog, cacheKey, version);
         }
         if (source.kind !== 'success') throw sourceError(source);
         const landed = source.metadata.finalUrl ?? source.metadata.url;
@@ -522,7 +523,7 @@ export class SearchService {
         return value;
       },
       requestId,
-    );
+    ).then(entriesOnly);
   }
 
   anime(
@@ -590,17 +591,17 @@ export class SearchService {
   ): Promise<ServiceResponse<CharacterSearchResult[]>> {
     const query = this.validateQuery(rawQuery);
     const cacheKey = `catalog:search:characters:${query.toLowerCase()}:page:${page}`;
-    return withCache(
+    return withCache<StoredPage<CharacterSearchResult>>(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
       CHARACTER_SEARCH_PARSER_VERSION,
-      () => this.catalog.get<CharacterSearchResult[]>(cacheKey),
+      () => this.catalog.get<StoredPage<CharacterSearchResult>>(cacheKey),
       async () => {
         const source = await this.source.getHtml(searchUrl('character', query, page), ['Search Results']);
         // "No results found" with a 404, for zero matches and past the last page alike.
         if (source.kind === 'not_found') {
-          return storeEmptyPage(this.catalog, cacheKey, CHARACTER_SEARCH_PARSER_VERSION);
+          return storeEmptyPage<CharacterSearchResult>(this.catalog, cacheKey, CHARACTER_SEARCH_PARSER_VERSION);
         }
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseCharacterSearch(source.value);
@@ -609,7 +610,7 @@ export class SearchService {
         return value;
       },
       requestId,
-    );
+    ).then(entriesOnly);
   }
 
   people(
