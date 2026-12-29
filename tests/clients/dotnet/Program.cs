@@ -124,14 +124,19 @@ var checks = new Dictionary<string, Func<Task<string>>>
     ["SearchPerson('seki')"] = async () => Read((await jikan.SearchPersonAsync("seki")).Data),
     ["SearchUser('xinil')"] = async () => Read((await jikan.SearchUserAsync("xinil")).Data),
     ["SearchManga('berserk')"] = async () => Read((await jikan.SearchMangaAsync("berserk")).Data),
-    ["GetUserProfile('Xinil')"] = async () => Read((await jikan.GetUserProfileAsync("Xinil")).Data),
-    ["GetUserFullData('Xinil')"] = async () => Read((await jikan.GetUserFullDataAsync("Xinil")).Data),
     ["GetUserStatistics('Xinil')"] = async () => Read((await jikan.GetUserStatisticsAsync("Xinil")).Data),
-    ["GetUserFavorites('Xinil')"] = async () => Read((await jikan.GetUserFavoritesAsync("Xinil")).Data),
     ["GetUserUpdates('Xinil')"] = async () => Read((await jikan.GetUserUpdatesAsync("Xinil")).Data),
-    ["GetUserAbout('Xinil')"] = async () => Read((await jikan.GetUserAboutAsync("Xinil")).Data),
-    ["GetUserFriends('Xinil')"] = async () => Read((await jikan.GetUserFriendsAsync("Xinil")).Data),
 };
+
+// MyAnimeList blocks the profile pages for the server of this API: see PROFILES in check.mjs.
+if (Environment.GetEnvironmentVariable("JIKAN_PROFILES") == "1")
+{
+    checks["GetUserProfile('Xinil')"] = async () => Read((await jikan.GetUserProfileAsync("Xinil")).Data);
+    checks["GetUserFullData('Xinil')"] = async () => Read((await jikan.GetUserFullDataAsync("Xinil")).Data);
+    checks["GetUserFavorites('Xinil')"] = async () => Read((await jikan.GetUserFavoritesAsync("Xinil")).Data);
+    checks["GetUserAbout('Xinil')"] = async () => Read((await jikan.GetUserAboutAsync("Xinil")).Data);
+    checks["GetUserFriends('Xinil')"] = async () => Read((await jikan.GetUserFriendsAsync("Xinil")).Data);
+}
 
 var failed = 0;
 foreach (var (name, check) in checks)

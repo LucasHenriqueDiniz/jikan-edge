@@ -111,6 +111,7 @@ describe('the lists of the other routes', () => {
       established: '1979-05-01T00:00:00+00:00',
     });
     expect((await get('/v4/producers?limit=1')).body.data[0]).toMatchObject({
+      url: 'https://myanimelist.net/anime/producer/1/Studio_Pierrot',
       favorites: 6417,
       established: '1979-05-01T00:00:00+00:00',
     });

@@ -1,6 +1,6 @@
 import { JikanClient } from '@tutkli/jikan-ts';
 import ky from 'ky';
-import { expect, reads, refusal, run } from './check.mjs';
+import { expect, PROFILES, reads, refusal, run } from './check.mjs';
 
 const jikan = new JikanClient({ kyInstance: ky.create({ prefixUrl: process.env.JIKAN_BASE, retry: 0 }) });
 const list = (answer, count) => {
@@ -49,6 +49,7 @@ await run('jikan-ts', {
     'the week': () => jikan.schedules.getSchedules({ filter: 'monday' }),
     'the recommendations': () => jikan.recommendations.getRecentAnimeRecommendations(),
     'the promos': () => jikan.watch.getWatchRecentPromos(),
-    'a user': () => jikan.users.getUserFullProfile('Xinil'),
+    'the statistics of a user': () => jikan.users.getUserStatistics('Xinil'),
+    ...(PROFILES && { 'a user': () => jikan.users.getUserFullProfile('Xinil') }),
   }),
 });

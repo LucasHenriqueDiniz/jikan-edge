@@ -30,6 +30,12 @@ export async function refusal(call) {
   throw new Error('expected the call to fail');
 }
 
+/**
+ * MyAnimeList blocks the profile pages for the server of this API, so a user nobody stored is an error there.
+ * Set where the pages can be read, or where the user is stored.
+ */
+export const PROFILES = process.env.JIKAN_PROFILES === '1';
+
 /** One check for each call, which passes when the client reads an answer that is not empty. */
 export const reads = (calls) =>
   Object.fromEntries(

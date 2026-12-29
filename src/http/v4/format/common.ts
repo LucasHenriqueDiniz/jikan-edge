@@ -44,9 +44,12 @@ export function refs(type: string, entries: { malId: number; name: string; url: 
   return entries.map(({ malId, name, url }) => ({ mal_id: malId, type, name, url }));
 }
 
-// The two suffixes MyAnimeList's image host takes, on the `jpg` and on the `webp` it also serves.
-function variant(url: string, suffix: string, extension?: string): string {
-  return url.replace(/\.(\w+)(\?.*)?$/, (_, own: string, query = '') => `${suffix}.${extension ?? own}${query}`);
+// The two suffixes MyAnimeList's image host takes. It has every image as `jpg` and as `webp`, and some pages
+// print the second.
+function variant(url: string, suffix: string, extension: 'jpg' | 'webp'): string {
+  const other = extension === 'webp' ? /\.(\w+)(\?.*)?$/ : /\.(webp)(\?.*)?$/;
+  const kind = url.replace(other, (_, _own, query = '') => `.${extension}${query}`);
+  return kind.replace(/(\.\w+(\?.*)?)$/, `${suffix}$1`);
 }
 
 export interface TitleImages {
@@ -56,12 +59,12 @@ export interface TitleImages {
 
 export function titleImages(raw: string | null): TitleImages {
   const url = originalImage(raw);
-  const files = (extension?: string) => ({
+  const files = (extension: 'jpg' | 'webp') => ({
     image_url: url && variant(url, '', extension),
     small_image_url: url && variant(url, 't', extension),
     large_image_url: url && variant(url, 'l', extension),
   });
-  return { jpg: files(), webp: files('webp') };
+  return { jpg: files('jpg'), webp: files('webp') };
 }
 
 export interface CharacterImages {
@@ -72,13 +75,14 @@ export interface CharacterImages {
 export function characterImages(raw: string | null): CharacterImages {
   const url = originalImage(raw);
   return {
-    jpg: { image_url: url },
+    jpg: { image_url: url && variant(url, '', 'jpg') },
     webp: { image_url: url && variant(url, '', 'webp'), small_image_url: url && variant(url, 't', 'webp') },
   };
 }
 
 export function jpgImage(raw: string | null): { jpg: { image_url: string | null } } {
-  return { jpg: { image_url: originalImage(raw) } };
+  const url = originalImage(raw);
+  return { jpg: { image_url: url && variant(url, '', 'jpg') } };
 }
 
 export function userImages(url: string | null) {

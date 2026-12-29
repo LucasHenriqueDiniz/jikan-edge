@@ -48,12 +48,16 @@ CHECKS = {
     "the week": lambda: len(jikan.schedules(day="monday")["data"]),
     "the recommendations": lambda: len(jikan.recommendations(type="anime")["data"]),
     "the episodes to watch": lambda: len(jikan.watch(extension="episodes")["data"]),
-    "a user": lambda: jikan.users("Xinil", extension="full")["data"]["username"],
+    "the statistics of a user": lambda: jikan.users("Xinil", extension="statistics")["data"]["anime"]["completed"],
     "an id that does not exist": lambda: refused(404, lambda: jikan.anime(99999999)),
     "an invalid request": lambda: refused(
         400, lambda: jikan.search("anime", "gundam", parameters={"limit": 50})
     ),
 }
+
+# MyAnimeList blocks the profile pages for the server of this API: see PROFILES in check.mjs.
+if os.environ.get("JIKAN_PROFILES") == "1":
+    CHECKS["a user"] = lambda: jikan.users("Xinil", extension="full")["data"]["username"]
 
 failed = 0
 for name, check in CHECKS.items():

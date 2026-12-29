@@ -1,5 +1,5 @@
 import jikan4 from 'jikan4.js';
-import { expect, reads, refusal, run } from './check.mjs';
+import { expect, PROFILES, reads, refusal, run } from './check.mjs';
 
 const { protocol, host, pathname } = new URL(process.env.JIKAN_BASE);
 const jikan = new jikan4.Client({
@@ -45,7 +45,6 @@ await run('jikan4.js', {
   // Not here: the news, which it cannot read without the address of the discussion, the
   // recommendations, which it cannot read without their date, and the relations of a
   // club, which it asks for as a list with pages and never stops asking, whoever answers.
-  // MyAnimeList blocks the profile pages for the server of this API, so a user here is one already stored.
   // It builds an object out of every answer, so each call reads the fields it needs.
   ...reads({
     'the staff': () => jikan.anime.getStaff(1),
@@ -96,11 +95,13 @@ await run('jikan4.js', {
     'the seasons': () => jikan.seasons.list(),
     'the next season': () => jikan.seasons.getUpcoming(0, 5),
     'a past season': () => jikan.seasons.get('fall', 2020, 0, 5),
-    'a user': () => jikan.users.get('Xinil'),
-    'a user in full': () => jikan.users.getFull('Xinil'),
     'the statistics of a user': () => jikan.users.getStatistics('Xinil'),
-    'the favorites of a user': () => jikan.users.getFavorites('Xinil'),
     'the updates of a user': () => jikan.users.getUpdates('Xinil'),
-    'the friends of a user': () => jikan.users.getFriends('Xinil', 0, 5),
+    ...(PROFILES && {
+      'a user': () => jikan.users.get('Xinil'),
+      'a user in full': () => jikan.users.getFull('Xinil'),
+      'the favorites of a user': () => jikan.users.getFavorites('Xinil'),
+      'the friends of a user': () => jikan.users.getFriends('Xinil', 0, 5),
+    }),
   }),
 });

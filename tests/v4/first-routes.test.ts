@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { relations, slug } from '../../src/http/v4/format/common';
+import { relations, slug, titleImages } from '../../src/http/v4/format/common';
 import { fakeMal, instance, page, storeAnime, storedAnime } from './fake-mal';
 import { NOT_STORED, REAL_ANSWERS, schemaProblems } from './jikan-schema';
 
@@ -97,6 +97,12 @@ describe('the values Jikan writes in its own way', () => {
     ["9: Ruler's Crown - Branch X", '9__Rulers_Crown_-_Branch_X'],
     ['Steins;Gate', 'Steins_Gate'],
   ])('the address of %s', (name, slugged) => expect(slug(name)).toBe(slugged));
+
+  it('an image MyAnimeList printed as webp has its jpg too', () => {
+    const { jpg, webp } = titleImages('https://cdn.myanimelist.net/images/manga/3/288818.webp');
+    expect(jpg.small_image_url).toBe('https://cdn.myanimelist.net/images/manga/3/288818t.jpg');
+    expect(webp.large_image_url).toBe('https://cdn.myanimelist.net/images/manga/3/288818l.webp');
+  });
 
   it('dates, duration, broadcast, titles, references and the empty background', async () => {
     const { DB, get } = instance();

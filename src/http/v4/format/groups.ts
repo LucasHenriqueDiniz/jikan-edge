@@ -5,13 +5,15 @@ import type { Magazine } from '../../../domain/magazine';
 import type { ProducerDetail } from '../../../domain/producer';
 import type { ProducerFull } from '../../../domain/producer-full';
 import type { ProducerListEntry } from '../../../domain/producer-list';
-import { jpgImage, links, malPage, printedDay } from './common';
+import { jpgImage, links, malPage, printedDay, slug } from './common';
 
-/** A row of the producers. The other names and the text about it are on the producer's own page alone. */
-export function producerRow(row: ProducerListEntry, detail: ProducerDetail | undefined) {
+const company = (malId: number, name: string) => `https://myanimelist.net/anime/producer/${malId}/${slug(name)}`;
+
+/** A row of the producers. The directory has the address without the name. The other names and the text about it are on the producer's own page alone. */
+export function producerRow(row: Omit<ProducerListEntry, 'url'>, detail: ProducerDetail | undefined) {
   return {
     mal_id: row.malId,
-    url: row.url,
+    url: company(row.malId, row.name),
     titles: [{ type: 'Default', title: row.name }],
     images: jpgImage(detail?.imageUrl ?? null),
     favorites: detail?.favorites ?? null,
@@ -22,8 +24,7 @@ export function producerRow(row: ProducerListEntry, detail: ProducerDetail | und
 }
 
 export function producer(detail: ProducerFull, count: number | null) {
-  const url = detail.url ?? `https://myanimelist.net/anime/producer/${detail.malId}`;
-  return { ...producerRow({ ...detail, url, count: 0 }, detail), about: detail.about, count };
+  return { ...producerRow({ ...detail, count: 0 }, detail), about: detail.about, count };
 }
 
 export function producerFull(detail: ProducerFull, count: number | null) {
