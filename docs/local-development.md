@@ -4,9 +4,18 @@
    `packageManager: pnpm@11`, the only lockfile here is `pnpm-lock.yaml`, and CI runs
    `pnpm install --frozen-lockfile`. Installing with npm resolves a different tree and ignores
    `pnpm-workspace.yaml`, whose `allowBuilds` is what lets esbuild and workerd run their postinstall.
-2. To run on **another** Cloudflare account, follow [`self-hosting.md`](self-hosting.md) — `npm run setup` creates the D1 database and writes its id into `wrangler.jsonc`. The committed configuration points at this milestone's resources; there is no longer an R2 bucket to create.
-3. Run `npm run db:migrate:local`. `npm run dev` starts a local preview with remote bindings, which is the recommended way to validate the MAL fetch; `npm run dev:local` uses the simulator for health and local D1 only.
-   - `npm run dev` binds the **preview** D1 (`jikan-edge-preview`, through `preview_database_id`), not production's. Until 2026-10-13 it bound production's, so every request in a remote dev session read and wrote the database the API serves. When your branch adds a migration, apply it there first: `pnpm run db:migrate:preview`.
+   No pnpm yet? `npm install -g pnpm@11`.
+2. To run on **another** Cloudflare account, follow [`self-hosting.md`](self-hosting.md) — `pnpm run setup` creates the D1 database and writes its id into `wrangler.jsonc` and `wrangler.preview-migrations.jsonc`. The committed configuration points at this milestone's resources; there is no longer an R2 bucket to create.
+3. Run `pnpm run db:migrate:local`. `pnpm run dev` starts a local preview with remote bindings, which is the recommended way to validate the MAL fetch; `pnpm run dev:local` uses the simulator for health and local D1 only.
+   - If you skip the migration, the server starts, but every route of the API answers `503` and `/health` says why:
+
+     ```json
+     { "data": { "status": "ok", "service": "jikan-edge", "checks": { "database": "not_migrated" } } }
+     ```
+
+     Run `pnpm run db:migrate:local`. Then `checks.database` is `"ok"`. The `status` above it is `"ok"` in both cases:
+     it only says that the Worker is up.
+   - `pnpm run dev` binds the **preview** D1 (`jikan-edge-preview`, through `preview_database_id`), not production's. Until 2026-10-13 it bound production's, so every request in a remote dev session read and wrote the database the API serves. When your branch adds a migration, apply it there first: `pnpm run db:migrate:preview`.
    - The local simulator keys its database by that same id, so the first `db:migrate:local` after that change starts a fresh local database; the old one stays in `.wrangler/` unused.
    - The user lists read MyAnimeList's official API only when the Worker has the `MAL_CLIENT_ID` secret. To try that path in `wrangler dev`, put `MAL_CLIENT_ID=<your client id>` in `.dev.vars` (git-ignored; get an id at `https://myanimelist.net/apiconfig`). Without it the lists come from the list pages, which answer Cloudflare's network with a bot challenge since 2026-12-07 — see `docs/routes.md`.
 4. The commit hook needs no step: `pnpm install` runs the root `prepare` script, which sets

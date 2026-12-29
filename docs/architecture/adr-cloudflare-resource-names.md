@@ -99,18 +99,19 @@ hold data and a hostname. Anything created from here on takes the convention.
 
 ## The constraint any future rename has to respect
 
-`scripts/setup.mjs` is the first command a self-hoster runs, and it patches `wrangler.jsonc` by
-regex, not by parsing. Three of its patterns are naming-sensitive:
+`scripts/setup.mjs` is the first command a self-hoster runs, and it patches `wrangler.jsonc` and
+`wrangler.preview-migrations.jsonc` by regex, not by parsing. Three things in it are naming-sensitive:
 
-- `("database_id"\s*:\s*")[^"]*(")` and `("database_name"\s*:\s*")[^"]*(")` — a fork's own D1 name
-  and id;
+- `UPSTREAM`: this project's two database ids and its domain. The script replaces a value only when it is one
+  of these (or the id `DB` had), so they change together with the config. A test compares the ids;
+- the bindings `DB` and `PREVIEW_DB`, by which it finds the entries;
 - `^(\s*"name"\s*:\s*")[^"]*(")`, anchored to the start of a line so it cannot hit the `"name"` of a
   rate limiter, which is what `--worker-name` rewrites.
 
-`applyPatches` throws if any pattern misses, so a config restructuring that moved these keys would
-break setup loudly rather than silently. Its pure helpers are covered by
-`tests/scripts/setup.test.mjs`. Whatever names are eventually chosen, `npm run setup` has to keep
-working, and the default `dbName` inside `main()` is the literal `'jikan-edge'`.
+`patchConfigs` throws when it cannot find `DB`, the name or the user agent, so a config restructuring that moved
+these keys would break setup loudly rather than silently. Its pure helpers are covered by
+`tests/scripts/setup.test.mjs`. Whatever names are eventually chosen, `pnpm run setup` has to keep
+working, and the default database name is `DEFAULT_DB_NAME`, `'jikan-edge'`.
 
 ## Finding: `jikanv2` and both snapshot buckets are unreferenced
 
