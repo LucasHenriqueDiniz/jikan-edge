@@ -97,7 +97,7 @@
       shown.</p>
       <div class="libs">
         <div>
-          <h3><code>@tutkli/jikan-ts</code> <small>3.1.0</small></h3>
+          <h3><code>@tutkli/jikan-ts</code> <small>3.1.0 with <code>ky</code> 1</small></h3>
 <pre class="block">import { JikanClient } from '@tutkli/jikan-ts';
 import ky from 'ky';
 
@@ -126,13 +126,15 @@ IJikan jikan = new Jikan(<wbr>new JikanClientConfiguration(), http);</pre>
       <p>The format is the same. The data comes straight from MyAnimeList, so some answers are not.</p>
       <ul class="points">
         <li><b>Search by name.</b> You get MyAnimeList's results, in its order.</li>
-        <li><b>Totals.</b> <code>total</code> and <code>last_visible_page</code> are the least there is until you reach the
-        last page, because MyAnimeList does not print them. <code>has_next_page</code> is always right.</li>
+        <li><b>Totals.</b> <code>total</code> and <code>last_visible_page</code> are a minimum until you reach the last
+        page, because MyAnimeList does not print them. <code>has_next_page</code> is always right.</li>
         <li><b>Empty fields.</b> The titles in German, Spanish and French. In a list of episodes,
-        <code>title_romanji</code> and <code>forum_url</code>. The date of a recommendation.</li>
-        <li><b>Orders.</b> MyAnimeList does not sort a search by <code>title</code>, <code>scored_by</code> or
-        <code>favorites</code>. Here they work for up to 250 results. Past that the answer is a <code>400</code> that says
-        why.</li>
+        <code>title_romanji</code> and <code>forum_url</code>. The date of a recommendation. The
+        <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md#jikans-format-at-v4" target="_blank" rel="noopener">route notes</a>
+        have the full list.</li>
+        <li><b>Orders and filters.</b> MyAnimeList does not sort a search by <code>title</code>, <code>scored_by</code> or
+        <code>favorites</code>: here they work for up to 250 results. An order or a filter this server cannot apply gets a
+        <code>400</code> that says why, never a wrong list.</li>
         <li><b>Missing routes.</b> <code>/top/reviews</code>, <code>/users/userbyid/{id}</code>, and the
         <code>external</code> and <code>history</code> of a user. The <code>404</code> says why.</li>
         <li><b>User profiles.</b> Since 7 December 2026 MyAnimeList blocks them for this server: the profile,
