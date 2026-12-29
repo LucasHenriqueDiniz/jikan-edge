@@ -3,6 +3,7 @@ import type { AnimeDetail, Broadcast, Trailer } from '../domain/anime';
 import {
   anchorRefs,
   backgroundSection,
+  beforeTabs,
   canonicalUrl,
   capture,
   COVER_IMAGE,
@@ -112,7 +113,7 @@ function trailer(html: string): Trailer {
 }
 
 export function parseAnimeDetail(html: string, malId: number, fetchedAt = new Date().toISOString()): AnimeDetail {
-  const head = html.slice(0, 90_000);
+  const head = beforeTabs(html);
   const title = capture(head, /<h1[^>]*class="title-name[^"]*"[^>]*>\s*<strong>([^<]+)<\/strong>/i);
   const imageUrl = taggedImage(head, COVER_IMAGE);
   const status = labelValue(head, 'Status');
