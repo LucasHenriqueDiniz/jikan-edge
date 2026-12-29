@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** The test database, which takes the place of `DB` in the preview of a branch (`preview.ts`). */
+  PREVIEW_DB?: D1Database;
   API_RATE_LIMIT: RateLimit;
   API_BURST_LIMIT: RateLimit;
   MAL_USER_AGENT?: string;
