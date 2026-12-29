@@ -4,9 +4,11 @@ import { parseForum } from '../../src/parsers/forum.parser';
 
 const html = readFileSync('tests/fixtures/forum/anime-forum-valid.html', 'utf8');
 
+const READ_AT = '2026-12-29T15:36:00.000Z';
+
 describe('forum parser', () => {
   it('extracts forum threads', () => {
-    const threads = parseForum(html);
+    const threads = parseForum(html, READ_AT);
     expect(threads).toEqual([
       {
         topicId: 101271,
@@ -15,6 +17,7 @@ describe('forum parser', () => {
         startedDate: 'Jul 23, 2009',
         replies: 159,
         lastPostBy: 'TheGhoster_12',
+        lastPostDate: '2026-07-21T03:40:00+00:00',
       },
     ]);
   });
@@ -23,7 +26,7 @@ describe('forum parser', () => {
   // count came out null.
   it('reads a reply count with a thousands separator', () => {
     const real = readFileSync('tests/fixtures/forum/anime-forum-thousands-real.html', 'utf8');
-    expect(parseForum(real)).toEqual([
+    expect(parseForum(real, READ_AT)).toEqual([
       {
         topicId: 2151690,
         title: 'Sousou no Frieren Episode 28 Discussion',
@@ -31,6 +34,7 @@ describe('forum parser', () => {
         startedDate: 'Mar 22, 2024',
         replies: 1200,
         lastPostBy: 'nikqiv',
+        lastPostDate: '2026-11-23T21:36:00+00:00',
       },
     ]);
   });

@@ -2045,6 +2045,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -2055,7 +2061,8 @@
                           "recommendedTitle",
                           "recommendedImageUrl",
                           "content",
-                          "username"
+                          "username",
+                          "date"
                         ]
                       }
                     },
@@ -5312,6 +5319,19 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "forumUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "comments": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -5321,7 +5341,9 @@
                           "imageUrl",
                           "excerpt",
                           "date",
-                          "author"
+                          "author",
+                          "forumUrl",
+                          "comments"
                         ]
                       }
                     },
@@ -5414,6 +5436,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "lastPostDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -5422,7 +5450,8 @@
                           "startedBy",
                           "startedDate",
                           "replies",
-                          "lastPostBy"
+                          "lastPostBy",
+                          "lastPostDate"
                         ]
                       }
                     },
@@ -5503,6 +5532,12 @@
                               "null"
                             ]
                           },
+                          "titleRomaji": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "url": {
                             "type": "string",
                             "format": "uri"
@@ -5525,6 +5560,13 @@
                               "null"
                             ]
                           },
+                          "forumUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
                           "filler": {
                             "type": "boolean"
                           },
@@ -5536,10 +5578,12 @@
                           "number",
                           "title",
                           "titleJapanese",
+                          "titleRomaji",
                           "url",
                           "aired",
                           "score",
                           "forumReplies",
+                          "forumUrl",
                           "filler",
                           "recap"
                         ]
@@ -5952,12 +5996,26 @@
                                   "null"
                                 ],
                                 "format": "uri"
+                              },
+                              "songTitle": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "songArtist": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "title",
                               "videoUrl",
-                              "imageUrl"
+                              "imageUrl",
+                              "songTitle",
+                              "songArtist"
                             ]
                           }
                         },
@@ -10702,6 +10760,19 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "forumUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "comments": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -10711,7 +10782,9 @@
                           "imageUrl",
                           "excerpt",
                           "date",
-                          "author"
+                          "author",
+                          "forumUrl",
+                          "comments"
                         ]
                       }
                     },
@@ -10804,6 +10877,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "lastPostDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -10812,7 +10891,8 @@
                           "startedBy",
                           "startedDate",
                           "replies",
-                          "lastPostBy"
+                          "lastPostBy",
+                          "lastPostDate"
                         ]
                       }
                     },
@@ -13220,6 +13300,13 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "imageUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uri"
+                        },
                         "members": {
                           "type": [
                             "number",
@@ -13239,6 +13326,12 @@
                           ]
                         },
                         "created": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "access": {
                           "type": [
                             "string",
                             "null"
@@ -13280,10 +13373,12 @@
                         "malId",
                         "url",
                         "title",
+                        "imageUrl",
                         "members",
                         "pictures",
                         "category",
                         "created",
+                        "access",
                         "staff",
                         "fetchedAt"
                       ]
@@ -14707,6 +14802,19 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "forumUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "comments": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -14716,7 +14824,9 @@
                           "imageUrl",
                           "excerpt",
                           "date",
-                          "author"
+                          "author",
+                          "forumUrl",
+                          "comments"
                         ]
                       }
                     },
@@ -14785,13 +14895,30 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "paidEpisodes": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "regionLocked": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "animeId",
                           "animeTitle",
                           "imageUrl",
-                          "episodes"
+                          "episodes",
+                          "paidEpisodes",
+                          "regionLocked"
                         ]
                       }
                     },
@@ -14860,13 +14987,30 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "paidEpisodes": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "regionLocked": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "animeId",
                           "animeTitle",
                           "imageUrl",
-                          "episodes"
+                          "episodes",
+                          "paidEpisodes",
+                          "regionLocked"
                         ]
                       }
                     },
@@ -15136,6 +15280,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -15146,7 +15296,8 @@
                           "recommendedTitle",
                           "recommendedImageUrl",
                           "content",
-                          "username"
+                          "username",
+                          "date"
                         ]
                       }
                     },
@@ -15246,6 +15397,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -15256,7 +15413,8 @@
                           "recommendedTitle",
                           "recommendedImageUrl",
                           "content",
-                          "username"
+                          "username",
+                          "date"
                         ]
                       }
                     },

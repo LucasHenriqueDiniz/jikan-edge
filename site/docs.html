@@ -63,7 +63,7 @@
   <h1>API documentation</h1>
   <p>97 GET routes under <code>/v1</code>, and Jikan's own format at <a href="#from-jikan"><code>/v4</code></a>, over public
   MyAnimeList pages. No authentication, fully open CORS. Every route below has a <b>Try</b> button that fires
-  a real request from your browser.</p>
+  a real request from your browser. <a href="/jikan-api-alternative">Coming from Jikan?</a></p>
   <div class="hero-cta"><button type="button" class="baseurl" data-copy="base" aria-label="Copy the base URL"><span data-base>https://jikan.lucashdo.com</span><b data-label>Copy</b></button></div>
 </div>
 <i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
@@ -108,8 +108,7 @@
         <b><code>/v4</code></b> has Jikan's paths, parameters, field names, pages of 25 and errors. This project is
         not affiliated with Jikan.</p>
         <ul>
-          <li>A search by name gives MyAnimeList's results, in its order. Jikan searched a copy with its own engine, so
-          some searches find more here and some find less.</li>
+          <li>A search by name: you get MyAnimeList's results, in its order.</li>
           <li>What MyAnimeList or this API does not have is <code>null</code> or an empty list, never a missing
           field. In a list, an entry nobody opened here before has only what the list shows.</li>
           <li>A filter that cannot be honoured is a <code>400</code> that says why.</li>
@@ -498,6 +497,7 @@ pnpm install</pre>
       <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
     </div>
     <nav aria-label="More">
+      <a href="/jikan-api-alternative">Coming from Jikan</a>
       <a href="/privacy">Privacy</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/openapi.json">OpenAPI</a>

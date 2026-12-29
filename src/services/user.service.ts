@@ -17,10 +17,15 @@ import { parseUserFriends } from '../parsers/user-friends.parser';
 import { parseUserClubs } from '../parsers/user-clubs.parser';
 import { REVIEW_PARSER_VERSION, type ReviewEntry } from '../domain/review';
 import { parseReviews } from '../parsers/reviews.parser';
-import { RECOMMENDATION_PARSER_VERSION, type RecommendationEntry } from '../domain/recommendation';
+import {
+  RECOMMENDATION_PARSER_VERSION,
+  type RecommendationEntry,
+  storedRecommendation,
+} from '../domain/recommendation';
 import { parseRecommendations } from '../parsers/recommendations.parser';
 import {
   type CacheDeps,
+  mapData,
   ServiceError,
   type ServiceErrorStatus,
   type ServiceResponse,
@@ -447,7 +452,7 @@ export class UserService {
   async recommendations(username: string, requestId: string): Promise<ServiceResponse<RecommendationEntry[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:recommendations`;
-    return this.withCache(
+    const result = await this.withCache(
       cacheKey,
       this.config.profileTtlSeconds,
       RECOMMENDATION_PARSER_VERSION,
@@ -461,6 +466,7 @@ export class UserService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(storedRecommendation));
   }
 
   async mediaList(

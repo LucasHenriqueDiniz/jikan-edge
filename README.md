@@ -226,7 +226,7 @@ A parameter a route does not declare is a `400`, never a silent no-op. This API 
 to `?rating=g`, `?sfw=1` and `?sort=asc` while honouring none of them — the worst kind of divergence,
 because the caller has no way to tell it did nothing.
 
-Two codes, and the distinction is the point for anyone porting from Jikan:
+Two codes, and the distinction is the point for anyone moving an app from `/v4` to `/v1`:
 
 ```jsonc
 // GET /v1/anime/1?sort_by=score
@@ -336,7 +336,7 @@ work, because the shapes differ:
 | Items per page | 50 on top lists, a whole season in one response | 25, with a hard `limit=25` ceiling |
 | Cache state | `meta.cached` / `stale` / `fetchedAt` + `X-Cache-Status` | not exposed |
 
-Renaming fields is not enough to port a client: the shapes above differ too, and a mechanical
+Moving an app from `/v4` to `/v1` takes more than renaming fields: the shapes above differ too, and a mechanical
 `mal_id → malId` leaves `undefined` in silence. [`docs/api.md`](docs/api.md) lists the shape changes
 one by one.
 

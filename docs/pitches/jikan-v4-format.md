@@ -15,8 +15,8 @@ Jikan's MIT-licensed source and against its archived answers.
 ## Problem
 
 Jikan's public API closed on 2026-10-01. Apps written for it have a working client, types and error
-handling, and nothing to point them at. Here `/v4/*` answers `404` with the name of the `/v1` path, because
-the paths match and the shapes do not: moving to `/v1` means rewriting every place that reads an answer.
+handling, and nothing to point them at. Before this change `/v4/*` answered `404` here with the name of the `/v1` path, because
+the paths match and the shapes do not: moving to `/v1` meant rewriting every place that reads an answer.
 
 The demand is measured. `/v4/*` drew about 17,100 requests a day in one week of November and 130,000 `404`s
 in the seven days to 2026-12-24, and 503 public GitHub projects still name Jikan's address. What they call

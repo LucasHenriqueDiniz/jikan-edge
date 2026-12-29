@@ -5,21 +5,11 @@ import type { NewsItem } from '../../../domain/news';
 import type { EntryStatistics } from '../../../domain/statistics';
 import type { TitleRecommendation } from '../../../domain/title-recommendation';
 import type { MangaUserUpdate, TitleUserUpdate } from '../../../domain/title-userupdates';
-import type { EpisodeVideoEntry, PromoVideoEntry, TitleVideos } from '../../../domain/videos';
+import type { EpisodeVideoEntry, MusicVideoEntry, TitleVideos } from '../../../domain/videos';
 import type { WatchEpisodeEntry, WatchPromoEntry } from '../../../domain/watch';
+import { moment, printedDay } from '../../../parsers/printed-date';
 import { trailer } from './anime';
-import {
-  characterMeta,
-  jpgImage,
-  type Media,
-  malPage,
-  personMeta,
-  printedDay,
-  profilePage,
-  titleMeta,
-  userMeta,
-} from './common';
-import { moment } from './moment';
+import { characterMeta, jpgImage, type Media, malPage, personMeta, profilePage, titleMeta, userMeta } from './common';
 
 /** `Director, Storyboard (eps 1, 5)` as its two roles: a comma inside parentheses separates nothing. */
 const roles = (text: string | null) => text?.split(/,\s*(?![^()]*\))/).filter(Boolean) ?? [];
@@ -59,7 +49,6 @@ export function episodeDetail(entry: EpisodeDetail, title: string | undefined) {
   };
 }
 
-/** What the list of news does not print, the discussion and its number of comments, is null. */
 export function newsItem(entry: NewsItem, readAt: string) {
   return {
     mal_id: entry.malId,
@@ -68,9 +57,9 @@ export function newsItem(entry: NewsItem, readAt: string) {
     date: moment(entry.date, readAt),
     author_username: entry.author,
     author_url: entry.author && profilePage(entry.author),
-    forum_url: null,
+    forum_url: entry.forumUrl,
     images: jpgImage(entry.imageUrl),
-    comments: null,
+    comments: entry.comments,
     excerpt: entry.excerpt ?? '',
   };
 }
@@ -89,7 +78,7 @@ export function forumTopic(entry: ForumThread, readAt: string) {
       url: `${url}&goto=lastpost`,
       author_username: entry.lastPostBy,
       author_url: entry.lastPostBy && profilePage(entry.lastPostBy),
-      date: null,
+      date: entry.lastPostDate,
     },
   };
 }
@@ -113,10 +102,10 @@ export function videos(entry: TitleVideos) {
   return {
     promo: entry.promos.map((promo) => ({ title: promo.title, trailer: video(promo.videoUrl) })),
     episodes: entry.episodes.map(episodeVideo),
-    music_videos: entry.musicVideos.map((clip: PromoVideoEntry) => ({
+    music_videos: entry.musicVideos.map((clip: MusicVideoEntry) => ({
       title: clip.title,
       video: video(clip.videoUrl),
-      meta: { title: null, author: null },
+      meta: { title: clip.songTitle && `"${clip.songTitle}"`, author: clip.songArtist },
     })),
   };
 }
@@ -175,9 +164,14 @@ export function watchEpisodes(entry: WatchEpisodeEntry) {
     entry: anime,
     episodes: entry.episodes.map((title) => {
       const number = Number(title.match(/\d+/)?.[0] ?? 0);
-      return { mal_id: number, url: `${anime.url}/episode/${number}`, title, premium: false };
+      return {
+        mal_id: number,
+        url: `${anime.url}/episode/${number}`,
+        title,
+        premium: entry.paidEpisodes?.includes(title) ?? false,
+      };
     }),
-    region_locked: false,
+    region_locked: entry.regionLocked ?? false,
   };
 }
 

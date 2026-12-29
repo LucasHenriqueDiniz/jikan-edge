@@ -10,9 +10,9 @@ import { MAGAZINE_PARSER_VERSION, type Magazine } from '../domain/magazine';
 import { CHARACTERS_STAFF_PARSER_VERSION, type CharacterRole } from '../domain/characters-staff';
 import { STATISTICS_PARSER_VERSION, type EntryStatistics } from '../domain/statistics';
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
-import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
+import { NEWS_PARSER_VERSION, type NewsItem, storedNewsItem } from '../domain/news';
 import type { ListPage } from '../domain/pagination';
-import { FORUM_PARSER_VERSION, type ForumThread } from '../domain/forum';
+import { FORUM_PARSER_VERSION, type ForumThread, storedThread } from '../domain/forum';
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
 import { TITLE_RECOMMENDATIONS_PARSER_VERSION, type TitleRecommendation } from '../domain/title-recommendation';
 import { TITLE_REVIEWS_PARSER_VERSION, type TitleReview } from '../domain/title-review';
@@ -61,6 +61,7 @@ import {
   type CacheDeps,
   isPastLastPage,
   landedOnAnotherPage,
+  mapData,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -332,9 +333,9 @@ export class MangaService {
     );
   }
 
-  news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
+  async news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
     const malId = this.validateMalId(rawId);
-    return this.perMangaResource(
+    const result = await this.perMangaResource(
       rawId,
       `news:page:${page}`,
       newsUrl('manga', malId, page),
@@ -343,11 +344,12 @@ export class MangaService {
       (html) => listPage(html, 'news', page, parseNews(html)),
       requestId,
     );
+    return mapData(result, (page) => ({ ...page, items: page.items.map(storedNewsItem) }));
   }
 
-  forum(rawId: string, requestId: string): Promise<ServiceResponse<ForumThread[]>> {
+  async forum(rawId: string, requestId: string): Promise<ServiceResponse<ForumThread[]>> {
     const malId = this.validateMalId(rawId);
-    return this.perMangaResource(
+    const result = await this.perMangaResource(
       rawId,
       'forum',
       forumUrl('manga', malId),
@@ -356,6 +358,7 @@ export class MangaService {
       parseForum,
       requestId,
     );
+    return mapData(result, (threads) => threads.map(storedThread));
   }
 
   recommendations(rawId: string, requestId: string): Promise<ServiceResponse<TitleRecommendation[]>> {

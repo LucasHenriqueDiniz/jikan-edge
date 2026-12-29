@@ -1,5 +1,5 @@
 import type { RuntimeConfig } from '../config/env';
-import { CLUB_PARSER_VERSION, type ClubDetail, type ClubStaffMember } from '../domain/club';
+import { CLUB_PARSER_VERSION, type ClubDetail, type ClubStaffMember, storedClub } from '../domain/club';
 import { CLUB_LIST_PARSER_VERSION, type ClubListEntry } from '../domain/club-list';
 import { CLUB_MEMBERS_PARSER_VERSION, type ClubMember } from '../domain/club-member';
 import { parseClubDetail } from '../parsers/club-detail.parser';
@@ -16,6 +16,7 @@ import { clubDetailUrl, clubListUrl, clubMembersUrl } from '../source/mal-urls';
 import {
   type CacheDeps,
   isPastLastPage,
+  mapData,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -48,7 +49,7 @@ export class ClubService {
 
   async detail(rawId: string, requestId: string): Promise<ServiceResponse<ClubDetail>> {
     const malId = this.validateMalId(rawId);
-    return withCache(
+    const result = await withCache(
       this.deps,
       `club:${malId}:detail`,
       this.config.animeTtlSeconds,
@@ -64,6 +65,7 @@ export class ClubService {
       },
       requestId,
     );
+    return mapData(result, storedClub);
   }
 
   list(page: number, requestId: string): Promise<ServiceResponse<ClubListEntry[]>> {

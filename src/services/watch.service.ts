@@ -1,6 +1,11 @@
 import type { RuntimeConfig } from '../config/env';
 import type { ListPage } from '../domain/pagination';
-import { WATCH_PARSER_VERSION, type WatchEpisodeEntry, type WatchPromoEntry } from '../domain/watch';
+import {
+  WATCH_PARSER_VERSION,
+  type WatchEpisodeEntry,
+  type WatchPromoEntry,
+  storedWatchEpisodes,
+} from '../domain/watch';
 import { listPage } from '../parsers/next-page';
 import { parseWatchEpisodes } from '../parsers/watch-episodes.parser';
 import { parseWatchPromos } from '../parsers/watch-promos.parser';
@@ -10,6 +15,7 @@ import { popularPromosUrl, watchEpisodesUrl, watchPromosUrl } from '../source/ma
 import {
   type CacheDeps,
   isPastLastPage,
+  mapData,
   type ServiceResponse,
   sourceError,
   type WaitUntil,
@@ -31,7 +37,7 @@ export class WatchService {
 
   async episodes(popular: boolean, requestId: string): Promise<ServiceResponse<WatchEpisodeEntry[]>> {
     const cacheKey = `catalog:watch:episodes:${popular ? 'popular' : 'recent'}`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
@@ -47,6 +53,7 @@ export class WatchService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(storedWatchEpisodes));
   }
 
   async promos(page: number, requestId: string): Promise<ServiceResponse<ListPage<WatchPromoEntry>>> {

@@ -126,7 +126,9 @@ export function parseAnimeDetail(html: string, malId: number, fetchedAt = new Da
     titleSynonyms: titleSynonyms(head),
     imageUrl,
     images: imageVariants(imageUrl, 'anime'),
-    trailer: trailer(head),
+    // From the whole page, like the synopsis below, which it is right above: after a long sidebar it is past
+    // the window (character 109,604 for One Piece and 147,128 for Tenki no Ko, 2026-12-29).
+    trailer: trailer(html),
     // Anchored on its own marker, not read from `head`: the synopsis is the first field in the main
     // column, after the whole sidebar, and that sidebar alone ran past 90 KB on One Piece, Detective
     // Conan and Naruto Shippuuden (measured 2026-10-11) — all three were served with `synopsis: null`.
