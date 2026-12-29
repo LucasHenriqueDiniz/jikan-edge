@@ -67,11 +67,9 @@ function resolve(schema: Schema): Schema {
   return resolve(document.components.schemas[schema.$ref.split('/').at(-1) as string]);
 }
 
-/** What the page of MyAnimeList that is read does not print, or prints and /v1 does not keep. */
+/** What the page of MyAnimeList that is read does not print. */
 export const NOT_PRINTED: Difference[] = [
-  { field: /data\[\]\.(forum_url|comments)$/, allow: 'null', why: 'printed beside the news, and not kept by /v1' },
-  { field: /data\[\]\.(category|created)$/, allow: 'null', why: 'the list of clubs has neither' },
-  { field: /access$/, allow: 'null', why: 'no page says it to who is not signed in' },
+  { field: /data\[\]\.(category|created|access)$/, allow: 'null', why: 'the list of clubs has none of them' },
   { field: /data\[\]\.last_online$/, allow: 'null', why: 'a search of users has the day they joined' },
   { field: /data\[\]\.(volumes|chapters)_(read|total)$/, allow: 'null', why: 'MyAnimeList has it as unknown' },
 ];

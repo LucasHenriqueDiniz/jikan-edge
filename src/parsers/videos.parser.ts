@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EpisodeVideoEntry, PromoVideoEntry, TitleVideos } from '../domain/videos';
+import type { EpisodeVideoEntry, MusicVideoEntry, PromoVideoEntry, TitleVideos } from '../domain/videos';
 import { decodeHtml, imageFrom } from './html';
 
 export const episodeSchema = z.object({
@@ -13,6 +13,10 @@ export const promoSchema = z.object({
   videoUrl: z.string().url().nullable(),
   imageUrl: z.string().url().nullable(),
 });
+export const musicVideoSchema = promoSchema.extend({
+  songTitle: z.string().nullable(),
+  songArtist: z.string().nullable(),
+});
 
 function sectionSlice(html: string, heading: string): string {
   const start = html.indexOf(`>${heading}</h2>`);
@@ -22,16 +26,21 @@ function sectionSlice(html: string, heading: string): string {
   return nextHeading === -1 ? rest : rest.slice(0, nextHeading + 20);
 }
 
-function parsePromoBlocks(section: string): PromoVideoEntry[] {
-  const promos: PromoVideoEntry[] = [];
-  for (const chunk of section.split('js-fancybox-video').slice(1)) {
-    const videoUrl = chunk.slice(0, 400).match(/href="([^"]+)"/i)?.[1] ?? null;
-    const imageUrl = imageFrom(chunk);
-    const title = decodeHtml(chunk.match(/data-title="([^"]*)"/i)?.[1] ?? '');
-    const parsed = promoSchema.safeParse({ title, videoUrl, imageUrl });
-    if (parsed.success) promos.push(parsed.data);
-  }
-  return promos;
+const videoBlocks = (section: string) => section.split('js-fancybox-video').slice(1);
+
+function parsePromo(chunk: string): PromoVideoEntry | null {
+  const videoUrl = chunk.slice(0, 400).match(/href="([^"]+)"/i)?.[1] ?? null;
+  const imageUrl = imageFrom(chunk);
+  const title = decodeHtml(chunk.match(/data-title="([^"]*)"/i)?.[1] ?? '');
+  return promoSchema.safeParse({ title, videoUrl, imageUrl }).data ?? null;
+}
+
+/** Below the video, MyAnimeList writes the song: `"Re:member" by FLOW`. */
+function parseMusicVideo(chunk: string): MusicVideoEntry | null {
+  const promo = parsePromo(chunk);
+  const song = decodeHtml(chunk.match(/<\/a>\s*<div>([\s\S]*?)<\/div>/i)?.[1] ?? '');
+  const [, songTitle, songArtist] = song.match(/^"(.+)" by (.+)$/) ?? [];
+  return promo && { ...promo, songTitle: songTitle ?? null, songArtist: songArtist ?? null };
 }
 
 function parseEpisodeVideos(html: string): EpisodeVideoEntry[] {
@@ -54,8 +63,12 @@ function parseEpisodeVideos(html: string): EpisodeVideoEntry[] {
 
 export function parseTitleVideos(html: string): TitleVideos {
   return {
-    promos: parsePromoBlocks(sectionSlice(html, 'Trailers')),
-    musicVideos: parsePromoBlocks(sectionSlice(html, 'Music Videos')),
+    promos: videoBlocks(sectionSlice(html, 'Trailers'))
+      .map(parsePromo)
+      .filter((promo) => promo !== null),
+    musicVideos: videoBlocks(sectionSlice(html, 'Music Videos'))
+      .map(parseMusicVideo)
+      .filter((video) => video !== null),
     episodes: parseEpisodeVideos(html),
   };
 }

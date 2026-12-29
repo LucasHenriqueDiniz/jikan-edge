@@ -19,6 +19,18 @@ Published version: to be confirmed.
   cannot be honoured is a `400` that says why, and four routes are not served. The differences are in
   [`docs/routes.md`](docs/routes.md#jikans-format-at-v4).
   *Before:* `GET /v4/anime/1` → `404`. *After:* `{ "data": { "mal_id": 1, … } }`.
+- **New fields, from pages the API already read.** No field that existed changes.
+  - `/v1/recommendations/anime`, `/v1/recommendations/manga` and `/v1/users/{user}/recommendations`: `date`.
+  - `/v1/anime/{id}/news`, `/v1/manga/{id}/news` and `/v1/people/{id}/news`: `forumUrl` and `comments`.
+  - `/v1/anime/{id}/forum` and `/v1/manga/{id}/forum`: `lastPostDate`.
+  - `/v1/anime/{id}/episodes`: `titleRomaji` and `forumUrl`.
+  - `/v1/anime/{id}/videos`: `songTitle` and `songArtist` in each of `musicVideos`.
+  - `/v1/clubs/{id}`: `imageUrl` and `access`.
+  - `/v1/watch/episodes` and `/v1/watch/episodes/popular`: `paidEpisodes` and `regionLocked`.
+
+  `date` and `lastPostDate` are in UTC, worked out when the page was read. What was cached before has `null` in these
+  fields until it refreshes. `/v4` fills the same fields of Jikan's.
+  *Before:* `GET /v1/recommendations/anime` → `"username": "…"`. *After:* `"username": "…", "date": "2026-12-29T14:50:00+00:00"`.
 
 ### Fixed
 

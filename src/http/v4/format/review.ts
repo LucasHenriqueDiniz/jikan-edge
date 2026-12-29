@@ -1,8 +1,8 @@
 import type { RecommendationEntry } from '../../../domain/recommendation';
 import type { ReviewEntry } from '../../../domain/review';
 import type { TitleReview } from '../../../domain/title-review';
+import { moment } from '../../../parsers/printed-date';
 import { type Media, profilePage, titleMeta, userMeta } from './common';
-import { moment } from './moment';
 
 type Review = Omit<TitleReview, 'imageUrl' | 'username'>;
 
@@ -55,7 +55,7 @@ export function recommendation(media: Media, entry: RecommendationEntry, usernam
       titleMeta(media, entry.recommendedMalId, entry.recommendedTitle, entry.recommendedImageUrl),
     ],
     content: entry.content ?? '',
-    date: null,
+    date: entry.date,
     user: { url: profilePage(username ?? ''), username: username ?? '' },
   };
 }

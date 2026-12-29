@@ -15,6 +15,10 @@ import {
 // The answers of /v1 that share code with /v4, taken from `main` before /v4 existed (3760c96, 2026-12-29).
 // The snapshot was written by this same file run over that tree; what it holds is a hash of the whole body
 // and of the headers a client reads. A change here is a change to /v1.
+//
+// The fields added since then are taken out before the hash, so what they leave has to be what there was.
+const ADDED = /"(titleRomaji|forumUrl)":(null|"[^"]*"),/g;
+
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-29T12:00:00.000Z') }));
 afterEach(() => {
   vi.useRealTimers();
@@ -88,7 +92,9 @@ it('no answer of /v1 changed', async () => {
     const { status, headers, text } = await get(path);
     const kept = ['x-cache-status', 'cache-control', 'content-type', 'x-stale-reason'].map((name) => headers.get(name));
     // The random pick has more than one stored title to choose from by its second round.
-    const body = path.includes('random') ? '' : text.replaceAll(headers.get('x-request-id') as string, 'ID');
+    const body = path.includes('random')
+      ? ''
+      : text.replaceAll(headers.get('x-request-id') as string, 'ID').replace(ADDED, '');
     const digest = createHash('sha256')
       .update(JSON.stringify([kept, body]))
       .digest('hex')

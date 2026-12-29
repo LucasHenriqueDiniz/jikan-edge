@@ -3,13 +3,13 @@ import type { AnimeFull } from '../../../domain/anime-full';
 import type { AnimeThemeSongs, ThemeSong } from '../../../domain/anime-theme';
 import type { CharacterRole } from '../../../domain/characters-staff';
 import type { Episode } from '../../../domain/episode';
+import { printedDay } from '../../../parsers/printed-date';
 import {
   characterMeta,
   links,
   listedRange,
   malPage,
   personMeta,
-  printedDay,
   printedRange,
   refs,
   relations,
@@ -243,11 +243,11 @@ export function episode(entry: Episode) {
     url: entry.url,
     title: entry.title,
     title_japanese: entry.titleJapanese,
-    title_romanji: null,
+    title_romanji: entry.titleRomaji,
     aired: printedDay(entry.aired),
     score: entry.score,
     filler: entry.filler,
     recap: entry.recap,
-    forum_url: null,
+    forum_url: entry.forumUrl,
   };
 }

@@ -127,6 +127,8 @@ function clubDetail(malId: number): ClubDetail {
     members: 100,
     pictures: 5,
     category: 'Anime',
+    imageUrl: null,
+    access: null,
     created: null,
     staff: [],
     fetchedAt,

@@ -182,6 +182,33 @@ const WITH_LAST_PAGE = /^catalog_lists catalog:(search:(anime|manga|characters):
 const withoutLastPage = (shape: string) =>
   shape.replace(/payload_json:\{items:(\[.*\]),lastPage:number\}/, 'payload_json:$1');
 
+/** The fields added to what `main` writes, by row and by the /v1 routes that answer them. `main` answers what is stored. */
+const ADDED: { row: RegExp; path: RegExp; fields: string[] }[] = [
+  { row: /^catalog_lists .*:forum /, path: /\/forum$/, fields: ['lastPostDate'] },
+  { row: /^catalog_lists .*:news:/, path: /\/news$/, fields: ['comments', 'forumUrl'] },
+  {
+    row: /^catalog_lists catalog:anime:\d+:episodes:/,
+    path: /^\/v1\/anime\/\d+\/episodes$/,
+    fields: ['forumUrl', 'titleRomaji'],
+  },
+  {
+    row: /^catalog_lists (catalog|user:\w+):recommendations/,
+    path: /1\/(users\/\w+\/recommen|recommen)/,
+    fields: ['date'],
+  },
+  {
+    row: /^catalog_lists catalog:watch:episodes:/,
+    path: /\/watch\/episodes/,
+    fields: ['paidEpisodes', 'regionLocked'],
+  },
+  { row: /^clubs /, path: /^\/v1\/clubs\/1$/, fields: ['access', 'imageUrl'] },
+];
+const withoutAdded = (key: string, shape: string) =>
+  (ADDED.find(({ row }) => row.test(key))?.fields ?? []).reduce((left, field) => {
+    const without = left.replace(new RegExp(`(?<=[{,])${field}:[^,}]*,?`), '').replace(',}', '}');
+    return without === left ? `${left} has no ${field}` : without;
+  }, shape);
+
 const v4Paths = [...ROUTES.map(([v4]) => v4), ...STORED].map((path) => `/v4${path}`);
 const v1Paths = [...new Set(ROUTES.map(([, v1]) => `/v1${v1}`))];
 
@@ -220,10 +247,12 @@ if (process.env.WRITE_STORED_ROWS) {
       ]);
     });
 
-    it('have the shape main writes, but for the lists it already reads both ways', async () => {
+    it('have the shape main writes, but for the lists it reads both ways and the fields added', async () => {
       const main = JSON.parse(readFileSync(MAIN, 'utf8')) as Record<string, string>;
       const { DB } = await ask(v4Paths);
-      const differ = Object.entries(await stored(DB)).filter(([key, shape]) => main[key] !== shape);
+      const differ = Object.entries(await stored(DB))
+        .map(([key, shape]) => [key, withoutAdded(key, shape)])
+        .filter(([key, shape]) => main[key] !== shape);
       const unknown = differ.filter(
         ([key, shape]) => !WITH_LAST_PAGE.test(key) || main[key] !== withoutLastPage(shape),
       );
@@ -236,6 +265,41 @@ if (process.env.WRITE_STORED_ROWS) {
         'catalog:search:characters:name:page:1',
         'catalog:search:manga:title:page:1',
       ]);
+    }, 60_000);
+
+    it('answer null for the fields a row stored before them lacks, and the rest the same', async () => {
+      const { DB, get } = await ask(v4Paths);
+      const known = new Map<string, unknown>();
+      const paths = v1Paths.filter((path) => ADDED.some((added) => added.path.test(path)));
+      for (const path of paths) known.set(path, (await get(path)).body.data);
+      for (const [table, key] of [
+        ['catalog_lists', 'resource_key'],
+        ['clubs', 'mal_id'],
+      ]) {
+        const { results } = await DB.prepare(`SELECT ${key} AS id, payload_json FROM ${table}`).all<{
+          id: string;
+          payload_json: string;
+        }>();
+        for (const { id, payload_json } of results) {
+          const fields = ADDED.find(({ row }) => row.test(`${table} ${id} `))?.fields;
+          if (!fields) continue;
+          const old = JSON.stringify(JSON.parse(payload_json), (name, value) =>
+            fields.includes(name) ? undefined : value,
+          );
+          expect(old, id).not.toBe(payload_json);
+          await DB.prepare(`UPDATE ${table} SET payload_json=? WHERE ${key}=?`).bind(old, id).run();
+        }
+      }
+      fakeMal(() => null);
+      for (const path of paths) {
+        const fields = ADDED.find((added) => added.path.test(path))?.fields as string[];
+        const emptied = JSON.parse(JSON.stringify(known.get(path)), (name, value) =>
+          fields.includes(name) ? null : value,
+        );
+        expect((await get(path)).body.data, path).toEqual(emptied);
+        expect((await get(path.replace('/v1', '/v4'))).status, path).toBe(200);
+      }
+      expect(paths.length).toBeGreaterThan(10);
     }, 60_000);
 
     it('answer /v1 as its own would, with MyAnimeList down', async () => {

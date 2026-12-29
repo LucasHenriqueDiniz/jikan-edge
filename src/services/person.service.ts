@@ -8,7 +8,7 @@ import {
   type VoiceActingRole,
 } from '../domain/person-media';
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
-import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
+import { NEWS_PARSER_VERSION, type NewsItem, storedNewsItem } from '../domain/news';
 import { TOP_PEOPLE_PARSER_VERSION, type TopPersonEntry } from '../domain/top-person';
 import { parsePersonDetail } from '../parsers/person-detail.parser';
 import { parsePersonFull } from '../parsers/person-full.parser';
@@ -22,6 +22,7 @@ import { newsUrl, personDetailUrl, picturesUrl, topPeopleUrl } from '../source/m
 import { NEWS_PAGE_MARKERS, PICTURES_PAGE_MARKERS } from '../source/page-markers';
 import {
   type CacheDeps,
+  mapData,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -221,10 +222,10 @@ export class PersonService {
     );
   }
 
-  news(rawId: string, requestId: string): Promise<ServiceResponse<NewsItem[]>> {
+  async news(rawId: string, requestId: string): Promise<ServiceResponse<NewsItem[]>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:person:${malId}:news`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.animeTtlSeconds,
@@ -240,6 +241,7 @@ export class PersonService {
       },
       requestId,
     );
+    return mapData(result, (items) => items.map(storedNewsItem));
   }
 
   topPeople(page: number, requestId: string): Promise<ServiceResponse<TopPersonEntry[]>> {

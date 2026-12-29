@@ -164,6 +164,12 @@ export function landedOnAnotherPath(result: SourceResult<string>, requestedUrl: 
  */
 export type WaitUntil = (promise: Promise<unknown>) => void;
 
+/** The same answer with its data changed. */
+export const mapData = <T>(result: ServiceResponse<T>, change: (data: T) => T): ServiceResponse<T> => ({
+  ...result,
+  data: change(result.data),
+});
+
 // Projected out of the store port rather than declared fresh, so this is the same contract the
 // adapter is checked against and not a second copy of it that can drift. Only the two members
 // withCache actually talks to: it reads and writes cache bookkeeping and holds a refresh lease, and
