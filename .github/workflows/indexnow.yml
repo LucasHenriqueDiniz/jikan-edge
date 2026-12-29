@@ -1,0 +1,37 @@
+name: Announce changed pages to IndexNow
+
+# Once a day and not on each push: Cloudflare publishes about a minute after a push, and the script reads
+# the live pages.
+# GitHub turns a schedule off after 60 days with no commit in the repo; the Actions tab turns it on again.
+on:
+  schedule:
+    - cron: "20 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  indexnow:
+    name: IndexNow
+    # The pages are jikan.lucashdo.com's: a fork has nothing to announce.
+    if: github.repository == 'LucasHenriqueDiniz/jikan-edge'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # The pages announced so far. A cache is never overwritten, so each run saves its own and the next
+      # one restores the newest. GitHub drops one unused for a week; then every page goes again.
+      - uses: actions/cache/restore@v4
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+      - run: node scripts/indexnow.mjs indexnow-state.json --submit
+      - uses: actions/cache/save@v4
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
