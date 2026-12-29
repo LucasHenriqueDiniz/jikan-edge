@@ -15,7 +15,7 @@ import type { UserListPages, UserListSource } from '../ports/driven/user-list-so
 import { USER_SOCIAL_PARSER_VERSION, type UserClub, type UserFriend } from '../domain/user-social';
 import { parseUserFriends } from '../parsers/user-friends.parser';
 import { parseUserClubs } from '../parsers/user-clubs.parser';
-import { REVIEW_PARSER_VERSION, type ReviewEntry } from '../domain/review';
+import { cleanReview, REVIEW_PARSER_VERSION, type ReviewEntry } from '../domain/review';
 import { parseReviews } from '../parsers/reviews.parser';
 import {
   RECOMMENDATION_PARSER_VERSION,
@@ -433,7 +433,7 @@ export class UserService {
   async reviews(username: string, requestId: string): Promise<ServiceResponse<ReviewEntry[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:reviews`;
-    return this.withCache(
+    const result = await this.withCache(
       cacheKey,
       this.config.profileTtlSeconds,
       REVIEW_PARSER_VERSION,
@@ -447,6 +447,7 @@ export class UserService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(cleanReview));
   }
 
   async recommendations(username: string, requestId: string): Promise<ServiceResponse<RecommendationEntry[]>> {

@@ -62,8 +62,15 @@ describe('decodeHtml — entities beyond the original table', () => {
     });
   });
 
+  // Bytes of a review of Cowboy Bebop, 2026-12-29.
+  it('reads an entity a long text has escaped twice', () => {
+    expect(richText('(yes, Ed&amp;rsquo;s a girl). <br />\r\nunder &amp;quot;Character&amp;quot;')).toBe(
+      '(yes, Ed’s a girl).\n\nunder "Character"',
+    );
+  });
+
   it('leaves an entity it does not know alone instead of guessing', () => {
-    expect(decodeHtml('three &frac34; parts')).toBe('three &frac34; parts');
+    expect(decodeHtml('three &frac35; parts')).toBe('three &frac35; parts');
   });
 
   it('leaves the names every object inherits alone too', () => {

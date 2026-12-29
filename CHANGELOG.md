@@ -11,7 +11,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
 the trailer); `35e315c5` (the guide, the home page and the support page); to be
 confirmed (self-hosting and the docs page, which change no answer); to be confirmed
-(the statistics).
+(the statistics); to be confirmed (the texts).
 
 ### Added
 
@@ -45,6 +45,12 @@ confirmed (self-hosting and the docs page, which change no answer); to be confir
   MyAnimeList shows the video. An anime already cached gets it when it refreshes.
   *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
   *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
+- **Texts have no HTML left in them.** The `about` of a character could end in `<div`, and the `about` of a person or
+  a character and the text of reviews could have `&quot;`, `&rsquo;` or `&gamma;` in the place of the character.
+  It is right in every answer of `/v1` and `/v4` at once, also for what was cached before. A `<` or a `&` that is
+  part of the text does not change.
+  *Before:* `GET /v1/users/{username}/reviews` → `"an all around &quot;fun&quot; manga"`.
+  *After:* `"an all around \"fun\" manga"`.
 - **The statistics of a title with a long page are back.** `/v1/anime/{id}/statistics` answered `null` in every
   number and no score for titles such as Tenki no Ko, although MyAnimeList shows them. The same limit no longer
   applies to the details of an anime, a manga, a person or a producer, where no field had been lost. An entry

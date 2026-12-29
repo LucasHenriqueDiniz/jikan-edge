@@ -1,4 +1,8 @@
 import type { RandomKind } from '../domain/random';
+import { withCleanText } from '../domain/text';
+
+// Only a character and a person have one.
+const cleanAbout = withCleanText('about');
 
 // The kind → table map is SQL, so it belongs here rather than in the service that used to hold it.
 // It is also the reason the interpolation below is safe: `RandomKind` is a closed union, the lookup
@@ -81,7 +85,7 @@ export class RandomRepository {
       'payload_json',
       'fetched_at',
     ]);
-    return row ? { data: JSON.parse(row.payload_json), fetchedAt: row.fetched_at } : null;
+    return row ? { data: cleanAbout(JSON.parse(row.payload_json)), fetchedAt: row.fetched_at } : null;
   }
 
   async pickUser(): Promise<{ username: string } | null> {

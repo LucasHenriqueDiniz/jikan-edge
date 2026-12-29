@@ -1,3 +1,5 @@
+import { withCleanText } from './text';
+
 // MAL's seven reaction buttons, in the order of their `data-val` (1 nice … 7 creative). The page
 // carries the counts as `data-reactions='{"num":6056,"count":["5622","201",…]}'`, where `count[i]`
 // belongs to the button whose `data-val` is `i + 1` and `num` is the total.
@@ -35,6 +37,9 @@ export interface ReviewEntry extends ReviewMarkers {
   score: number | null;
   reviewText: string | null;
 }
+
+/** Applied to every review as it is answered: the ones stored before 2026-12-29 kept `&quot;` and the like. */
+export const cleanReview = withCleanText('reviewText');
 
 // v3: review id, url, the preliminary/spoiler flags and the reactions.
 export const REVIEW_PARSER_VERSION = 'review-html-v3';

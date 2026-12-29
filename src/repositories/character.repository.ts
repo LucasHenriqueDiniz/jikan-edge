@@ -1,4 +1,7 @@
+import { withCleanText } from '../domain/text';
 import type { CharacterDetail } from '../domain/character';
+
+const cleanAbout = withCleanText('about');
 
 export class CharacterRepository {
   constructor(private readonly db: D1Database) {}
@@ -7,14 +10,14 @@ export class CharacterRepository {
       .prepare('SELECT payload_json FROM characters WHERE mal_id=?')
       .bind(malId)
       .first<{ payload_json: string }>();
-    return row ? (JSON.parse(row.payload_json) as CharacterDetail) : null;
+    return row ? cleanAbout(JSON.parse(row.payload_json) as CharacterDetail) : null;
   }
   async getMany(malIds: number[]): Promise<CharacterDetail[]> {
     const { results } = await this.db
       .prepare('SELECT payload_json FROM characters WHERE mal_id IN (SELECT value FROM json_each(?))')
       .bind(JSON.stringify(malIds))
       .all<{ payload_json: string }>();
-    return results.map((row) => JSON.parse(row.payload_json) as CharacterDetail);
+    return results.map((row) => cleanAbout(JSON.parse(row.payload_json) as CharacterDetail));
   }
   async put(detail: CharacterDetail, fetchedAt: string, version: string): Promise<void> {
     await this.db

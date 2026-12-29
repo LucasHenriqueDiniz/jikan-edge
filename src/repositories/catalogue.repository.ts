@@ -1,4 +1,8 @@
 import type { CatalogueKind } from '../domain/catalogue';
+import { withCleanText } from '../domain/text';
+
+// Only a character and a person have one.
+const cleanAbout = withCleanText('about');
 
 // The kind to table map is what makes the interpolation below safe, as in `RandomRepository`.
 const TABLES: Record<CatalogueKind, string> = {
@@ -42,6 +46,6 @@ export class CatalogueRepository {
       )
       .bind(after, limit, skip)
       .all<{ payload_json: string }>();
-    return results.map((row) => JSON.parse(row.payload_json));
+    return results.map((row) => cleanAbout(JSON.parse(row.payload_json)));
   }
 }
