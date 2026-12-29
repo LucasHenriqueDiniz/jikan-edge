@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>jikan-edge: free anime and manga API, no key</title>
-<meta name="description" content="An unofficial, open-source MyAnimeList REST API, and an alternative to the Jikan API, which closed on 1 October 2026. 97 routes, no auth, open CORS, MIT.">
+<meta name="description" content="An unofficial, open-source MyAnimeList REST API. An app made for the Jikan API, which closed on 1 October 2026, works here with one line changed. No auth, open CORS, MIT.">
 <!-- Absolute and identical on both hostnames on purpose: the site is byte-identical on
      jikan-edge.lucas-hdo.workers.dev, and without this the two would compete as duplicates. -->
 <link rel="canonical" href="https://jikan.lucashdo.com/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/">
 <meta property="og:title" content="jikan-edge: free anime and manga API, no key">
-<meta property="og:description" content="An unofficial, open-source MyAnimeList REST API, and an alternative to the Jikan API, which closed on 1 October 2026. 97 routes, no auth, open CORS, MIT.">
+<meta property="og:description" content="An unofficial, open-source MyAnimeList REST API. An app made for the Jikan API, which closed on 1 October 2026, works here with one line changed. No auth, open CORS, MIT.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
       "@id": "https://jikan.lucashdo.com/#website",
       "url": "https://jikan.lucashdo.com/",
       "name": "jikan-edge",
-      "description": "Unofficial open-source REST API over public MyAnimeList data, with Jikan v4 functional parity, running on Cloudflare Workers.",
+      "description": "Unofficial open-source REST API over public MyAnimeList data, that also answers in the format of Jikan v4, running on Cloudflare Workers.",
       "inLanguage": "en"
     },
     {
@@ -88,7 +88,8 @@
     An open-source REST API over public MyAnimeList pages — anime, manga, characters, people,
     seasons, users and more — running <strong>entirely on Cloudflare Workers</strong> with
     D1-backed caching and stale fallback. <strong>No auth. Open CORS. MIT.</strong>
-    An alternative to the Jikan API, which closed on 1&nbsp;October 2026.
+    An alternative to the Jikan API, which closed on 1&nbsp;October 2026:
+    <a href="/jikan-api-alternative">your app changes one line</a>.
   </p>
   <div class="hero-cta">
     <a class="btn" href="#try">Try a request</a>
@@ -273,76 +274,20 @@
     <div>
       <div class="sec-head">
         <h2>Migrating from Jikan? <span class="jp" lang="ja">移行</span></h2>
-        <p>One click, one paste. The button copies a ready-made prompt for your AI coding agent
-        (Claude Code, Cursor, Copilot…) that ports a project from <code>api.jikan.moe/v4</code> to
-        jikan-edge — envelope, naming, pagination, rate limits, everything.</p>
+        <p>Change one line: the address. The paths, the parameters and the fields are the same.</p>
       </div>
-      <button type="button" class="btn dark" data-copy="#agent-prompt"><span data-label>Copy the agent prompt</span></button>
-      <p class="fine">Not a drop-in swap, and it isn't trying to be: the envelope is
-      <code>{ data, meta }</code>, fields are camelCase, genres and studios carry their
-      <code>malId</code>, and dates come split into <code>{ from, to, string }</code>. The prompt covers
-      all of it, plus pagination, <code>429</code> handling and the
-      <a href="/docs#not-served">routes we don't serve</a> — and asks the agent to verify every
-      endpoint against the live API.</p>
-      <details class="prompt"><summary>Read the prompt first</summary><pre id="agent-prompt" tabindex="0">Migrate this project from the Jikan API (https://api.jikan.moe/v4) to jikan-edge
-(https://jikan.lucashdo.com/v1). Full docs: https://jikan.lucashdo.com/docs
-
-Key differences to apply:
-1. Base URL: replace https://api.jikan.moe/v4 with https://jikan.lucashdo.com/v1.
-   Route paths and groups mirror Jikan v4 (anime, manga, characters, people, users, seasons,
-   schedules, top, producers, clubs, magazines, watch, reviews, recommendations, random).
-2. Response envelope: every success is { "data": ..., "meta": { cached, stale, refreshFailed,
-   fetchedAt } }. Paginated routes add meta.pagination = { page, limit, count, total,
-   hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every
-   route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two
-   user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from
-   total. ?limit= exists on the searches (anime, manga, characters, people) and on top/* (1-50),
-   and on users/:u/animelist and /mangalist (1-300, default 100); on any other route it returns 400.
-3. Field naming: camelCase instead of snake_case (mal_id -&gt; malId, title_english -&gt; titleEnglish).
-4. Shapes that differ beyond the naming - these need real code changes, not a rename:
-   - images.jpg.image_url -&gt; images.medium. The key is also called "images" here but the shape is
-     different: { small, medium, large }, no jpg/webp split. Any of the three can be null where
-     MAL has no such size (a character has no large, a person has no small). imageUrl is also
-     present and always equals images.medium.
-   - genres/themes/demographics/studios/authors/producers/licensors: arrays of
-     { malId, name, url }, same idea as Jikan but camelCase keys.
-   - serializations replaces the singular serialization, and is an array.
-   - aired/published: { from, to, string }. from/to are YYYY-MM-DD or null; there is no
-     aired.prop.* nesting. string keeps MAL's own wording.
-   - manga search results carry volumes, not episodes.
-   - every entity carries url (the canonical MyAnimeList link).
-5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by
-   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
-6. Query parameters are strict: anything the route does not accept returns 400 rather than being
-   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
-   has it and this API does not, and the message says why. Refused on search: unapproved, kids.
-   Accepted: q, page, limit, type (one or several), status, rating (anime), score, min_score,
-   max_score, genres, genres_exclude, sfw, producers (anime, one id), magazines (manga, one id),
-   order_by, sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not
-   "has any". top/anime and top/manga take type and filter, and refuse rating.
-   Instead of one request per title, /v1/anime?ids=1,5,21 and /v1/manga?ids= answer up to 50
-   titles in the shape of the detail route, from what is stored; meta.notStored lists the ids
-   to ask for one by one.
-7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
-8. Not served (adjust or remove features that depend on them):
-   clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,
-   per-episode forum. Also: streaming may be empty (geo-dependent), random/* draws from
-   jikan-edge's local cache only. Differences from Jikan: preliminary reviews are included unless
-   preliminary=false, and continuing shows are in seasons unless continuing=false.
-9. The whole contract is machine-readable at /openapi.json (OpenAPI 3.1).
-
-Steps: find every Jikan call site; swap the base URL; update response parsing to the envelope and
-camelCase fields; rewrite the shapes listed in point 4, which silently produce undefined if only
-renamed; adapt pagination and rate-limit handling; drop or replace any refused query parameter;
-then verify each migrated endpoint against the live API before finishing.</pre></details>
+      <div class="acts">
+        <button type="button" class="btn dark" data-copy="#new-address"><span data-label>Copy the new address</span></button>
+        <a href="/jikan-api-alternative">What is different</a>
+      </div>
     </div>
     <div class="swap reveal">
       <div class="r h"><span>Jikan v4</span><i></i><span>jikan-edge</span></div>
-      <div class="r"><s>api.jikan.moe/v4</s><i>→</i><b>jikan.lucashdo.com/v1</b></div>
-      <div class="r"><s>mal_id</s><i>→</i><b>malId</b></div>
-      <div class="r"><s>images.jpg.image_url</s><i>→</i><b>images.medium</b></div>
-      <div class="r"><s>aired.prop.from.year</s><i>→</i><b>aired.from</b></div>
-      <div class="r"><s>pagination</s><i>→</i><b>meta.pagination</b></div>
+      <div class="r new"><s>api.jikan.moe/v4</s><i>→</i><b id="new-address"><span class="vh">https://</span>jikan.lucashdo.com/v4</b></div>
+      <div class="r"><span>mal_id</span><i>=</i><span>mal_id</span></div>
+      <div class="r"><span>images.<wbr>jpg.<wbr>image_url</span><i>=</i><span>images.<wbr>jpg.<wbr>image_url</span></div>
+      <div class="r"><span>aired.<wbr>prop.<wbr>from.<wbr>year</span><i>=</i><span>aired.<wbr>prop.<wbr>from.<wbr>year</span></div>
+      <div class="r"><span>pagination</span><i>=</i><span>pagination</span></div>
     </div>
   </div>
 </section>
@@ -353,7 +298,7 @@ then verify each migrated endpoint against the live API before finishing.</pre><
     <div class="words">
       <h2>Buy the server a coffee</h2>
       <p>jikan-edge is free to use. One person, Lucas, keeps it running and pays for it. If it saves you work, you
-      can chip in.</p>
+      can chip in. If donations do not cover the cost, the public server closes, and the code stays open.</p>
       <p class="tally" data-on="&lt;b>Paid until {until},&lt;/b> thanks to everyone who chipped in. $1 adds three days."
         data-empty="No days are paid right now. &lt;b>$1 pays for three,&lt;/b> and $10 fills the machine.">$1 pays for three days, and $10 fills the machine.</p>
       <p class="fineprint">Donating does not change your access: the routes and the limits are the same for everyone.</p>

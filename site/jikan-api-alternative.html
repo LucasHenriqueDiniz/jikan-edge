@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jikan API down? How to move to jikan-edge</title>
-<meta name="description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.">
+<title>Jikan API down? Change one line and keep your app</title>
+<meta name="description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
 <link rel="canonical" href="https://jikan.lucashdo.com/jikan-api-alternative">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/jikan-api-alternative">
-<meta property="og:title" content="Jikan API down? How to move to jikan-edge">
-<meta property="og:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.">
+<meta property="og:title" content="Jikan API down? Change one line and keep your app">
+<meta property="og:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="Jikan API down? How to move to jikan-edge">
-<meta name="twitter:description" content="The public Jikan API closed on 1 October 2026. Each call before and after, field by field.">
+<meta name="twitter:title" content="Jikan API down? Change one line and keep your app">
+<meta name="twitter:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Moving from Jikan to jikan-edge",
-  "description": "The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.",
+  "description": "The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.",
   "url": "https://jikan.lucashdo.com/jikan-api-alternative",
   "inLanguage": "en",
   "author": { "@type": "Person", "name": "Lucas", "url": "https://github.com/LucasHenriqueDiniz" },
@@ -62,33 +62,19 @@
 <div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
 <div class="wrap band-text">
   <h1>Moving from Jikan to jikan-edge</h1>
-  <p>The public Jikan API closed on <b>1&nbsp;October 2026</b>. jikan-edge also takes its data from MyAnimeList, and has almost
-  the same paths. In your code you change the address, the names of the fields and the shape of some of them.</p>
+  <p>The public Jikan API closed on 1&nbsp;October 2026. jikan-edge answers in the same format, so your app needs one
+  change: the address.</p>
 </div>
 <div class="wrap code-swap">
   <div>
     <h2>Before</h2>
-<pre class="block" tabindex="0" id="code-before">const res = await fetch(
-<span class="s">  'https://api.jikan.moe/v4/anime/1'</span>
-);
-const { data } = await res.json();
-
-data.mal_id;
-data.title_english;
-data.images.jpg.image_url;
-data.aired.prop.from.year;</pre>
+<pre class="block">const api = <span class="ln"><span class="s">'https://<b>api.jikan.moe</b>/v4'</span>;</span></pre>
   </div>
   <div>
     <h2>After</h2>
-<pre class="block" tabindex="0" id="code-after">const res = await fetch(
-<span class="s">  'https://jikan.lucashdo.com/v1/anime/1'</span>
-);
-const { data } = await res.json();
-
-data.malId; <span class="pad">                  </span><span class="c">// 1</span>
-data.titleEnglish; <span class="pad">           </span><span class="c">// 'Cowboy Bebop'</span>
-data.images.medium; <span class="pad">          </span><span class="c">// 'https://cdn.myanimelist.net/…'</span>
-data.aired.from?.slice(0, 4); <span class="c">// '1998'</span></pre>
+<pre class="block">const api = <span class="ln"><span class="s">'<span id="new-address">https://<b>jikan.lucashdo.com</b>/v4</span>'</span>;</span></pre>
+    <button type="button" class="btn gold" data-copy="#new-address"><span data-label>Copy the new address</span></button>
+    <p>The paths, the parameters, the fields, the pages of 25 and the errors are the same. No key, no sign-up.</p>
   </div>
 </div>
 <i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
@@ -104,192 +90,142 @@ data.aired.from?.slice(0, 4); <span class="c">// '1998'</span></pre>
       Jikan: thank you to Irfan and to everyone who worked on it.</p>
     </section>
 
-    <section id="calls">
-      <h2>Each call, before and after</h2>
-      <div class="intro">
-        <p><b>Changing only the address is not enough.</b> In jikan-edge the fields have other names, and some have another
-        shape. A library made for Jikan does not work either if you only give it the new address.</p>
-        <p>The new side was checked on the live API on 29 December 2026, field by field. The old side comes from the
-        <a href="https://docs.api.jikan.moe" target="_blank" rel="noopener">Jikan v4 documentation</a>.</p>
-      </div>
-      <div class="calls">
-        <div class="call wide" data-root style="--line:var(--l-general)">
-          <h3><span class="badge" aria-hidden="true">+</span>In every answer</h3>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>mal_id</code>, <code>title_english</code></td><td><code>malId</code>, <code>titleEnglish</code></td></tr>
-              <tr><td><code>pagination.<wbr>has_next_page</code></td><td><code>meta.<wbr>pagination.<wbr>hasNextPage</code></td></tr>
-              <tr><td><code>pagination.<wbr>items.<wbr>total</code></td><td><code>meta.<wbr>pagination.<wbr>total</code>, a number only in user lists; <code>null</code> elsewhere</td></tr>
-              <tr><td><code>message</code>, in an error</td><td><code>error.<wbr>message</code></td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="call" style="--line:var(--l-anime)">
-          <h3><span class="badge" aria-hidden="true">A</span>Anime by id</h3>
-          <p class="hop"><s>/v4/anime/1</s><a href="/v1/anime/1">/v1/anime/1</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>images.<wbr>jpg.<wbr>image_url</code></td><td><code>images.<wbr>medium</code></td></tr>
-              <tr><td><code>images.<wbr>jpg.<wbr>large_image_url</code></td><td><code>images.<wbr>large</code></td></tr>
-              <tr><td><code>aired.<wbr>prop.<wbr>from.<wbr>year</code></td><td><code>aired.<wbr>from</code>, as <samp>1998-04-03</samp></td></tr>
-              <tr><td><code>titles[]</code></td><td><code>title</code>, <code>titleEnglish</code>, <code>titleJapanese</code>, <code>titleSynonyms</code></td></tr>
-              <tr><td><code>broadcast.<wbr>timezone</code>, a tz database name</td><td><code>broadcast.<wbr>timezone</code>, as <samp>JST</samp></td></tr>
-            </tbody>
-          </table>
-          <p><code>relations</code>, <code>externalLinks</code> and <code>streaming</code> come in this same answer. In Jikan
-          they were in <code>/anime/1/full</code>.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-manga)">
-          <h3><span class="badge" aria-hidden="true">M</span>Manga by id</h3>
-          <p class="hop"><s>/v4/manga/2</s><a href="/v1/manga/2">/v1/manga/2</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>images.<wbr>jpg.<wbr>image_url</code></td><td><code>images.<wbr>medium</code></td></tr>
-              <tr><td><code>published.<wbr>prop.<wbr>from.<wbr>year</code></td><td><code>published.<wbr>from</code>, as <samp>1989-08-25</samp></td></tr>
-              <tr><td><code>authors[].<wbr>mal_id</code></td><td><code>authors[].<wbr>malId</code></td></tr>
-              <tr><td><code>serializations[].<wbr>name</code></td><td><code>serializations[].<wbr>name</code>, the same</td></tr>
-              <tr><td><code>scored_by</code></td><td><code>scoredBy</code></td></tr>
-            </tbody>
-          </table>
-          <p><code>relations</code> and <code>externalLinks</code> come in this same answer. In Jikan they were in
-          <code>/manga/2/full</code>.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-genres)">
-          <h3><span class="badge" aria-hidden="true">Q</span>Search</h3>
-          <p class="hop"><s>/v4/anime?q=cowboy+bebop</s><a href="/v1/anime?q=cowboy+bebop">/v1/anime?q=cowboy+bebop</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>images.<wbr>jpg.<wbr>image_url</code></td><td><code>imageUrl</code></td></tr>
-              <tr><td><code>aired.<wbr>from</code>, <code>aired.<wbr>to</code></td><td><code>startDate</code>, <code>endDate</code></td></tr>
-              <tr><td><code>synopsis</code></td><td><code>synopsis</code>, only the beginning</td></tr>
-              <tr><td><code>genres[]</code>, <code>studios[]</code>, <code>title_english</code></td><td class="none">Not in a search</td></tr>
-            </tbody>
-          </table>
-          <p>For the rest, ask for the ids you found, all in one request: <a href="/v1/anime?ids=1,5"><code>/v1/anime?ids=1,5</code></a>.
-          A page has 50 results, or fewer with <code>limit</code>.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-top)">
-          <h3><span class="badge" aria-hidden="true">T</span>Top anime</h3>
-          <p class="hop"><s>/v4/top/anime</s><a href="/v1/top/anime">/v1/top/anime</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>images.<wbr>jpg.<wbr>image_url</code></td><td><code>imageUrl</code></td></tr>
-              <tr><td><code>aired.<wbr>from</code></td><td><code>aired.<wbr>from</code>, only the month: <samp>2023-09</samp></td></tr>
-              <tr><td><code>rank</code>, <code>score</code>, <code>members</code></td><td><code>rank</code>, <code>score</code>, <code>members</code>, the same</td></tr>
-              <tr><td><code>synopsis</code>, <code>genres[]</code>, <code>title_english</code></td><td class="none">Not in a ranking</td></tr>
-            </tbody>
-          </table>
-          <p><code>rating</code> is refused here. <code>favorites</code> is <code>null</code>, except with
-          <code class="whole">?filter=favorite</code>.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-seasons)">
-          <h3><span class="badge" aria-hidden="true">S</span>Current season</h3>
-          <p class="hop"><s>/v4/seasons/now</s><a href="/v1/seasons/now">/v1/seasons/now</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>pagination</code></td><td class="none">No pages: the whole season comes at once</td></tr>
-              <tr><td><code>images.<wbr>jpg.<wbr>image_url</code></td><td><code>imageUrl</code></td></tr>
-              <tr><td><code>aired.<wbr>from</code></td><td><code>startDate</code></td></tr>
-              <tr><td><code>synopsis</code>, <code>genres[]</code>, <code>studios[]</code></td><td class="none">Not in a season</td></tr>
-            </tbody>
-          </table>
-          <p><code>page</code>, <code>limit</code> and <code>filter</code> are refused: each title has its <code>type</code>.
-          Shows that go on from an earlier season are included, marked <code>continuing</code>.
-          <code class="whole">?continuing=false</code> leaves them out.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-characters)">
-          <h3><span class="badge" aria-hidden="true">C</span>Characters of an anime</h3>
-          <p class="hop"><s>/v4/anime/1/characters</s><a href="/v1/anime/1/characters">/v1/anime/1/characters</a></p>
-          <table>
-            <thead><tr><th>Jikan v4</th><th>jikan-edge</th></tr></thead>
-            <tbody>
-              <tr><td><code>character.<wbr>mal_id</code></td><td><code>malId</code></td></tr>
-              <tr><td><code>character.<wbr>name</code></td><td><code>name</code></td></tr>
-              <tr><td><code>character.<wbr>images.<wbr>jpg.<wbr>image_url</code></td><td><code>imageUrl</code></td></tr>
-              <tr><td><code>voice_actors[].<wbr>person.<wbr>name</code></td><td><code>voiceActors[].<wbr>name</code></td></tr>
-            </tbody>
-          </table>
-          <p>The character is no longer inside <code>character</code>, nor the voice actor inside <code>person</code>.
-          <code>role</code> and <code>language</code> keep their names.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-users)">
-          <h3><span class="badge" aria-hidden="true">U</span>Anime list of a user</h3>
-          <p class="hop"><s>/v4/users/Xinil/animelist</s><a href="/v1/users/Xinil/animelist">/v1/users/Xinil/animelist</a></p>
-          <p>Jikan's documentation has this route as discontinued since 1 May 2022, and gives no format for it. Here it
-          answers, for public lists.</p>
-          <p>Each entry has <code>malId</code>, <code>title</code>, <code>status</code>, <code>score</code>,
-          <code>progress</code>, <code>total</code>, <code>startedAt</code> and <code>finishedAt</code>. A page has 100
-          entries, or up to 300 with <code>limit</code>. There is no filter by <code>status</code>: read it in each entry.</p>
-        </div>
-
-        <div class="call" style="--line:var(--l-random)">
-          <h3><span class="badge" aria-hidden="true">R</span>Random anime</h3>
-          <p class="hop"><s>/v4/random/anime</s><a href="/v1/random/anime">/v1/random/anime</a></p>
-          <p>The format is the one of an anime by id, with the same changes.</p>
-          <p>The title is drawn from the ones stored here, not from all of MyAnimeList. An answer is never cached, so each
-          request draws again.</p>
-        </div>
-      </div>
-      <p class="after">All the other routes, with their parameters, are in the <a href="/docs">documentation</a>.</p>
-    </section>
-
-    <section id="differences">
-      <div class="duo">
+    <!-- What runs against /v4 is in tests/clients: a change there is a change here. -->
+    <section id="libraries">
+      <h2>If you use a library</h2>
+      <p>These four were written for Jikan and work with the new address. Tested on 29 December 2026, at the version
+      shown.</p>
+      <div class="libs">
         <div>
-          <h2>What jikan-edge does not do</h2>
-          <ul>
-            <li><b>Answer at <code>/v4</code>.</b> An old path on this address gets a <code>404</code> that names the new one.</li>
-            <li><b>Take unlimited requests.</b> The limits are 30 in 10 seconds and 60 in a minute, for each IP address. Past
-            that the answer is <code>429</code>, and <code class="whole">Retry-After</code> says how long to wait.</li>
-            <li><b>Ignore a parameter.</b> One that the route does not take is a <code>400</code> that says why.</li>
-            <li><b>Serve every route of Jikan.</b> Missing are the search of clubs, <code>/top/reviews</code>,
-            <code>/users/userbyid</code>, the forum of a single episode, and the <code>history</code> and
-            <code>external</code> of a user. <a href="/docs#not-served">Why</a>.</li>
-            <li><b>Update user profiles.</b> Since 7 December 2026 MyAnimeList blocks them for this server: the profile,
-            <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>, <code>clubs</code>,
-            <code>reviews</code> and <code>recommendations</code>. Only copies saved before that are served. Lists,
-            statistics and last updates still work. <a href="/status#profiles">More on this</a>.</li>
-          </ul>
+          <h3><code>@tutkli/jikan-ts</code> <small>3.1.0</small></h3>
+<pre class="block">import { JikanClient } from '@tutkli/jikan-ts';
+import ky from 'ky';
+
+const jikan = new JikanClient({
+  kyInstance: ky.create({ prefixUrl: <span class="s">'https://jikan.lucashdo.com/v4'</span> }),
+});</pre>
         </div>
         <div>
-          <h2>What it adds</h2>
-          <p>None of these is in the documentation of Jikan v4.</p>
-          <ul>
-            <li><b>Up to 50 titles in one request.</b> <a href="/v1/anime?ids=1,5,21"><code>/v1/anime?ids=1,5,21</code></a>
-            gives the details of each one, and counts as one request. It also works for manga. The titles come from what is
-            stored here, and <code>meta.notStored</code> has the ids that are not.</li>
-            <li><b>The week as a calendar.</b> <code>/v1/schedules?format=ics</code> is an address that a calendar app can
-            subscribe to.</li>
-            <li><b>Broadcast times in UTC.</b> They are in <code>broadcast.utc</code>, in
-            <a href="/v1/schedules?filter=monday"><code>/v1/schedules</code></a>.</li>
-            <li><b>A mark on old copies.</b> When MyAnimeList does not answer, you get the saved copy with
-            <code class="whole">meta.stale: true</code>. <code>meta.fetchedAt</code> has its date.</li>
-            <li><b>News about a person.</b> <a href="/v1/people/1/news"><code>/v1/people/1/news</code></a>.</li>
-          </ul>
+          <h3><code>jikan4.js</code> <small>1.6.3</small></h3>
+<pre class="block">const jikan = new jikan4.Client({ host: <span class="s">'jikan.lucashdo.com'</span>, baseUri: <span class="s">'v4'</span> });</pre>
+        </div>
+        <div>
+          <h3><code>jikanpy-v4</code> <small>1.0.2</small></h3>
+<pre class="block">jikan = Jikan(selected_base=<wbr><span class="s">'https://jikan.lucashdo.com/v4'</span>)</pre>
+        </div>
+        <div>
+          <h3><code>JikanDotNet</code> <small>2.10.4</small></h3>
+<pre class="block">var http = new HttpClient { BaseAddress = new Uri(<wbr><span class="s">"https://jikan.lucashdo.com/v4/"</span>) };
+IJikan jikan = new Jikan(<wbr>new JikanClientConfiguration(), http);</pre>
         </div>
       </div>
     </section>
 
-    <section class="handover paper" id="agent">
+    <section id="differences">
+      <h2>What is different</h2>
+      <p>The format is the same. The data comes straight from MyAnimeList, so some answers are not.</p>
+      <ul class="points">
+        <li><b>Search by name.</b> You get MyAnimeList's own results, in its order. Jikan searched a copy with its own
+        engine, so some searches find more here and some find less.</li>
+        <li><b>Totals.</b> <code>total</code> and <code>last_visible_page</code> are the least there is until you reach the
+        last page, because MyAnimeList does not print them. <code>has_next_page</code> is always right.</li>
+        <li><b>Empty fields.</b> The titles in German, Spanish and French. In a list of episodes,
+        <code>title_romanji</code> and <code>forum_url</code>. The date of a recommendation.</li>
+        <li><b>Orders.</b> MyAnimeList does not sort a search by <code>title</code>, <code>scored_by</code> or
+        <code>favorites</code>. Here they work for up to 250 results. Past that the answer is a <code>400</code> that says
+        why.</li>
+        <li><b>Missing routes.</b> <code>/top/reviews</code>, <code>/users/userbyid/{id}</code>, and the
+        <code>external</code> and <code>history</code> of a user. The <code>404</code> says why.</li>
+        <li><b>User profiles.</b> Since 7 December 2026 MyAnimeList blocks them for this server: the profile,
+        <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>, <code>clubs</code>,
+        <code>reviews</code> and <code>recommendations</code>. Only copies saved before that are served. Statistics and last
+        updates still work.</li>
+        <li><b>Limits.</b> 60 requests in a minute and 30 in 10 seconds, for each IP address. Past that the answer is
+        <code>429</code>, and <code>Retry-After</code> says how long to wait.</li>
+      </ul>
+    </section>
+
+    <section id="v1">
+      <h2>For a new app, use /v1</h2>
+      <p><code>/v1</code> is jikan-edge's own format. It has a few things that Jikan did not:</p>
+      <ul class="points">
+        <li><b>Up to 50 titles in one request.</b> <a href="/v1/anime?ids=1,5,21"><code>/v1/anime?ids=1,5,21</code></a>
+        gives the details of each one, and counts as one request. It also works for manga. The titles come from what is
+        stored here, and <code>meta.notStored</code> has the ids that are not.</li>
+        <li><b>The week as a calendar.</b> <code>/v1/schedules?format=ics</code> is an address that a calendar app can
+        subscribe to.</li>
+        <li><b>Broadcast times in UTC.</b> They are in <code>broadcast.utc</code>, in
+        <a href="/v1/schedules?filter=monday"><code>/v1/schedules</code></a>.</li>
+        <li><b>A mark on old copies.</b> When MyAnimeList does not answer, you get the saved copy with
+        <code>meta.stale: true</code>. <code>meta.fetchedAt</code> has its date.</li>
+        <li><b>News about a person.</b> <a href="/v1/people/1/news"><code>/v1/people/1/news</code></a>.</li>
+      </ul>
+      <div class="handover paper">
+        <p>The fields have other names there. This prompt asks your coding agent to move an app from <code>/v4</code> to
+        <code>/v1</code>.</p>
+        <button type="button" class="btn dark" data-copy="#agent-prompt"><span data-label>Copy the agent prompt</span></button>
+        <details class="prompt"><summary>Read the prompt first</summary><pre id="agent-prompt" tabindex="0">Migrate this project from the Jikan API (https://api.jikan.moe/v4) to jikan-edge
+(https://jikan.lucashdo.com/v1). Full docs: https://jikan.lucashdo.com/docs
+
+Key differences to apply:
+1. Base URL: replace https://api.jikan.moe/v4, or https://jikan.lucashdo.com/v4, with
+   https://jikan.lucashdo.com/v1.
+   Route paths and groups mirror Jikan v4 (anime, manga, characters, people, users, seasons,
+   schedules, top, producers, clubs, magazines, watch, reviews, recommendations, random).
+2. Response envelope: every success is { "data": ..., "meta": { cached, stale, refreshFailed,
+   fetchedAt } }. Paginated routes add meta.pagination = { page, limit, count, total,
+   hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every
+   route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two
+   user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from
+   total. ?limit= exists on the searches (anime, manga, characters, people) and on top/* (1-50),
+   and on users/:u/animelist and /mangalist (1-300, default 100); on any other route it returns 400.
+3. Field naming: camelCase instead of snake_case (mal_id -&gt; malId, title_english -&gt; titleEnglish).
+4. Shapes that differ beyond the naming - these need real code changes, not a rename:
+   - images.jpg.image_url -&gt; images.medium. The key is also called "images" here but the shape is
+     different: { small, medium, large }, no jpg/webp split. Any of the three can be null where
+     MAL has no such size (a character has no large, a person has no small). imageUrl is also
+     present and always equals images.medium.
+   - genres/themes/demographics/studios/authors/producers/licensors: arrays of
+     { malId, name, url }, same idea as Jikan but camelCase keys.
+   - serializations replaces the singular serialization, and is an array.
+   - aired/published: { from, to, string }. from/to are YYYY-MM-DD or null; there is no
+     aired.prop.* nesting. string keeps MAL's own wording.
+   - manga search results carry volumes, not episodes.
+   - every entity carries url (the canonical MyAnimeList link).
+5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by
+   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
+6. Query parameters are strict: anything the route does not accept returns 400 rather than being
+   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
+   has it and this API does not, and the message says why. Refused on search: unapproved, kids.
+   Accepted: q, page, limit, type (one or several), status, rating (anime), score, min_score,
+   max_score, genres, genres_exclude, sfw, producers (anime, one id), magazines (manga, one id),
+   order_by, sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not
+   "has any". top/anime and top/manga take type and filter, and refuse rating.
+   Instead of one request per title, /v1/anime?ids=1,5,21 and /v1/manga?ids= answer up to 50
+   titles in the shape of the detail route, from what is stored; meta.notStored lists the ids
+   to ask for one by one.
+7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
+8. Not served (adjust or remove features that depend on them):
+   clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,
+   per-episode forum. Also: streaming may be empty (geo-dependent), random/* draws from
+   jikan-edge's local cache only. Differences from Jikan: preliminary reviews are included unless
+   preliminary=false, and continuing shows are in seasons unless continuing=false.
+9. The whole contract is machine-readable at /openapi.json (OpenAPI 3.1).
+
+Steps: find every Jikan call site; swap the base URL; update response parsing to the envelope and
+camelCase fields; rewrite the shapes listed in point 4, which silently produce undefined if only
+renamed; adapt pagination and rate-limit handling; drop or replace any refused query parameter;
+then verify each migrated endpoint against the live API before finishing.</pre></details>
+      </div>
+    </section>
+
+    <section class="fact" id="who">
+      <h2>Who keeps it running</h2>
       <div>
-        <h2>Let a coding agent do the change</h2>
-        <p>There is a prompt ready for Claude Code, Cursor, Copilot and others. It has the changes of this page and more, and
-        asks the agent to check each call against the live API.</p>
+        <p>One person, Lucas, runs this server, and donations help pay for it. If they do not cover the cost, the public
+        server closes. The code stays open, so anyone can run their own.</p>
+        <p><a href="/support">Support jikan-edge</a></p>
       </div>
-      <a class="btn dark" href="/#migrate">Go to the prompt</a>
     </section>
     <p class="stamp">Checked on 29 December 2026. Something here is wrong or old?
     <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/issues" target="_blank" rel="noopener">Open an issue</a>.</p>

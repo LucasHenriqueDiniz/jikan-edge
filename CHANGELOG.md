@@ -10,15 +10,11 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published version: to be confirmed.
 
-### Changed
+### Added
 
-- **The `404` of a Jikan v4 path says that the public Jikan API is gone.** `api.jikan.moe` was shut down on
-  1 October 2026, and whoever still calls `/v4/...` may not know. The message now says it, and has the address of
-  a new page, [`/jikan-api-alternative`](https://jikan.lucashdo.com/jikan-api-alternative), with what changes in
-  each call. The status and the code are the same, and `/v4` is still not served.
-  *Before:* `... and different image and date objects. Migration guide: ...`.
-  *After:* `... The public Jikan API (api.jikan.moe) was shut down on 1 October 2026, and
-  https://jikan.lucashdo.com/jikan-api-alternative says what changes in each call. Migration guide: ...`.
+- **A guide for an app made for Jikan.**
+  [`/jikan-api-alternative`](https://jikan.lucashdo.com/jikan-api-alternative) has the line to change, how to give the
+  new address to four client libraries, and where the answers are not the same.
 
 ## 2026-12-27
 

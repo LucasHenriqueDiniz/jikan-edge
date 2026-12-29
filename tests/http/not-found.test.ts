@@ -20,9 +20,6 @@ describe('a Jikan v4 path', () => {
     expect(body.error.message).toContain('not a drop-in replacement for Jikan v4');
     expect(body.error.message).toContain('(try /v1/anime/1)');
     expect(body.error.message).toContain('http://localhost/#migrate');
-    // Whoever still calls a Jikan path may not know that the public Jikan API is gone.
-    expect(body.error.message).toContain('(api.jikan.moe) was shut down on 1 October 2026');
-    expect(body.error.message).toContain('http://localhost/jikan-api-alternative ');
     expect(body.error.requestId).toBe(response.headers.get('x-request-id'));
   });
 

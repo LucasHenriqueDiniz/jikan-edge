@@ -24,8 +24,7 @@ export function notFoundMessage(url: string): string {
   return (
     `This API is not a drop-in replacement for Jikan v4. Routes live under /v1 (try ${native}), and ` +
     'responses use a different shape: camelCase fields, a { data, meta } envelope, and different image ' +
-    'and date objects. The public Jikan API (api.jikan.moe) was shut down on 1 October 2026, and ' +
-    `${origin}/jikan-api-alternative says what changes in each call. Migration guide: ${origin}/#migrate`
+    `and date objects. Migration guide: ${origin}/#migrate`
   );
 }
 
