@@ -145,3 +145,16 @@ describe('the route list of the docs', () => {
     expect(read('index.html')).toContain(`<b>${routes}</b> routes`);
   });
 });
+
+describe('the docs base URL on a 320 px screen', () => {
+  const css = read('site.css');
+
+  it('lets the address wrap instead of widening the page', () => {
+    expect(css).toMatch(/\.baseurl\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toMatch(/\.baseurl\s*\[data-base\]\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+
+  it('tightens the button below 360 px', () => {
+    expect(css).toMatch(/@media\s*\(max-width:\s*360px\)[\s\S]*?\.baseurl\s*\{/);
+  });
+});
