@@ -49,10 +49,10 @@ export function databaseIdFrom(listOutput, name) {
  * name pattern is anchored to the start of a line so it cannot hit the `"name"` of a rate limiter.
  */
 export function configPatches({ databaseId, dbName, contact, workerName }) {
-  // Global on purpose: the config names its D1 three times — production, `preview_database_id` for
-  // `wrangler dev`, and the `previews` block for branch builds — and the upstream ids are databases a
-  // fork cannot reach. A fork starts with its one database in all three places, which is how every
-  // fork ran before Previews existed; docs/self-hosting.md says how to give previews their own.
+  // Global on purpose: the config names a D1 in several places — production, `PREVIEW_DB` for the preview
+  // of a branch, `preview_database_id` for `wrangler dev`, and the `previews` block — and the upstream ids
+  // are databases a fork cannot reach. A fork starts with its one database in all of them;
+  // docs/self-hosting.md says how to give previews their own.
   const patches = [
     [/("database_id"\s*:\s*")[^"]*(")/g, `$1${databaseId}$2`],
     [/("preview_database_id"\s*:\s*")[^"]*(")/g, `$1${databaseId}$2`],

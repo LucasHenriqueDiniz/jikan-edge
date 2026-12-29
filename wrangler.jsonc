@@ -65,6 +65,15 @@
       // `usePreviewIds: false` and upload `database_id`. Confirm a deploy with `wrangler versions
       // view <id>`, which reads the binding back from the API.
       "preview_database_id": "86f8a44d-560b-4074-a500-527f36325947"
+    },
+    // The test database. The preview of a branch is a version of this Worker and runs with these same
+    // bindings, production's: at a preview's address the Worker uses this one in the place of `DB`
+    // (src/config/preview.ts).
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "jikan-edge-preview",
+      "database_id": "86f8a44d-560b-4074-a500-527f36325947",
+      "preview_database_id": "86f8a44d-560b-4074-a500-527f36325947"
     }
   ],
   // namespace_id is an arbitrary integer scoped to your own Cloudflare account, so a fork can keep
@@ -78,8 +87,8 @@
   // vars are repeated on purpose and must change together with the ones above.
   //
   // It waits for the one-time "Set up Worker Previews" switch in the dashboard, still off on 2026-12-29.
-  // Until then a branch build is a Version URL, which runs with production's bindings: every request to a
-  // pull request's preview reads and writes the production D1.
+  // Until then a branch build is a Version URL, which runs with production's bindings, and what keeps its
+  // database apart is src/config/preview.ts.
   "previews": {
     "vars": {
       "MAL_USER_AGENT": "jikan-edge/0.1 (+https://jikan.lucashdo.com)",
