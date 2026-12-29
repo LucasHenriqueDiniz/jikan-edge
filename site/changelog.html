@@ -96,7 +96,7 @@
   <div class="doc">
 <section class="entry">
 <h2 id="2026-12-29"><a href="#2026-12-29">2026-12-29</a></h2>
-<p>Published versions: <code>14442f44</code> (the format of Jikan at <code>/v4</code>); <code>84e17f4a</code> (the new fields, and the trailer); <code>35e315c5</code> (the guide, the home page and the support page); <code>7e52808d</code> (self-hosting and the docs page, which change no answer); <code>eefdd6c6</code> (the statistics); <code>0233090e</code> (the texts).</p>
+<p>Published versions: <code>14442f44</code> (the format of Jikan at <code>/v4</code>); <code>84e17f4a</code> (the new fields, and the trailer); <code>35e315c5</code> (the guide, the home page and the support page); <code>7e52808d</code> (self-hosting and the docs page, which change no answer); <code>eefdd6c6</code> (the statistics); <code>0233090e</code> (the texts); to be confirmed (the profile pages MyAnimeList blocks).</p>
 <h3 class="group-label added">Added</h3>
 <ul>
 <li><p><strong>Jikan's own format, at <code>/v4</code>.</strong> An app written for Jikan changes its address from <code>https://api.jikan.moe/v4</code> to <code>https://jikan.lucashdo.com/v4</code> and keeps its code: the same paths, parameters, fields, pages of 25 and errors. This project is not affiliated with Jikan. <code>/v1</code> is still the main API, and none of its answers changes. A field that cannot be filled is <code>null</code> or <code>[]</code>, a filter that cannot be honoured is a <code>400</code> that says why, and four routes are not served. The differences are in <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md#jikans-format-at-v4" target="_blank" rel="noopener"><code>docs/routes.md</code></a>. <em>Before:</em> <code>GET /v4/anime/1</code> → <code>404</code>. <em>After:</em> <code>{ &quot;data&quot;: { &quot;mal_id&quot;: 1, … } }</code>.</p></li>
@@ -112,6 +112,10 @@
 <li><code>/v1/watch/episodes</code> and <code>/v1/watch/episodes/popular</code>: <code>paidEpisodes</code> and <code>regionLocked</code>.</li>
 </ul>
 <p><code>date</code> and <code>lastPostDate</code> are in UTC, worked out when the page was read. What was cached before has <code>null</code> in these fields until it refreshes. <code>/v4</code> fills the same fields of Jikan's. <em>Before:</em> <code>GET /v1/recommendations/anime</code> → <code>&quot;username&quot;: &quot;…&quot;</code>. <em>After:</em> <code>&quot;username&quot;: &quot;…&quot;, &quot;date&quot;: &quot;2026-12-29T14:50:00+00:00&quot;</code>.</p></li>
+</ul>
+<h3 class="group-label changed">Changed</h3>
+<ul>
+<li><strong>A user route that MyAnimeList blocks answers at once.</strong> MyAnimeList has refused the profile pages to this server since 2026-12-07, and every request asked for them again. A refusal is now remembered for 30 minutes, for all users, and then one request tries again, so these routes come back on their own when the block ends. It applies to <code>/v1/users/{username}</code>, <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>, <code>clubs</code>, <code>reviews</code> and <code>recommendations</code>, and to the same routes at <code>/v4</code>. The codes, the messages, <code>X-Stale-Reason</code> and the formats do not change. <code>animelist</code>, <code>mangalist</code>, <code>statistics</code> and <code>userupdates</code> still refresh from MyAnimeList's official API. <em>Before:</em> <code>GET /v1/users/{username}/friends</code> → <code>502</code> after 0.6 to 0.9 s. <em>After:</em> the same <code>502</code>, without that wait.</li>
 </ul>
 <h3 class="group-label fixed">Fixed</h3>
 <ul>

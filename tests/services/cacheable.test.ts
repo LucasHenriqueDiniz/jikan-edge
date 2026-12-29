@@ -28,6 +28,7 @@ function deps(stored: CacheEntry | null): CacheDeps & {
     get: async () => stored,
     put,
     isFresh: (value: CacheEntry) => Date.parse(value.expiresAt) > Date.now(),
+    remove: async () => {},
     recordFailedRefresh,
   };
   const locks: CacheDeps['locks'] = { acquire, release };
@@ -541,6 +542,7 @@ describe('withCache when another request holds the lease and nothing is stored',
         },
         put: vi.fn(async () => {}),
         isFresh: (value: CacheEntry) => Date.parse(value.expiresAt) > Date.now(),
+        remove: async () => {},
         recordFailedRefresh: vi.fn(async () => {}),
       },
       locks: { acquire: vi.fn(async () => false), release: vi.fn(async () => {}) },
@@ -627,6 +629,7 @@ describe('withCache when the request it waits for ends without writing anything'
         get: async () => null,
         put: vi.fn(async () => {}),
         isFresh: () => false,
+        remove: async () => {},
         recordFailedRefresh: vi.fn(async () => {}),
       },
       locks: { acquire, release },
@@ -710,6 +713,7 @@ describe('withCache when several requests wait for the same refresh', () => {
             row = value;
           },
           isFresh: () => true,
+          remove: async () => {},
           recordFailedRefresh: async () => {},
         },
         locks: {

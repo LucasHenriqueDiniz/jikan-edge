@@ -250,6 +250,19 @@ describe('D1 integration: persistence and cache', () => {
     await locks.release('manga:2:detail', winner);
     expect(await locks.acquire('manga:2:detail', 'late')).toBe(true);
   });
+  it('removes one cache entry, writing nothing when there is none', async () => {
+    const db = countingD1(bindings.DB);
+    const cache = new CacheRepository(db);
+    const entry = { fetchedAt, expiresAt: fetchedAt, sourceStatus: 'success', parserVersion: 'test' };
+    await cache.put({ ...entry, resourceKey: 'gone' });
+    await cache.put({ ...entry, resourceKey: 'kept' });
+    await cache.remove('gone');
+    expect(await cache.get('gone')).toBeNull();
+    expect(await cache.get('kept')).not.toBeNull();
+    db.written();
+    await cache.remove('gone');
+    expect(db.written()).toBe(0);
+  });
   it('moves the expiry of a failed refresh forward only, and only for the copy it read', async () => {
     const cache = new CacheRepository(bindings.DB);
     const row = { resourceKey: 'failing', fetchedAt, sourceStatus: 'success', parserVersion: 'test' };

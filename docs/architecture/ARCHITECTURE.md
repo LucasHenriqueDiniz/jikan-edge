@@ -82,7 +82,8 @@ src/
                    and refresh-lock.repository for the shared cache tables.
   services/        the use cases. One per resource, coordinating source + parser +
                    repository. cacheable.ts holds withCache, ServiceError,
-                   ServiceResponse<T> and sourceError().
+                   ServiceResponse<T> and sourceError(). profile-pages.ts holds what
+                   is remembered of MyAnimeList's challenge on profile pages.
   http/            the driving side: error mapping, cache headers, query contract and
                    guards, response envelope, setup diagnostics.
     app-context.ts the App/AppContext types plus background() and cacheHeader(),

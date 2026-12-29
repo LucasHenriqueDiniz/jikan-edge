@@ -33,6 +33,7 @@ import {
   type WaitUntil,
   withCache,
 } from './cacheable';
+import { ProfilePages } from './profile-pages';
 
 // `-v2`: progress, total and score were null on every entry and titles kept their HTML entities. Bumped on
 // its own so the fix refetches only the updates feed, not every cached profile.
@@ -132,6 +133,7 @@ const UPDATES: FromLists<UserUpdates> = {
 
 export class UserService {
   private readonly deps: CacheDeps;
+  private readonly profilePages: ProfilePages;
   private readonly users: CatalogStore['users'];
   private readonly favorites: CatalogStore['favorites'];
   private readonly updates: CatalogStore['updates'];
@@ -148,6 +150,7 @@ export class UserService {
     private readonly officialLists?: UserListSource,
   ) {
     this.deps = { cache: store.cacheEntries, locks: store.refreshLeases, waitUntil };
+    this.profilePages = new ProfilePages(this.deps, source);
     this.users = store.users;
     this.favorites = store.favorites;
     this.updates = store.updates;
@@ -160,27 +163,34 @@ export class UserService {
     return usernameKey(username);
   }
 
-  private withCache<T>(
+  /**
+   * `withCache` for what is read from the page at `url`, under `/profile/`: while MyAnimeList is known to
+   * challenge those pages, it answers what a failed refresh would, without the refresh. `data` names what
+   * the page holds, for the error's message.
+   */
+  private withProfilePage<T>(
     key: string,
-    ttl: number,
+    url: string,
     parserVersion: string,
     read: () => Promise<T | null>,
     refresh: () => Promise<T>,
     owner: string,
-    leaseSeconds?: number,
+    data?: string,
   ): Promise<ServiceResponse<T>> {
-    return withCache(this.deps, key, ttl, parserVersion, read, refresh, owner, leaseSeconds);
+    const deps = { ...this.deps, knownFailure: () => this.profilePages.knownFailure(url, data) };
+    return withCache(deps, key, this.config.profileTtlSeconds, parserVersion, read, refresh, owner);
   }
 
   async profile(username: string, requestId: string): Promise<ServiceResponse<UserProfile>> {
     const key = this.validateUsername(username);
-    return this.withCache(
+    const url = profileUrl(username);
+    return this.withProfilePage(
       `user:${key}:profile`,
-      this.config.profileTtlSeconds,
+      url,
       PARSER_VERSION,
       () => this.users.getProfile(key),
       async () => {
-        const source = await this.source.getHtml(profileUrl(username), ['Profile', 'Anime Stats']);
+        const source = await this.profilePages.getHtml(url, ['Profile', 'Anime Stats'], requestId);
         if (source.kind !== 'success') {
           console.warn(
             JSON.stringify({
@@ -316,13 +326,14 @@ export class UserService {
   async favoritesFor(username: string, requestId: string): Promise<ServiceResponse<Favorites>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:favorites`;
-    return this.withCache(
+    const url = profileUrl(username);
+    return this.withProfilePage(
       cacheKey,
-      this.config.profileTtlSeconds,
+      url,
       FAVORITES_PARSER_VERSION,
       () => this.favorites.get(key),
       async () => {
-        const source = await this.source.getHtml(profileUrl(username), ['Favorites']);
+        const source = await this.profilePages.getHtml(url, ['Favorites'], requestId);
         if (source.kind !== 'success') throw sourceError(source, 'favorites');
         const value = parseUserFavorites(source.value);
         const fetchedAt = new Date().toISOString();
@@ -330,6 +341,7 @@ export class UserService {
         return value;
       },
       requestId,
+      'favorites',
     );
   }
 
@@ -349,13 +361,14 @@ export class UserService {
   }
 
   private profileUpdates(username: string, key: string, requestId: string): Promise<ServiceResponse<UserUpdates>> {
-    return this.withCache(
+    const url = profileUrl(username);
+    return this.withProfilePage(
       `user:${key}:updates`,
-      this.config.profileTtlSeconds,
+      url,
       UPDATES_PARSER_VERSION,
       () => this.updates.get(key),
       async () => {
-        const source = await this.source.getHtml(profileUrl(username), ['Last Anime Updates']);
+        const source = await this.profilePages.getHtml(url, ['Last Anime Updates'], requestId);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseUserUpdates(source.value);
         const at = new Date().toISOString();
@@ -395,13 +408,14 @@ export class UserService {
   async friends(username: string, requestId: string): Promise<ServiceResponse<UserFriend[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:friends`;
-    return this.withCache(
+    const url = userSubPageUrl(username, 'friends');
+    return this.withProfilePage(
       cacheKey,
-      this.config.profileTtlSeconds,
+      url,
       USER_SOCIAL_PARSER_VERSION,
       () => this.catalog.get<UserFriend[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(userSubPageUrl(username, 'friends'), ['Friends']);
+        const source = await this.profilePages.getHtml(url, ['Friends'], requestId);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseUserFriends(source.value);
         await this.catalog.put(cacheKey, value, new Date().toISOString(), USER_SOCIAL_PARSER_VERSION);
@@ -414,13 +428,14 @@ export class UserService {
   async clubs(username: string, requestId: string): Promise<ServiceResponse<UserClub[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:clubs`;
-    return this.withCache(
+    const url = userSubPageUrl(username, 'clubs');
+    return this.withProfilePage(
       cacheKey,
-      this.config.profileTtlSeconds,
+      url,
       USER_SOCIAL_PARSER_VERSION,
       () => this.catalog.get<UserClub[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(userSubPageUrl(username, 'clubs'), ['Clubs']);
+        const source = await this.profilePages.getHtml(url, ['Clubs'], requestId);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseUserClubs(source.value);
         await this.catalog.put(cacheKey, value, new Date().toISOString(), USER_SOCIAL_PARSER_VERSION);
@@ -433,13 +448,14 @@ export class UserService {
   async reviews(username: string, requestId: string): Promise<ServiceResponse<ReviewEntry[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:reviews`;
-    const result = await this.withCache(
+    const url = userSubPageUrl(username, 'reviews');
+    const result = await this.withProfilePage(
       cacheKey,
-      this.config.profileTtlSeconds,
+      url,
       REVIEW_PARSER_VERSION,
       () => this.catalog.get<ReviewEntry[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(userSubPageUrl(username, 'reviews'), ['Reviews']);
+        const source = await this.profilePages.getHtml(url, ['Reviews'], requestId);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseReviews(source.value, true);
         await this.catalog.put(cacheKey, value, new Date().toISOString(), REVIEW_PARSER_VERSION);
@@ -453,13 +469,14 @@ export class UserService {
   async recommendations(username: string, requestId: string): Promise<ServiceResponse<RecommendationEntry[]>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:recommendations`;
-    const result = await this.withCache(
+    const url = userSubPageUrl(username, 'recommendations');
+    const result = await this.withProfilePage(
       cacheKey,
-      this.config.profileTtlSeconds,
+      url,
       RECOMMENDATION_PARSER_VERSION,
       () => this.catalog.get<RecommendationEntry[]>(cacheKey),
       async () => {
-        const source = await this.source.getHtml(userSubPageUrl(username, 'recommendations'), ['Recommendations']);
+        const source = await this.profilePages.getHtml(url, ['Recommendations'], requestId);
         if (source.kind !== 'success') throw sourceError(source);
         const value = parseRecommendations(source.value, true);
         await this.catalog.put(cacheKey, value, new Date().toISOString(), RECOMMENDATION_PARSER_VERSION);
@@ -479,7 +496,8 @@ export class UserService {
   ): Promise<ServiceResponse<{ entries: UserMediaListEntry[]; total: number }>> {
     const key = this.validateUsername(username);
     const cacheKey = `user:${key}:${mediaType}-list`;
-    const result = await this.withCache(
+    const result = await withCache(
+      this.deps,
       cacheKey,
       this.config.listTtlSeconds,
       LIST_PARSER_VERSION,
