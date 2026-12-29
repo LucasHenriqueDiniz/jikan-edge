@@ -1,3 +1,5 @@
+import { getPath } from 'hono/utils/url';
+import { workerVersion } from '../../config/env';
 import type { App, AppContext } from '../app-context';
 import { NotServed, jikanErrorResponse } from './errors';
 import { registerJikanFeeds } from './routes/feeds.routes';
@@ -12,11 +14,18 @@ import type { JikanServices } from './route';
 /** Whether a path belongs to the API in Jikan's format, for what runs before any route. */
 export const isJikanPath = (path: string): boolean => /^\/v4(?:\/|$)/.test(path);
 
+/** The path a request is routed by. Jikan took one with a slash at the end, as `/v4/anime/?q=naruto`; `/v1` does not. */
+export function routedPath(request: Request): string {
+  const path = getPath(request);
+  return isJikanPath(path) ? path.replace(/\/+$/, '') : path;
+}
+
 /**
  * `/v4`: Jikan's own paths, parameters and shapes, over the services and the cached rows of `/v1`. It is a
  * translation and holds no data of its own. This project is not affiliated with Jikan.
  */
 export function registerJikanRoutes(app: App, services: JikanServices): void {
+  app.get('/v4', root);
   registerJikanTitles(app, services);
   registerJikanMedia(app, services);
   registerJikanPeople(app, services);
@@ -24,6 +33,20 @@ export function registerJikanRoutes(app: App, services: JikanServices): void {
   registerJikanGroups(app, services);
   registerJikanFeeds(app, services);
   registerJikanUsers(app, services);
+}
+
+/** What Jikan's own root said of itself, about this API. */
+function root(c: AppContext): Response {
+  const { origin } = new URL(c.req.url);
+  c.header('X-Cache-Status', 'local');
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.json({
+    version: workerVersion(c.env),
+    website_url: origin,
+    documentation_url: `${origin}/docs`,
+    github_url: 'https://github.com/LucasHenriqueDiniz/jikan-edge',
+    production_api_url: `${origin}/v4`,
+  });
 }
 
 /** The routes Jikan had and this API does not, with the reason. */
@@ -35,7 +58,6 @@ const NOT_SERVED: [RegExp, string][] = [
 ];
 
 export function jikanNotFound(c: AppContext): Promise<Response> {
-  const path = c.req.path.replace(/\/$/, '');
-  const reason = NOT_SERVED.find(([pattern]) => pattern.test(path))?.[1];
+  const reason = NOT_SERVED.find(([pattern]) => pattern.test(c.req.path))?.[1];
   return jikanErrorResponse(c, new NotServed(reason ? `This route is not served here. ${reason}` : 'Not Found', 404));
 }

@@ -73,8 +73,10 @@ export class CatalogueService {
         `This list goes to its first ${UNCOUNTED_REACH} entries until they are counted, once a day.`,
       );
     const { after, skip } = blocks ? placeOf(start, blocks) : { after: 0, skip: start };
-    // One more than asked, which is what says whether there is another page.
-    const rows = (await this.store.catalogue.list(kind, after, skip, limit + 1)) as Stored[K][];
+    // One more than asked, which is what says whether there is another page. Past the counted entries there are
+    // only the ones stored since, and a page far beyond them is not worth a read.
+    const rows =
+      skip > UNCOUNTED_REACH ? [] : ((await this.store.catalogue.list(kind, after, skip, limit + 1)) as Stored[K][]);
     const seen = rows.length === 0 ? 0 : start + rows.length;
     const counted = blocks?.reduce((sum, entries) => sum + entries, 0) ?? 0;
     return {

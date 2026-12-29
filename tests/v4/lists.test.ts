@@ -94,6 +94,23 @@ describe('the pages of a list', () => {
   });
 });
 
+/** A stored row with no more than what its list needs. */
+const storedAs = (DB: D1Database, table: string, id: number) => {
+  const payload = {
+    ...storedAnime(id),
+    name: 'Name',
+    published: { from: null, to: null, string: null },
+    authors: [],
+    serializations: [],
+  };
+  const name = table === 'anime' || table === 'manga' ? 'title' : 'name';
+  return DB.prepare(
+    `INSERT INTO ${table}(mal_id, ${name}, payload_json, fetched_at, parser_version) VALUES (?, 'x', ?, 'x', 'x')`,
+  )
+    .bind(id, JSON.stringify(payload))
+    .run();
+};
+
 describe('the whole catalogue', () => {
   it('comes by id out of what is stored, and asks MyAnimeList for nothing', async () => {
     const asked = fakeMal(() => null);
@@ -121,6 +138,21 @@ describe('the whole catalogue', () => {
       seen.push(...ids(body));
     }
     expect(seen).toEqual(stored);
+  });
+
+  it.each(['anime', 'manga', 'characters', 'people'])('of %s answers its last page, however deep', async (kind) => {
+    const { DB, get } = instance();
+    for (const id of [59_001, 59_002]) await storedAs(DB, kind, id);
+    const blocks = { [kind]: [...new Array(59).fill(1000), 2] };
+    const count = { countedAt: '2026-12-29T00:23:00.000Z', blocks };
+    await new CatalogListRepository(DB).put(CATALOGUE_COUNT_KEY, count, count.countedAt, 'v');
+    const { status, body } = await get(`/v4/${kind}?page=2361`);
+    expect(status).toBe(200);
+    expect(ids(body)).toEqual([59_001, 59_002]);
+    expect(body.pagination).toMatchObject({ last_visible_page: 2361, has_next_page: false, items: { total: 59_002 } });
+    const past = await get(`/v4/${kind}?page=99999999999999999999`);
+    expect([past.status, past.body.data]).toEqual([200, []]);
+    expect((await get(`/v4/${kind}?q=name&page=2361`)).status).toBe(400);
   });
 
   it('is refused past what can be reached with no count', async () => {

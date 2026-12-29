@@ -8,7 +8,16 @@ import { anime, animeCharacter, animeFull, type AnimeRow, episode } from '../for
 import { manga, mangaFull, type MangaRow } from '../format/manga';
 import { cut, pagination, simplePagination } from '../pagination';
 import type { JikanQuery } from '../query';
-import { type JikanAnswer, type JikanServices, jikanRoute, listPart, pathId } from '../route';
+import {
+  type JikanAnswer,
+  type JikanServices,
+  jikanRoute,
+  askedPart,
+  withinReach,
+  listPart,
+  type Part,
+  pathId,
+} from '../route';
 import {
   ANIME_TYPES,
   animeRows,
@@ -26,7 +35,6 @@ import {
   wholeOrRefuse,
 } from '../titles';
 
-type Part = { page: number; limit: number };
 const ANIME_FILTERS = ['airing', 'upcoming', 'bypopularity', 'favorite'] as const;
 const MANGA_FILTERS = ['publishing', 'upcoming', 'bypopularity', 'favorite'] as const;
 
@@ -85,17 +93,19 @@ export function registerJikanTitles(app: App, services: JikanServices): void {
   }
 
   async function titles(c: AppContext, media: 'anime' | 'manga', query: JikanQuery): Promise<JikanAnswer> {
-    const part = listPart(query);
+    const asked = askedPart(query);
     const search = titleSearch(media, query);
     const { orderBy, sort } = search;
     if (!search.narrowed) {
-      if (orderBy === undefined || (orderBy === 'mal_id' && sort === 'asc')) return catalogue(c, media, part);
-      if (orderBy === 'favorites' && sort === 'desc') return ranking[media](c, part, { filter: 'favorite' });
+      if (orderBy === undefined || (orderBy === 'mal_id' && sort === 'asc')) return catalogue(c, media, asked);
+      if (orderBy === 'favorites' && sort === 'desc')
+        return ranking[media](c, withinReach(asked), { filter: 'favorite' });
       if (search.sortHere)
         throw new NotServed(
           `MyAnimeList does not list every ${media} by "${orderBy}" ${sort}. Add "q" or a filter, or use another order.`,
         );
     }
+    const part = withinReach(asked);
     return search.sortHere ? sortedHere(c, media, part, search) : searched(c, media, part, search);
   }
 

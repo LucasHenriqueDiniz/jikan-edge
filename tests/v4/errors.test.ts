@@ -40,6 +40,26 @@ it.each(['0', 'null', '1null', ''])('page=%s is the first page, as it was in Jik
   expect(body.pagination.current_page).toBe(1);
 });
 
+it('a slash at the end of a path changes nothing in /v4, and is another path in /v1', async () => {
+  fakeMal((url) => searchPage('anime', rows(2), url));
+  const { get } = instance();
+  expect((await get('/v4/anime/?q=title')).text).toBe((await get('/v4/anime?q=title')).text);
+  expect((await get('/v4/anime/?limit=50')).status).toBe(400);
+  expect((await get('/v1/anime/?q=title')).status).toBe(404);
+});
+
+it.each(['/v4', '/v4/'])('%s says what this is and where to read about it', async (path) => {
+  const { status, body } = await instance().get(path);
+  expect(status).toBe(200);
+  expect(body).toEqual({
+    version: 'local',
+    website_url: 'http://localhost',
+    documentation_url: 'http://localhost/docs',
+    github_url: 'https://github.com/LucasHenriqueDiniz/jikan-edge',
+    production_api_url: 'http://localhost/v4',
+  });
+});
+
 describe('what Jikan refuses', () => {
   it.each([
     ['/v4/anime?limit=50', 'limit', "Value 50 is higher than the configured '25' max value."],
@@ -133,7 +153,6 @@ describe('the errors of /v4, in the shape of Jikan', () => {
 
   it.each([
     ['/v4/nope', 'Not Found'],
-    ['/v4', 'Not Found'],
     ['/v4/anime/naruto', 'Not Found'],
     ['/v4/top/reviews', 'no ranking of reviews'],
     ['/v4/users/userbyid/1', 'user id'],

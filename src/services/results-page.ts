@@ -8,7 +8,11 @@ export interface ResultsPage<T> {
   lastPage: number | null;
 }
 
-/** What a cached row can hold. One stored before 2026-12-29, and an empty page, is the list alone. */
+/**
+ * What a cached list page can hold: `ResultsPage`, which is what is written here, or the list alone, which is an
+ * empty page and every one stored before `/v4`. The versions from `65b0fcf9` on read both, so going back to one of
+ * them is safe; an older one answers 500 for the rows written here.
+ */
 export type StoredPage<T> = ResultsPage<T> | T[];
 
 export function pageOf<T>(stored: StoredPage<T>): ResultsPage<T> {

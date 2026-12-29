@@ -67,9 +67,20 @@ export function pathId(c: AppContext, name = 'id'): string {
 // MyAnimeList's lists are read 50 at a time, and a page number past this one is never a real request.
 const MAX_PLACES = 50_000;
 
-/** The part of a list a request asks for, within what is read of any list. */
-export function listPart(query: JikanQuery): { page: number; limit: number } {
-  const part = { page: query.page(), limit: query.limit() };
+export interface Part {
+  page: number;
+  limit: number;
+}
+
+/** The part of a list a request asks for. The catalogue stored here has it, however deep. */
+export function askedPart(query: JikanQuery): Part {
+  return { page: query.page(), limit: query.limit() };
+}
+
+/** The same, of a list that is read from MyAnimeList. */
+export const listPart = (query: JikanQuery): Part => withinReach(askedPart(query));
+
+export function withinReach(part: Part): Part {
   if (part.page * part.limit > MAX_PLACES)
     throw new NotServed(`This list is read up to its place ${MAX_PLACES}, and this page is past it.`);
   return part;

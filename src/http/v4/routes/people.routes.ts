@@ -20,10 +20,17 @@ import {
   personVoice,
 } from '../format/people';
 import { cut, pagination } from '../pagination';
-import { type JikanAnswer, type JikanServices, jikanRoute, listPart, pathId } from '../route';
+import {
+  type JikanAnswer,
+  type JikanServices,
+  jikanRoute,
+  listPart,
+  type Part,
+  pathId,
+  askedPart,
+  withinReach,
+} from '../route';
 import { inOrder, searchText, SORTED_HERE, sortOf, wholeOrRefuse } from '../titles';
-
-type Part = { page: number; limit: number };
 
 interface Listed {
   mal_id: number;
@@ -68,23 +75,24 @@ export function registerJikanPeople(app: App, services: JikanServices): void {
     jikanRoute(app, `/v4/top/${of.kind}`, (c, query) => ranking(c, listPart(query)));
 
     jikanRoute(app, `/v4/${of.kind}`, async (c, query) => {
-      const part = listPart(query);
+      const asked = askedPart(query);
       const q = searchText(query);
       const orderBy = query.oneOf('order_by', of.orders);
       const sort = sortOf(query);
       if (query.text('letter')) throw new NotServed('"letter" is not served here: use "q" with the start of the name.');
 
       if (q === undefined) {
-        if (orderBy === 'favorites' && sort === 'desc') return ranking(c, part);
+        if (orderBy === 'favorites' && sort === 'desc') return ranking(c, withinReach(asked));
         if (orderBy !== undefined && (orderBy !== 'mal_id' || sort === 'desc'))
           throw new NotServed(`MyAnimeList does not list all of its ${of.kind} by "${orderBy}" ${sort}. Add "q".`);
-        const list = await catalogueService(c).list(of.kind, part.page, part.limit);
+        const list = await catalogueService(c).list(of.kind, asked.page, asked.limit);
         c.header('X-Cache-Status', 'local');
         c.header('Cache-Control', 'public, max-age=300');
         const data = (list.data as unknown as Stored[]).map(of.whole);
-        return { body: { pagination: pagination(part.page, part.limit, { ...list, count: data.length }), data } };
+        return { body: { pagination: pagination(asked.page, asked.limit, { ...list, count: data.length }), data } };
       }
 
+      const part = withinReach(asked);
       const readPage = (page: number) => of.search(c, q, page);
       if (orderBy === undefined)
         return answered(c, part, await readSlice({ ...part, distinct: true, pageSize: SEARCH_PAGE_SIZE }, readPage));

@@ -10,7 +10,7 @@ import { registerWatchRoutes } from './http/routes/watch.routes';
 import { registerRecommendationsRoutes } from './http/routes/recommendations.routes';
 import { registerReviewsRoutes } from './http/routes/reviews.routes';
 import { registerRandomRoutes } from './http/routes/random.routes';
-import { isJikanPath, jikanNotFound, registerJikanRoutes } from './http/v4';
+import { isJikanPath, jikanNotFound, registerJikanRoutes, routedPath } from './http/v4';
 import { jikanError } from './http/v4/errors';
 import { Hono } from 'hono';
 import { RandomService } from './services/random.service';
@@ -52,7 +52,7 @@ function earlyError(c: AppContext, code: string, status: number, message: string
 
 const API_PATHS = ['/v1/*', '/v4/*'];
 
-const app: App = new Hono<{ Bindings: Env; Variables: Variables }>();
+const app: App = new Hono<{ Bindings: Env; Variables: Variables }>({ getPath: routedPath });
 
 app.use('*', async (c, next) => {
   c.set('requestId', crypto.randomUUID());
