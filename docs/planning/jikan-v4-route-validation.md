@@ -1,7 +1,7 @@
 # Jikan v4 route validation
 
 > Inventory source: [Jikan REST's OpenAPI](https://raw.githubusercontent.com/jikan-me/jikan-rest/master/storage/api-docs/api-docs.json), consulted on 2026-07-19.  
-> Current surface: 100 GET routes. This is a coverage reference, not a compatibility promise.
+> Current surface: 100 GET routes. This is a coverage reference for `/v1`. Since 2026-12-29 `/v4` answers in Jikan's own format: see [`docs/routes.md`](../routes.md#jikans-format-at-v4).
 
 ## Validation principle
 
