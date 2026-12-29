@@ -362,7 +362,7 @@ Still out (all with documented evidence): per-episode forum, club search (see th
 
 ## Comparison batch (2026-10-11)
 
-Measured side by side against another Jikan-compatible API on the 70 routes both serve, then every divergence checked against the live MAL page fetched through Cloudflare's network. Evidence: [`docs/research/`](research), the folder of 2026-10-11. Consumer-facing summary: `CHANGELOG.md`, 2026-10-11.
+Measured on 70 routes, and every difference checked against the live MyAnimeList page fetched through Cloudflare's network. Consumer-facing summary: `CHANGELOG.md`, 2026-10-11.
 
 **Fixed byte windows, audited.** Eight detail parsers read a `slice(0, N)` prefix. Measured on pages picked to be large, two cut real fields: `character-detail` (60 KB; kanji, favourites and About sat at 77–112 KB on five of six pages) and `anime-detail` (90 KB; the synopsis started at 92–110 KB on One Piece, Detective Conan and Naruto Shippuuden). Both now read those fields relative to their own marker (`spanBetween` in `html.ts`). The other six had at least 23 KB of margin and were left alone; the table is in the research note.
 
