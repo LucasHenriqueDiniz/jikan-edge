@@ -382,18 +382,25 @@
       return response.ok ? response.json() : null;
     }).then(function (g) {
       if (!g || g.currency !== 'USD' || g.days !== FULL || g.days / g.goal !== DOLLAR || typeof g.active !== 'boolean') return null;
-      if (!g.active) return { days: 0, ends: null };
+      if (!g.active) return { days: 0, ends: null, goal: goal(g) };
       var ends = Date.parse(g.until), days = Math.max(0, Math.ceil((ends - Date.now()) / DAY));
-      return isNaN(days) ? null : { days: days, ends: days ? ends : null };
+      return isNaN(days) ? null : { days: days, ends: days ? ends : null, goal: goal(g) };
     }).catch(function () { return null; });
+  }
+  /** What came in this month, towards the ten dollars that every month asks for. The counter names the month and starts it
+      over, so the clock of whoever visits has no say. Null when it names none: then there is no goal to show. */
+  function goal(g) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) || typeof g.raised !== 'number' || g.raised < 0) return null;
+    return { month: new Date(g.month + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }), raised: Math.round(g.raised * 100) / 100 };
   }
   function date(time) { return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: time - Date.now() > 300 * DAY ? 'numeric' : undefined }); }
   /** What the drawing shows for that time: nothing left, the last can, or more. */
   function tally(time) { return !time ? 'quiet' : !time.days ? 'empty' : time.days <= CAN ? 'low' : 'on'; }
   /** A lit can for every two days, half a can for one day, and what the next dollar would light, or the next few. The
-      halves of the price tags are a dollar each: used, next or neither. */
-  function light(root, days, dollars) {
-    var full = days / CAN, next = dollars || 1, after = full + next * DOLLAR / CAN, used = Math.ceil(days / DOLLAR);
+      halves of the price tags are a dollar each: given, next or neither. Given is what the month has so far, or, where
+      no month is shown, what the days that are left are worth. */
+  function light(root, days, dollars, raised) {
+    var full = days / CAN, next = dollars || 1, after = full + next * DOLLAR / CAN, given = raised === undefined ? Math.ceil(days / DOLLAR) : Math.floor(raised);
     $$('.can', root).forEach(function (can, i) {
       can.classList.toggle('lit', i + 1 <= full);
       can.classList.toggle('half', i < full && i + 1 > full);
@@ -401,8 +408,8 @@
       can.classList.toggle('part', i < after && i + 1 > after);
     });
     $$('.dollar', root).forEach(function (dollar, i) {
-      dollar.classList.toggle('lit', i < used);
-      dollar.classList.toggle('next', i >= used && i < used + next);
+      dollar.classList.toggle('lit', i < given);
+      dollar.classList.toggle('next', i >= given && i < given + next);
     });
     root.style.setProperty('--share', Math.min(1, days / FULL));
   }

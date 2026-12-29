@@ -98,6 +98,27 @@ describe('the pages of the site', () => {
       }),
     );
   });
+
+  it('has a lamp letter for all that the board of the support page says, and room for it', () => {
+    const letters = Object.fromEntries(
+      [
+        ...(read('support.html').match(/const LETTERS = \{(.*)\};/)?.[1] ?? '').matchAll(
+          /'?([^\s',])'?: '([0-9a-f]+)'/g,
+        ),
+      ].map(([, letter, bytes = '']) => [letter, bytes.length / 2]),
+    );
+    const months = Array.from({ length: 12 }, (_, i) =>
+      new Date(Date.UTC(2027, i, 15)).toLocaleDateString('en-GB', { month: 'long' }).slice(0, 3).toUpperCase(),
+    );
+    const said = [
+      ...['OPEN 24H', 'INSERT COIN', '- - -', '1 DAY LEFT', '365 DAYS PAID', '$9.99 OF $10'],
+      ...months.flatMap((month) => [`${month} $0 OF $10`, `${month} $9 OF $10`, `${month} GOAL MET`]),
+    ];
+    // A letter is followed by one dark column, and a space is two. The board has 75.
+    const columns = (text: string) =>
+      [...text].reduce((sum, letter) => sum + (letter === ' ' ? 2 : letters[letter] + 1), 0);
+    expect(said.filter((text) => !(columns(text) <= 76))).toEqual([]);
+  });
 });
 
 describe('the route list of the docs', () => {
