@@ -54,9 +54,19 @@ describe('cleaning a stored text', () => {
     expect(cleanText(cleanText(text))).toBe(cleanText(text));
   });
 
-  it('does not take long on a text made to repeat', () => {
+  // Anybody can write a review. These took from 0.5 to 10 seconds; now, under 10 ms. The limit is loose for CI.
+  it.each([
+    ['15,000 empty lines', '\n'.repeat(15_000), '\n'.repeat(15_000)],
+    ['60,000 empty lines', `x${'\n'.repeat(60_000)}y`, `x${'\n'.repeat(60_000)}y`],
+    ['60,000 empty lines and a section', `x${'\n'.repeat(60_000)}<div`, 'x'],
+    ['20,000 sections', `x${'\n<div'.repeat(20_000)}`, 'x'],
+    ['an escape repeated by name', `&${'amp;'.repeat(20_000)}quot;`, '"'],
+    ['an escape repeated by number', `&${'#038;'.repeat(10_000)}quot;`, '"'],
+    ['an escape repeated in hexadecimal', `&${'#x026;'.repeat(10_000)}quot;`, '"'],
+  ])('is quick with %s', (_, text, clean) => {
     const start = performance.now();
-    expect(cleanText(`&${'amp;'.repeat(20_000)}quot;`)).toBe('"');
-    expect(performance.now() - start).toBeLessThan(100);
+    const result = cleanText(text);
+    expect(performance.now() - start).toBeLessThan(250);
+    expect(result === clean).toBe(true);
   });
 });

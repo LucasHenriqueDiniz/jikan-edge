@@ -51,10 +51,24 @@ export function decodeEntities(value: string): string {
 }
 
 // `&amp;quot;`, `&amp;amp;quot;`: an entity whose own `&` was escaped, any number of times.
-const ESCAPED_AGAIN = /&(?:(?:amp|#38|#x26);)+/gi;
+const ESCAPED_AGAIN = /&(?:(?:amp|#0*38|#x0*26);)+/gi;
+// One round is enough for every text seen, and two for the odd ones. The rest is somebody trying to keep us busy.
+const MAX_ROUNDS = 10;
 
-// Always on a line of its own, so a text about HTML may end in `<div`.
-const NEXT_SECTION = /(?:\n\s*<div)+$/;
+/**
+ * Without the `<div` of the next section at the end. It is always on a line of its own, so a text about HTML may end
+ * in `<div`. A loop and not a pattern: anybody writes these texts, and `\n\s*<div$` took 10 s on 60,000 empty lines.
+ */
+function withoutNextSection(text: string): string {
+  let kept = text;
+  while (kept.endsWith('<div')) {
+    const before = kept.slice(0, -'<div'.length);
+    const trimmed = before.trimEnd();
+    if (!before.slice(trimmed.length).includes('\n')) break;
+    kept = trimmed;
+  }
+  return kept;
+}
 
 /**
  * A long text with nothing of the page's HTML left in it. MyAnimeList escapes some texts twice, reviews above
@@ -66,12 +80,12 @@ const NEXT_SECTION = /(?:\n\s*<div)+$/;
  */
 export function cleanText(text: string): string {
   let clean = text;
-  while (clean.includes('&')) {
+  for (let round = 0; round < MAX_ROUNDS && clean.includes('&'); round += 1) {
     const decoded = decodeEntities(clean.replace(ESCAPED_AGAIN, '&'));
     if (decoded === clean) break;
     clean = decoded;
   }
-  return clean.replace(NEXT_SECTION, '');
+  return withoutNextSection(clean);
 }
 
 /**
