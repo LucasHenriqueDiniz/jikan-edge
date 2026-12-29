@@ -333,7 +333,7 @@
 <section class="entry">
 <h2 id="2026-10-13"><a href="#2026-10-13">2026-10-13</a></h2>
 <p>Published version: <code>a0004e26</code>. (As always, the commit that fills in this id ships in the <em>next</em> build — an entry can never name the version that publishes it.) Written on 2026-10-11; dated by the day it reached production.</p>
-<p>Origin: a side-by-side measurement against Tenrai (another Jikan-compatible API) on the 70 routes both serve, with every divergence checked against the live MyAnimeList page. Every call there returned 200; what it found were <strong>200s carrying wrong or missing data</strong>, plus a few status codes that described the wrong thing. The evidence is in <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/research/2026-10-11-tenrai-gap-probes/research.md" target="_blank" rel="noopener"><code>docs/research/2026-10-11-tenrai-gap-probes/</code></a>.</p>
+<p>Origin: a side-by-side measurement against another Jikan-compatible API on the 70 routes both serve, with every divergence checked against the live MyAnimeList page. Every call there returned 200; what it found were <strong>200s carrying wrong or missing data</strong>, plus a few status codes that described the wrong thing. The evidence is in <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/research" target="_blank" rel="noopener"><code>docs/research/</code></a>.</p>
 <h3 class="group-label fixed">Fixed</h3>
 <ul>
 <li><strong>Relations were 2% complete on long-running titles.</strong> Only the cover tiles at the top of the related-entries block were read, never the table under them: One Piece answered with 2 of its 94 relations, and Berserk lost its Spin-Off and Other entries. Affects <code>/v1/anime/:id</code>, <code>/full</code>, <code>/relations</code> and the manga equivalents. Now 94 and 9, matching the page.</li>
@@ -583,6 +583,7 @@
       <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
     </div>
     <nav aria-label="More">
+      <a href="/jikan-api-alternative">Coming from Jikan</a>
       <a href="/privacy">Privacy</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/openapi.json">OpenAPI</a>

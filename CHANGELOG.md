@@ -628,11 +628,11 @@ Published version: `a0004e26`. (As always, the commit that fills in this id ship
 build — an entry can never name the version that publishes it.) Written on 2026-10-11; dated by the
 day it reached production.
 
-Origin: a side-by-side measurement against Tenrai (another Jikan-compatible API) on the 70 routes
+Origin: a side-by-side measurement against another Jikan-compatible API on the 70 routes
 both serve, with every divergence checked against the live MyAnimeList page. Every call there
 returned 200; what it found were **200s carrying wrong or missing data**, plus a few status codes
 that described the wrong thing. The evidence is in
-[`docs/research/2026-10-11-tenrai-gap-probes/`](docs/research/2026-10-11-tenrai-gap-probes/research.md).
+[`docs/research/`](docs/research).
 
 ### Fixed
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>jikan-edge: free anime and manga API, no key</title>
-<meta name="description" content="An unofficial, open-source MyAnimeList REST API with Jikan functional parity — 97 routes served entirely from Cloudflare's edge. No auth, open CORS, MIT.">
+<meta name="description" content="An unofficial, open-source MyAnimeList REST API, and an alternative to the Jikan API, which closed on 1 October 2026. 97 routes, no auth, open CORS, MIT.">
 <!-- Absolute and identical on both hostnames on purpose: the site is byte-identical on
      jikan-edge.lucas-hdo.workers.dev, and without this the two would compete as duplicates. -->
 <link rel="canonical" href="https://jikan.lucashdo.com/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/">
 <meta property="og:title" content="jikan-edge: free anime and manga API, no key">
-<meta property="og:description" content="An unofficial, open-source MyAnimeList REST API with Jikan functional parity — 97 routes served entirely from Cloudflare's edge. No auth, open CORS, MIT.">
+<meta property="og:description" content="An unofficial, open-source MyAnimeList REST API, and an alternative to the Jikan API, which closed on 1 October 2026. 97 routes, no auth, open CORS, MIT.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -82,14 +82,13 @@
 <main id="main">
 <div class="sky hero">
 <div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
-<a class="news" href="/jikan-api-alternative"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="none" stroke="#ffbf47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M9 14h17l-5-5M27 22H10l5 5"/></svg><span>The public Jikan API (api.jikan.moe) closed on 1 October 2026. <b>How to move here</b></span></a>
 <div class="wrap hero-text">
   <h1>Anime data, served from <span class="accent">the edge.</span></h1>
   <p class="lede">
     An open-source REST API over public MyAnimeList pages — anime, manga, characters, people,
     seasons, users and more — running <strong>entirely on Cloudflare Workers</strong> with
     D1-backed caching and stale fallback. <strong>No auth. Open CORS. MIT.</strong>
-    Unofficial MyAnimeList API, with Jikan functional parity.
+    An alternative to the Jikan API, which closed on 1 October 2026.
   </p>
   <div class="hero-cta">
     <a class="btn" href="#try">Try a request</a>
@@ -387,6 +386,7 @@ then verify each migrated endpoint against the live API before finishing.</pre><
       <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
     </div>
     <nav aria-label="More">
+      <a href="/jikan-api-alternative">Coming from Jikan</a>
       <a href="/privacy">Privacy</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/openapi.json">OpenAPI</a>

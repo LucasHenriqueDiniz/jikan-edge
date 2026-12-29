@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jikan API down? The alternatives · jikan-edge</title>
-<meta name="description" content="The public Jikan API (api.jikan.moe) was shut down on 1 October 2026. What happened, three alternatives, and what changes in each call if you move to jikan-edge.">
+<title>Jikan API down? How to move to jikan-edge</title>
+<meta name="description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.">
 <link rel="canonical" href="https://jikan.lucashdo.com/jikan-api-alternative">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jikan-edge">
 <meta property="og:url" content="https://jikan.lucashdo.com/jikan-api-alternative">
-<meta property="og:title" content="Jikan API down? The alternatives · jikan-edge">
-<meta property="og:description" content="The public Jikan API (api.jikan.moe) was shut down on 1 October 2026. What happened, three alternatives, and what changes in each call if you move to jikan-edge.">
+<meta property="og:title" content="Jikan API down? How to move to jikan-edge">
+<meta property="og:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.">
 <meta property="og:image" content="https://jikan.lucashdo.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
-<meta name="twitter:title" content="Jikan API down? The alternatives · jikan-edge">
-<meta name="twitter:description" content="The public Jikan API was shut down on 1 October 2026. What happened, and three ways to go on.">
+<meta name="twitter:title" content="Jikan API down? How to move to jikan-edge">
+<meta name="twitter:description" content="The public Jikan API closed on 1 October 2026. Each call before and after, field by field.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "The public Jikan API has closed",
-  "description": "The public Jikan API (api.jikan.moe) was shut down on 1 October 2026. What happened, three alternatives, and what changes in each call if you move to jikan-edge.",
+  "headline": "Moving from Jikan to jikan-edge",
+  "description": "The public Jikan API (api.jikan.moe) closed on 1 October 2026. How to move your app to jikan-edge, a free alternative: each call before and after, field by field.",
   "url": "https://jikan.lucashdo.com/jikan-api-alternative",
   "inLanguage": "en",
   "author": { "@type": "Person", "name": "Lucas", "url": "https://github.com/LucasHenriqueDiniz" },
@@ -60,87 +60,14 @@
 <main id="main">
 <div class="sky band">
 <div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
-<div class="wrap change-here">
-  <div class="band-text">
-    <h1>The public Jikan API has closed</h1>
-    <p>The server at <code>api.jikan.moe</code> was shut down on <b>1 October 2026</b>. If your app stopped working
-    with it, the fault is not in your code. There are three ways to go on.</p>
-    <div class="hero-cta"><a class="btn" href="#calls">See what changes in each call</a></div>
-  </div>
-  <nav class="sign transfer" aria-labelledby="transfer">
-    <h2 id="transfer"><span lang="ja" aria-hidden="true">乗換</span> Change here for</h2>
-    <a href="#jikan-edge" style="--line:var(--l-anime)"><span class="badge" aria-hidden="true">1</span><span><b>jikan-edge</b>Free, no key, other field names</span></a>
-    <a href="#self-host" style="--line:var(--l-users)"><span class="badge" aria-hidden="true">2</span><span><b>Your own Jikan</b>The same answers, on your server</span></a>
-    <a href="#tenrai" style="--line:var(--l-manga)"><span class="badge" aria-hidden="true">3</span><span><b>Tenrai API</b>Another public API</span></a>
-  </nav>
+<div class="wrap band-text">
+  <h1>Moving from Jikan to jikan-edge</h1>
+  <p>The public Jikan API closed on <b>1 October 2026</b>. jikan-edge also reads MyAnimeList, on almost the same paths.
+  In your code you change the address, the names of the fields and the shape of some of them.</p>
 </div>
-<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
-</div>
-<div class="wrap">
-  <div class="doc leaving">
-    <section id="what-happened">
-      <h2>What happened</h2>
-      <div class="told">
-        <div>
-          <p>For years Jikan gave apps free access to MyAnimeList data. Its creator, Irfan, made what he calls a difficult
-          decision and closed the public server. He wrote about it in
-          <a href="https://github.com/jikan-me/jikan-rest/issues/613" target="_blank" rel="noopener">an issue on GitHub</a>.
-          That is why <code>api.jikan.moe</code> is not working, for you or for anyone else.</p>
-          <p>On 29 December 2026 the API still did not answer. The site <code>jikan.moe</code> and
-          <a href="https://docs.api.jikan.moe" target="_blank" rel="noopener">its documentation</a> did open, so seeing
-          them does not mean that the API is back.</p>
-          <p>jikan-edge took its routes from Jikan. Thank you to Irfan and to everyone who worked on it.</p>
-        </div>
-        <ol class="closing">
-          <li><b>14 June 2026</b><span>Irfan announces the end on Discord.</span></li>
-          <li><b>1 October 2026</b><span>The public API closes.</span></li>
-          <li><b>10 October 2026</b><span>He writes about it on GitHub, and lists two alternatives.</span></li>
-        </ol>
-      </div>
-    </section>
-
-    <section id="options">
-      <h2>What you can do</h2>
-      <p>This page is by Lucas, who makes jikan-edge, the first option below. In
-      <a href="https://github.com/jikan-me/jikan-rest/issues/613#issuecomment-6102248800" target="_blank" rel="noopener">a comment on that issue</a>,
-      Irfan lists jikan-edge and Tenrai API as “Jikan Alternatives/Swaps”. jikan-edge is unofficial, and is not
-      affiliated with MyAnimeList or Jikan.</p>
-      <div class="ways">
-        <div id="jikan-edge" style="--line:var(--l-anime);--tone:#571f18">
-          <h3><span class="badge" aria-hidden="true">1</span>Use jikan-edge</h3>
-          <p>A free API over the public pages of MyAnimeList, with no key. Most of Jikan's routes are here, on the same
-          paths, under <code>/v1</code>.</p>
-          <p>The answers have another format, so the code that reads them has to change. One person runs it, and does not
-          promise that it will always be up.</p>
-          <p class="go"><a class="pill" href="#calls">What changes</a><a class="pill" href="/docs">Documentation</a></p>
-        </div>
-        <div id="self-host" style="--line:var(--l-users);--tone:#10403b">
-          <h3><span class="badge" aria-hidden="true">2</span>Host Jikan yourself</h3>
-          <p>Jikan's code is open, under the MIT license. On your own server the paths and the format stay as they were, so
-          your app only needs the new address.</p>
-          <p>It runs in Docker or Podman, with MongoDB, Redis and Typesense. Its guide says that filling the database the
-          first time can take 4 to 5 days. Irfan writes that they are working on making it easier.</p>
-          <p class="go"><a class="pill" href="https://github.com/jikan-me/jikan-rest" target="_blank" rel="noopener">The code ↗</a><a class="pill" href="https://github.com/jikan-me/jikan-rest/blob/master/container_usage.md" target="_blank" rel="noopener">The guide ↗</a></p>
-        </div>
-        <div id="tenrai" style="--line:var(--l-manga);--tone:#1d3560">
-          <h3><span class="badge" aria-hidden="true">3</span>Use Tenrai API</h3>
-          <p>The other name on Irfan's list. Its site describes it as a free REST API for MyAnimeList data, compatible with
-          Jikan v4.</p>
-          <p>It is a separate project. What it covers, and how to move to it, is on its own site.</p>
-          <p class="go"><a class="pill" href="https://tenrai.org/" target="_blank" rel="noopener">tenrai.org ↗</a></p>
-        </div>
-      </div>
-    </section>
-
-    <section id="calls">
-      <h2>Each call, before and after</h2>
-      <p><b>Changing only the address is not enough.</b> In jikan-edge the fields have other names, and some have another
-      shape. A library made for Jikan does not work either if you only give it the new address.</p>
-      <p>The new side was checked on the live API on 29 December 2026, field by field. The old side comes from the
-      <a href="https://docs.api.jikan.moe" target="_blank" rel="noopener">Jikan v4 documentation</a>.</p>
-      <div class="duo code-swap">
-        <div>
-          <h3>Before</h3>
+<div class="wrap code-swap">
+  <div>
+    <h2>Before</h2>
 <pre class="block" tabindex="0" id="code-before">const res = await fetch(<span class="s">'https://api.jikan.moe/v4/anime/1'</span>);
 const { data } = await res.json();
 
@@ -148,9 +75,9 @@ data.mal_id;
 data.title_english;
 data.images.jpg.image_url;
 data.aired.prop.from.year;</pre>
-        </div>
-        <div>
-          <h3>After</h3>
+  </div>
+  <div>
+    <h2>After</h2>
 <pre class="block" tabindex="0" id="code-after">const res = await fetch(<span class="s">'https://jikan.lucashdo.com/v1/anime/1'</span>);
 const { data } = await res.json();
 
@@ -158,9 +85,30 @@ data.malId;                   <span class="c">// 1</span>
 data.titleEnglish;            <span class="c">// 'Cowboy Bebop'</span>
 data.images.medium;           <span class="c">// 'https://cdn.myanimelist.net/…'</span>
 data.aired.from?.slice(0, 4); <span class="c">// '1998'</span></pre>
-        </div>
-      </div>
+  </div>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+<div class="wrap">
+  <div class="doc guide">
+    <section class="fact" id="what-happened">
+      <h2>What happened</h2>
+      <p>Jikan's creator, Irfan, closed the public API and
+      <a href="https://github.com/jikan-me/jikan-rest/issues/613" target="_blank" rel="noopener">wrote about it on GitHub</a>,
+      where he lists jikan-edge
+      <a href="https://github.com/jikan-me/jikan-rest/issues/613#issuecomment-6102248800" target="_blank" rel="noopener">among the alternatives</a>.
+      That is why <code>api.jikan.moe</code> is not working, for you or for anyone else. jikan-edge took its routes from
+      Jikan: thank you to Irfan and to everyone who worked on it.</p>
+    </section>
 
+    <section id="calls">
+      <h2>Each call, before and after</h2>
+      <div class="intro">
+        <p><b>Changing only the address is not enough.</b> In jikan-edge the fields have other names, and some have another
+        shape. A library made for Jikan does not work either if you only give it the new address.</p>
+        <p>The new side was checked on the live API on 29 December 2026, field by field. The old side comes from the
+        <a href="https://docs.api.jikan.moe" target="_blank" rel="noopener">Jikan v4 documentation</a>.</p>
+      </div>
       <div class="calls">
         <div class="call wide" data-root style="--line:var(--l-general)">
           <h3><span class="badge" aria-hidden="true">+</span>In every answer</h3>
@@ -354,6 +302,7 @@ data.aired.from?.slice(0, 4); <span class="c">// '1998'</span></pre>
       <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
     </div>
     <nav aria-label="More">
+      <a href="/jikan-api-alternative">Coming from Jikan</a>
       <a href="/privacy">Privacy</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/openapi.json">OpenAPI</a>

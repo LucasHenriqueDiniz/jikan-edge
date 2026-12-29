@@ -569,35 +569,13 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 .treat.host { grid-template-columns: auto minmax(0, 1fr); padding-block: 26px 30px; } .treat .server { width: 128px; margin: 0 6px -30px 0; align-self: end; }
 @media (max-width: 860px) { .treat { grid-template-columns: minmax(0, 1fr); padding: 26px 20px 0; border-radius: 26px; } .treat .btn { width: 100%; } .treat p { min-height: 3lh; } .shelf-row { width: 100%; margin: 26px 0 22px; } .treat.host { grid-template-columns: minmax(0, 1fr); padding: 26px 20px 0; } .treat.host > div { order: -1; } .treat .server { width: 116px; justify-self: center; margin: 4px 0 -4px; } }
 
-/* ---------- the end of jikan.moe's API: the notice, and the page it opens ---------- */
-/* The notice is cream paper, like the station's other signs, and names whose API closed: it must not read as an error of
-   this one. On a wide screen it hangs in the empty sky beside the title, so nothing moves down to make room for it. */
-.news { position: absolute; z-index: 1; top: 90px; right: max(20px, (100% - 1200px) / 2); display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 7px 18px 7px 7px; border-radius: 16px; background: var(--ticket); color: var(--ticket-ink); font-size: 15px; line-height: 1.3; text-decoration: none; box-shadow: 0 8px 26px rgba(5, 8, 20, .45); transition: transform .15s; }
-.news:hover { transform: translateY(-2px); } .news b { font-weight: 680; text-decoration: underline; text-decoration-color: var(--ticket-red); text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
-.news svg { flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--ticket-ink); }
-/* The moon and the sun make room for it: cream on cream would read as one shape. */
-.sky:has(> .news) .scene > .s-orb { top: max(var(--orb-y), 168px); }
-@media (max-width: 900px) { .band:has(> .news) .scene > .s-orb { top: 160px; } .hero:has(> .news) .scene > .s-orb { top: auto; } }
-@media (max-width: 1200px) { .news { position: relative; top: auto; right: auto; width: calc(100% - 40px); max-width: max-content; margin: 14px 20px 0; } }
-@media (max-width: 560px) { .news { width: calc(100% - 32px); margin-inline: 16px; font-size: 14px; } }
-
-.change-here { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 0 56px; align-items: center; }
-.sign.transfer { text-align: left; margin-top: 34px; } .transfer h2 { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--vermillion); color: var(--ink); font-size: 21px; font-weight: 720; letter-spacing: -.01em; } .transfer h2 span { font-size: 24px; letter-spacing: .06em; }
-.transfer a { position: relative; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 8px 48px 8px 20px; text-decoration: none; font-size: 15px; line-height: 1.35; color: var(--ticket-dim); transition: background .15s; } .transfer a + a { border-top: 2px solid var(--ticket-2); } .transfer a b { display: block; font-size: 18px; font-weight: 700; color: var(--ticket-ink); }
-.transfer a::after { content: "↓"; position: absolute; right: 20px; font-size: 20px; font-weight: 700; color: var(--ticket-ink); transition: transform .15s; } .transfer a:hover { background: var(--ticket-2); } .transfer a:hover::after { transform: translateY(4px); } .transfer a:focus-visible { outline-color: var(--ticket-red); outline-offset: -4px; border-radius: 12px; }
-@media (max-width: 960px) { .change-here { grid-template-columns: minmax(0, 1fr); } .change-here .band-text { padding-bottom: 0; } .sign.transfer { margin-top: 26px; max-width: 520px; } }
-
-.leaving { padding: 10px 0 80px; } .leaving code.whole { white-space: nowrap; } .leaving h2 { font-size: clamp(27px, 3vw, 36px); } .leaving > section { scroll-margin-top: 24px; }
-.told { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px 64px; align-items: center; }
-/* The line as it was: running up to 1 October, and no track after it. */
-.closing { list-style: none; position: relative; margin: 12px 0 0; display: grid; gap: 26px; } .closing li { position: relative; margin: 0; padding-left: 50px; } .closing b { display: block; font-size: 18px; line-height: 28px; }
-.closing li::before { content: ""; box-sizing: border-box; position: absolute; z-index: 1; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); border: 7px solid var(--ink); box-shadow: 0 0 0 3px var(--paper); } .closing li:nth-child(2)::before { background: var(--vermillion); box-shadow: 0 0 0 3px var(--vermillion); }
-.closing li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 14px; bottom: -40px; width: 10px; background: var(--teal); } .closing li:nth-child(2)::after { background: repeating-linear-gradient(#6b3a35 0 10px, transparent 10px 18px); }
-
-.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; } .ways > div { display: flex; flex-direction: column; padding: 24px; border-radius: 28px; background: var(--tone); scroll-margin-top: 24px; } .ways > div:target { box-shadow: 0 0 0 4px var(--gold); }
-.ways h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; font-size: 21px; } .ways p { color: #dfe3ea; } .ways code { background: rgba(11, 14, 20, .5); } .ways .go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 20px; } .ways .pill { min-height: 44px; background: rgba(11, 14, 20, .6); } .ways .pill:hover { background: var(--ink); }
-
-.code-swap > div:first-child { background: #2a1d22; } .code-swap > div:last-child { background: #12302e; } .leaving pre.block .c { color: var(--paper-dim); font-style: italic; }
+/* ---------- moving from Jikan ---------- */
+/* The guide opens with the code, over the town: the old call hands over to the new one. */
+.code-swap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .code-swap > div { position: relative; min-width: 0; padding: 18px 20px 20px; border-radius: 26px; } .code-swap > div:first-child { background: #2a1d22; } .code-swap > div:last-child { background: #12302e; } .code-swap h2 { font-size: 20px; letter-spacing: -.01em; } .code-swap pre.block { background: var(--ink); } .code-swap pre.block .c { font-style: italic; }
+.code-swap > div:last-child::before { content: "→"; position: absolute; z-index: 1; left: -8px; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1; }
+.guide { padding: 0 0 80px; } .guide h2 { font-size: clamp(27px, 3vw, 36px); } .guide > section { scroll-margin-top: 24px; } .guide code.whole { white-space: nowrap; }
+.fact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px 40px; align-items: center; padding: 26px 30px; border-radius: 28px; background: var(--ink-2); } .doc .fact p { margin: 0; }
+.intro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin-bottom: 24px; }
 .calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; } .call { min-width: 0; padding: 22px 24px 24px; border-radius: 26px; background: var(--ink-2); } .call.wide { grid-column: 1 / -1; } .call h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 20px; } .call p { font-size: 15px; }
 /* One address hands over to the other: a closed stop, and an open one in the color of the line. */
 .call .hop { position: relative; display: grid; gap: 4px; margin: 16px 0 0; padding-left: 34px; font-family: var(--mono); font-size: 14.5px; line-height: 1.45; } .hop > * { overflow-wrap: anywhere; min-height: 28px; display: flex; align-items: center; } .hop s { color: var(--paper-faint); } .doc .hop a { min-height: 44px; font-weight: 500; text-decoration-color: var(--line) !important; }
@@ -605,8 +583,8 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 .call table { margin-top: 12px; table-layout: fixed; font-size: 14.5px; } .call th { padding: 4px 12px; } .call td { padding: 9px 12px; line-height: 1.5; overflow-wrap: anywhere; } .call td:first-child { white-space: normal; } .call td:last-child { min-width: 0; } .call td code { padding: 0; background: none; color: #ffa596; } .call td + td code { color: var(--teal); } .call samp { font-family: var(--mono); font-size: .92em; color: var(--paper); white-space: nowrap; }
 #differences h2 { font-size: 25px; } #differences li + li { margin-top: 12px; } #differences .duo { align-items: start; }
 .handover { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 30px 34px; border-radius: 30px; } .doc .handover p { color: var(--ticket-dim); }
-@media (max-width: 960px) { .told, .ways, .calls { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .call { padding: 20px 14px; border-radius: 24px; } .call th, .call td { padding-inline: 10px; } .call td { font-size: 14px; } .call .hop { font-size: 13.5px; } .handover { padding: 26px 20px; } .handover .btn { width: 100%; } .leaving pre.block { font-size: 12.5px; } }
+@media (max-width: 960px) { .code-swap, .fact, .intro, .calls { grid-template-columns: minmax(0, 1fr); } .code-swap > div:last-child::before { content: "↓"; left: 50%; top: -8px; } }
+@media (max-width: 560px) { .code-swap > div { padding: 18px 14px 14px; } .code-swap > div:last-child { padding-top: 26px; } .code-swap pre.block { font-size: 12.5px; padding: 14px; } .fact { padding: 22px 18px; border-radius: 24px; } .call { padding: 20px 14px; border-radius: 24px; } .call th, .call td { padding-inline: 10px; } .call td { font-size: 14px; } .call .hop { font-size: 13.5px; } .handover { padding: 26px 20px; } .handover .btn { width: 100%; } }
 
 /* ---------- entrances ---------- */
 .js .reveal { opacity: 0; transform: translateY(18px); } .js .reveal.in { opacity: 1; transform: none; transition: opacity .5s ease, transform .5s ease; }
