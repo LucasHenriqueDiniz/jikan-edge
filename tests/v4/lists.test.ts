@@ -115,7 +115,7 @@ describe('the whole catalogue', () => {
   it('is refused past what can be reached with no count', async () => {
     const { status, body } = await instance().get('/v4/anime?page=401');
     expect(status).toBe(400);
-    expect(body).toMatchObject({ status: 400, type: 'BadRequestException', error: null });
+    expect(body).toMatchObject({ status: 400, type: 'BadRequestException', error: expect.any(String) });
   });
 });
 

@@ -2,7 +2,8 @@ import type { AppContext } from '../app-context';
 import { errorResponse } from '../errors';
 
 // Jikan's error shapes, out of its own exception handler. A client written for it reads `status`, `type`
-// and `message`, and `messages` by parameter when the request is what is wrong.
+// and `message`, and `messages` by parameter when the request is what is wrong. `error` is null on a missing
+// route alone: jikan4.js ends its process on any other error without it.
 
 /** A parameter with a value Jikan refuses too. */
 export class InvalidParameter extends Error {
@@ -38,7 +39,7 @@ interface JikanError {
 export function jikanError(code: string, status: number, message: string): JikanError {
   if (code === 'RATE_LIMITED')
     return { status: 429, type: 'RateLimitException', message: 'You are being rate-limited.', error: message };
-  if (status === 400) return { status: 400, type: 'BadRequestException', message, error: null };
+  if (status === 400) return { status: 400, type: 'BadRequestException', message, error: message };
   if (status === 404)
     return { status: 404, type: 'BadResponseException', message: 'Resource does not exist', error: message };
   if (status === 429)
@@ -48,8 +49,8 @@ export function jikanError(code: string, status: number, message: string): Jikan
       message: 'Jikan is being rate limited by MyAnimeList.',
       error: message,
     };
-  if (code.startsWith('DATABASE_')) return { status: 503, type: 'ConnectionException', message, error: null };
-  if (code === 'INTERNAL_ERROR') return { status: 500, type: 'HttpException', message, error: null };
+  if (code.startsWith('DATABASE_')) return { status: 503, type: 'ConnectionException', message, error: message };
+  if (code === 'INTERNAL_ERROR') return { status: 500, type: 'HttpException', message, error: message };
   return { status: 500, type: 'UpstreamException', message: UPSTREAM, error: message };
 }
 
@@ -68,8 +69,9 @@ export async function jikanErrorResponse(c: AppContext, error: unknown): Promise
   }
   if (error instanceof NotServed) {
     refused(c);
-    const type = error.status === 404 ? 'HttpException' : 'BadRequestException';
-    return c.json({ status: error.status, type, message: error.message, error: null }, error.status);
+    const { status, message } = error;
+    if (status === 404) return c.json({ status, type: 'HttpException', message, error: null }, status);
+    return c.json({ status, type: 'BadRequestException', message, error: message }, status);
   }
   // `errorResponse` is what logs, sets Retry-After and tells an outage of the database from a bug. Only the
   // body is Jikan's.

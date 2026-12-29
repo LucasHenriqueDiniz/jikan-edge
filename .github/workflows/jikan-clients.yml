@@ -1,0 +1,89 @@
+name: Jikan clients
+
+# Four client libraries written for Jikan, each at a pinned version, against /v4 with only the address
+# changed. On a pull request that touches /v4 they call its preview; by hand, any address.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Address of the API, up to /v4
+        default: https://jikan.lucashdo.com/v4
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/http/v4/**'
+      - 'tests/clients/**'
+      - '.github/workflows/jikan-clients.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jikan-clients-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: ${{ matrix.client }}
+    # A fork has no preview to call.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # One at a time, so the four are not one burst of requests.
+      max-parallel: 1
+      matrix:
+        client: [jikan-ts, jikan4.js, jikanpy, JikanDotNet]
+    defaults:
+      run:
+        working-directory: tests/clients
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Find the address
+        env:
+          BASE: ${{ inputs.base }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-')
+            BASE="https://${alias}-jikan-edge.lucas-hdo.workers.dev/v4"
+          fi
+          echo "JIKAN_BASE=$BASE" >> "$GITHUB_ENV"
+
+      # Workers Builds publishes the preview in about half a minute, beside this job and with nothing here
+      # to wait on.
+      - name: Give the preview time to be published
+        if: github.event_name == 'pull_request' && matrix.client == 'jikan-ts'
+        run: sleep 90
+
+      - uses: actions/setup-node@v4
+        if: matrix.client == 'jikan-ts' || matrix.client == 'jikan4.js'
+        with:
+          node-version-file: .nvmrc
+      - name: jikan-ts
+        if: matrix.client == 'jikan-ts'
+        run: npm ci --ignore-scripts && node jikan-ts.mjs
+      - name: jikan4.js
+        if: matrix.client == 'jikan4.js'
+        run: npm ci --ignore-scripts && node jikan4.mjs
+
+      - uses: actions/setup-python@v5
+        if: matrix.client == 'jikanpy'
+        with:
+          python-version: '3.12'
+      - name: jikanpy
+        if: matrix.client == 'jikanpy'
+        run: pip install --quiet -r requirements.txt && python jikanpy_check.py
+
+      - uses: actions/setup-dotnet@v4
+        if: matrix.client == 'JikanDotNet'
+        with:
+          dotnet-version: '9.0.x'
+      - name: JikanDotNet
+        if: matrix.client == 'JikanDotNet'
+        run: dotnet run --project dotnet

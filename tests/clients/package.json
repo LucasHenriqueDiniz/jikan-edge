@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "The client libraries of Jikan that /v4 is tried with. Apart from the Worker's own package.json, which has none of them.",
+  "type": "module",
+  "dependencies": {
+    "@tutkli/jikan-ts": "3.1.0",
+    "jikan4.js": "1.6.3",
+    "ky": "1.14.3"
+  }
+}
