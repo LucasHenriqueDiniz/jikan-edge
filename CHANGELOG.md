@@ -45,9 +45,10 @@ confirmed (self-hosting and the docs page, which change no answer); to be confir
   MyAnimeList shows the video. An anime already cached gets it when it refreshes.
   *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
   *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
-- **Texts have no HTML left in them.** The `about` of a character could end in `<div`, and the `about` of a person or a
-  character and the text of reviews could have `&quot;`, `&rsquo;` or `&gamma;` in the place of the character. It is right in every answer of
-  `/v1` and `/v4` at once, also for what was cached before. A `<` or a `&` that is part of the text does not change.
+- **Texts have no HTML left in them.** The `about` of a character could end in `<div`, and the `about` of a person or
+  a character and the text of reviews could have `&quot;`, `&rsquo;` or `&gamma;` in the place of the character.
+  It is right in every answer of `/v1` and `/v4` at once, also for what was cached before. A `<` or a `&` that is
+  part of the text does not change.
   *Before:* `GET /v1/users/{username}/reviews` → `"an all around &quot;fun&quot; manga"`.
   *After:* `"an all around \"fun\" manga"`.
 - **The statistics of a title with a long page are back.** `/v1/anime/{id}/statistics` answered `null` in every
