@@ -85,6 +85,7 @@ import {
   videosUrl,
 } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
+import { entriesOnly, type StoredPage } from './results-page';
 import { storedTitles, type StoredTitles } from './stored-titles';
 import { parseRanking, RANKING_WALK_PAGES, type RankingQuery, withFavorites } from './top-filter';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
@@ -389,7 +390,7 @@ export class AnimeService {
     // empty page there is the end of the list. On page 1 it is only empty with MAL's "no episode
     // information" notice, which the parser checks — the marker is the heading every shape carries.
     const pastFirst = page > 1;
-    return this.perAnimeResource(
+    return this.perAnimeResource<StoredPage<Episode>>(
       rawId,
       `episodes:page:${page}`,
       episodesUrl(malId, page),
@@ -398,7 +399,7 @@ export class AnimeService {
       (html) => parseEpisodes(html, pastFirst),
       requestId,
       () => this.emptyIfTitleExists(malId),
-    );
+    ).then(entriesOnly);
   }
 
   /**

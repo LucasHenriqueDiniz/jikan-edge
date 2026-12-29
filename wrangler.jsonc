@@ -77,8 +77,9 @@
   // from the top level — a binding or var left out is missing in the Preview, not defaulted — so the
   // vars are repeated on purpose and must change together with the ones above.
   //
-  // Before this block, branch builds were Version URLs, which run with production's bindings: every
-  // request to a pull request's preview read and wrote the production D1.
+  // It waits for the one-time "Set up Worker Previews" switch in the dashboard, still off on 2026-12-29.
+  // Until then a branch build is a Version URL, which runs with production's bindings: every request to a
+  // pull request's preview reads and writes the production D1.
   "previews": {
     "vars": {
       "MAL_USER_AGENT": "jikan-edge/0.1 (+https://jikan.lucashdo.com)",
