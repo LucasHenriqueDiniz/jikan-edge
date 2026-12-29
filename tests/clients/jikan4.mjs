@@ -68,7 +68,8 @@ await run('jikan4.js', {
     'the statistics of a manga': () => jikan.manga.getStatistics(2),
     'the recommendations of a manga': () => jikan.manga.getRecommendations(2),
     'the updates of a manga': () => jikan.manga.getUserUpdates(2),
-    'the reviews of a manga': () => jikan.manga.getReviews(2),
+    // Of a finished one: a review of a title still publishing is preliminary, and those come only if asked for.
+    'the reviews of a manga': () => jikan.manga.getReviews(1),
     'the relations of a manga': () => jikan.manga.getRelations(2),
     'the links of a manga': () => jikan.manga.getExternal(2),
     'a random manga': () => jikan.manga.random(),
