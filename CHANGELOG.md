@@ -9,7 +9,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 ## 2026-12-29
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); to be confirmed (the new fields, and
-the trailer); to be confirmed (the guide).
+the trailer); to be confirmed (the guide); to be confirmed (self-hosting, which changes no answer).
 
 ### Added
 
@@ -43,6 +43,13 @@ the trailer); to be confirmed (the guide).
   MyAnimeList shows the video. An anime already cached gets it when it refreshes.
   *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
   *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
+- **Self-hosting: `pnpm run setup` works with a database of another name, and is safe to run again.** After
+  `--db-name=my-db`, `pnpm run db:migrate:remote` and `pnpm run db:migrate:local` could not find the database.
+  Running `setup` again put the production database in the place of a separate test one, and removed your own
+  route. Now it changes only what still belongs to this project or to the old database of `DB`, and it also
+  writes your id into `wrangler.preview-migrations.jsonc`. Without `--db-name`, it keeps the database you already
+  use. The [guide](docs/self-hosting.md) has a corrected manual path and D1 limits, and says that `/v4` comes with
+  your copy. If you already run one, there is nothing to do.
 
 ## 2026-12-27
 

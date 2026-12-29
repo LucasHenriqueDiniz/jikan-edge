@@ -96,7 +96,7 @@
   <div class="doc">
 <section class="entry">
 <h2 id="2026-12-29"><a href="#2026-12-29">2026-12-29</a></h2>
-<p>Published versions: <code>14442f44</code> (the format of Jikan at <code>/v4</code>); to be confirmed (the new fields, and the trailer); to be confirmed (the guide).</p>
+<p>Published versions: <code>14442f44</code> (the format of Jikan at <code>/v4</code>); to be confirmed (the new fields, and the trailer); to be confirmed (the guide); to be confirmed (self-hosting, which changes no answer).</p>
 <h3 class="group-label added">Added</h3>
 <ul>
 <li><p><strong>Jikan's own format, at <code>/v4</code>.</strong> An app written for Jikan changes its address from <code>https://api.jikan.moe/v4</code> to <code>https://jikan.lucashdo.com/v4</code> and keeps its code: the same paths, parameters, fields, pages of 25 and errors. This project is not affiliated with Jikan. <code>/v1</code> is still the main API, and none of its answers changes. A field that cannot be filled is <code>null</code> or <code>[]</code>, a filter that cannot be honoured is a <code>400</code> that says why, and four routes are not served. The differences are in <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md#jikans-format-at-v4" target="_blank" rel="noopener"><code>docs/routes.md</code></a>. <em>Before:</em> <code>GET /v4/anime/1</code> → <code>404</code>. <em>After:</em> <code>{ &quot;data&quot;: { &quot;mal_id&quot;: 1, … } }</code>.</p></li>
@@ -116,6 +116,7 @@
 <h3 class="group-label fixed">Fixed</h3>
 <ul>
 <li><strong>The trailer of the most popular anime is back.</strong> <code>trailer</code> was <code>null</code> in <code>/v1/anime/{id}</code> and <code>/v1/anime/{id}/full</code> for titles with a long page, such as One Piece, Death Note and Jujutsu Kaisen, although MyAnimeList shows the video. An anime already cached gets it when it refreshes. <em>Before:</em> <code>GET /v1/anime/21</code> → <code>&quot;trailer&quot;: { &quot;youtubeId&quot;: null, … }</code>. <em>After:</em> <code>&quot;trailer&quot;: { &quot;youtubeId&quot;: &quot;-tviZNY6CSw&quot;, … }</code>.</li>
+<li><strong>Self-hosting: <code>pnpm run setup</code> works with a database of another name, and is safe to run again.</strong> After <code>--db-name=my-db</code>, <code>pnpm run db:migrate:remote</code> and <code>pnpm run db:migrate:local</code> could not find the database. Running <code>setup</code> again put the production database in the place of a separate test one, and removed your own route. Now it changes only what still belongs to this project or to the old database of <code>DB</code>, and it also writes your id into <code>wrangler.preview-migrations.jsonc</code>. Without <code>--db-name</code>, it keeps the database you already use. The <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">guide</a> has a corrected manual path and D1 limits, and says that <code>/v4</code> comes with your copy. If you already run one, there is nothing to do.</li>
 </ul>
 </section>
 
