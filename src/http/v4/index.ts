@@ -17,7 +17,11 @@ export const isJikanPath = (path: string): boolean => /^\/v4(?:\/|$)/.test(path)
 /** The path a request is routed by. Jikan took one with a slash at the end, as `/v4/anime/?q=naruto`; `/v1` does not. */
 export function routedPath(request: Request): string {
   const path = getPath(request);
-  return isJikanPath(path) ? path.replace(/\/+$/, '') : path;
+  if (!isJikanPath(path)) return path;
+  // Not `/\/+$/`, which reads a long run of slashes again from each one of them, before any rate limit.
+  let end = path.length;
+  while (path[end - 1] === '/') end -= 1;
+  return path.slice(0, end);
 }
 
 /**

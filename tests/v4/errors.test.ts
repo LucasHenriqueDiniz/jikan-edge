@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app';
+import { routedPath } from '../../src/http/v4';
 import { JIKAN_QUERY } from '../../src/http/v4/contract';
 import { fakeMal, instance, rows, searchPage, storeAnime, storedAnime } from './fake-mal';
 import { queryNames } from './jikan-schema';
@@ -46,6 +47,16 @@ it('a slash at the end of a path changes nothing in /v4, and is another path in 
   expect((await get('/v4/anime/?q=title')).text).toBe((await get('/v4/anime?q=title')).text);
   expect((await get('/v4/anime/?limit=50')).status).toBe(400);
   expect((await get('/v1/anime/?q=title')).status).toBe(404);
+});
+
+it('a long run of slashes costs nothing, wherever it is in the path', () => {
+  const routed = (path: string) => routedPath(new Request(`http://localhost${path}`));
+  const slashes = '/'.repeat(1_000_000);
+  const start = performance.now();
+  expect(routed(`/v4/anime${slashes}`)).toBe('/v4/anime');
+  expect(routed(`/v4/anime${slashes}x`)).toBe(`/v4/anime${slashes}x`);
+  // The regular expression this replaced took minutes for it.
+  expect(performance.now() - start).toBeLessThan(1_000);
 });
 
 it.each(['/v4', '/v4/'])('%s says what this is and where to read about it', async (path) => {

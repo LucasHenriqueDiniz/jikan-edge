@@ -187,7 +187,7 @@
     <div class="sec-head">
       <h2>97 routes, one worker <span class="jp" lang="ja">ルート</span></h2>
       <p>The full Jikan v4 functional surface, minus the parts MyAnimeList doesn't actually expose
-      (<a href="/docs#not-served">documented</a>, not swept under the rug). Responses are camelCase and wrapped in
+      (<a href="/docs#not-served">documented</a>, not swept under the rug). In <code>/v1</code>, responses are camelCase and wrapped in
       <code>{ data, meta }</code>. Press a stop to run it.</p>
     </div>
     <div class="lines">
@@ -273,12 +273,15 @@
     <div>
       <div class="sec-head">
         <h2>Migrating from Jikan? <span class="jp" lang="ja">移行</span></h2>
-        <p>One click, one paste. The button copies a ready-made prompt for your AI coding agent
+        <p><b>Change one address.</b> <code>https://jikan.lucashdo.com/v4</code> answers in Jikan's own format,
+        so your code stays as it is. <a href="/docs#from-jikan">What differs</a>. We are not affiliated with
+        Jikan.</p>
+        <p>Want our own format instead, with the age of each answer and more? The button copies a ready-made prompt for your AI coding agent
         (Claude Code, Cursor, Copilot…) that ports a project from <code>api.jikan.moe/v4</code> to
-        jikan-edge — envelope, naming, pagination, rate limits, everything.</p>
+        <code>/v1</code> — envelope, naming, pagination, rate limits, everything.</p>
       </div>
       <button type="button" class="btn dark" data-copy="#agent-prompt"><span data-label>Copy the agent prompt</span></button>
-      <p class="fine">Not a drop-in swap, and it isn't trying to be: the envelope is
+      <p class="fine"><code>/v1</code> is not a drop-in swap: the envelope is
       <code>{ data, meta }</code>, fields are camelCase, genres and studios carry their
       <code>malId</code>, and dates come split into <code>{ from, to, string }</code>. The prompt covers
       all of it, plus pagination, <code>429</code> handling and the

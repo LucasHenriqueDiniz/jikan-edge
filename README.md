@@ -20,7 +20,7 @@ Base URL: https://jikan.lucashdo.com
 
 No API key, no signup, no `Authorization` header. The previous hostname, `https://jikan-edge.lucas-hdo.workers.dev`, still serves the same Worker and is not scheduled for removal — existing integrations keep working without a change.
 
-**Contents** — [Quick start](#quick-start) · [Route surface](#route-surface) · [Using the API](#using-the-api) · [Rate limits](#rate-limits) · [Caching](#caching) · [Honest differences from Jikan](#honest-differences-from-jikan) · [Self-hosting](#self-hosting) · [Development](#development) · [Support](#support)
+**Contents** — [Quick start](#quick-start) · [Coming from Jikan](#coming-from-jikan) · [Route surface](#route-surface) · [Using the API](#using-the-api) · [Rate limits](#rate-limits) · [Caching](#caching) · [Honest differences from Jikan](#honest-differences-from-jikan) · [Self-hosting](#self-hosting) · [Development](#development) · [Support](#support)
 
 ## Quick start
 
@@ -76,10 +76,19 @@ curl https://jikan.lucashdo.com/v1/users/USERNAME/full
 
 The full key set for this route also includes `titleJapanese`, `titleSynonyms`, `trailer`, `synopsis`, `background`, `airing`, `season`, `year`, `broadcast`, `producers`, `licensors`, `themes`, `demographics`, `duration`, `rating`, `popularity`, `favorites`, `source`, `relations`, `externalLinks` and `streaming`.
 
+## Coming from Jikan
+
+```diff
+- https://api.jikan.moe/v4
++ https://jikan.lucashdo.com/v4
+```
+
+`/v4` answers in Jikan's own format, so the rest of the app stays as it is: see [Two formats](#two-formats-v1-and-v4).
+
 ## Route surface
 
 97 GET routes under `/v1` (98 counting `/health`), covering **96 of the 100 endpoints** in Jikan
-v4's published OpenAPI spec, plus one Jikan does not have (`/v1/people/{id}/news`):
+v4's published OpenAPI spec, plus one Jikan does not have (`/v1/people/{id}/news`). The same 96 are at `/v4`, in Jikan's format:
 
 | Group | Routes |
 | --- | --- |
@@ -304,15 +313,19 @@ If a refresh fails and a stale copy exists, the API answers `200` with `meta.sta
 
 ## Honest differences from Jikan
 
-This project aims for **functional parity, not schema-identical cloning**.
+`/v1` aims for **functional parity, not schema-identical cloning**. `/v4` is the one with Jikan's schema.
 
-### Not a drop-in replacement
+### Two formats: `/v1` and `/v4`
 
-Pointing a Jikan client at this base URL will not work. That is a deliberate choice — camelCase and
-a flat envelope suit the JS/TS consumers this API has — but it is a choice, and it deserves to be
-stated rather than discovered:
+**An app written for Jikan changes only its address**, from `https://api.jikan.moe/v4` to
+`https://jikan.lucashdo.com/v4`. `/v4` has Jikan's paths, parameters, fields, pages of 25 and errors. What it
+cannot fill or serve is in [`docs/routes.md`](docs/routes.md#jikans-format-at-v4). This project is
+not affiliated with Jikan.
 
-| | jikan-edge | Jikan v4 |
+`/v1` is this API's own format and the main one: new features go there. Pointing a Jikan client at it does not
+work, because the shapes differ:
+
+| | `/v1` | `/v4`, as in Jikan |
 | --- | --- | --- |
 | Envelope | `{ data, meta }` | `{ data, pagination }` |
 | Field names | camelCase — `malId`, `titleEnglish` | snake_case — `mal_id`, `title_english` |
@@ -326,10 +339,6 @@ stated rather than discovered:
 Renaming fields is not enough to port a client: the shapes above differ too, and a mechanical
 `mal_id → malId` leaves `undefined` in silence. [`docs/api.md`](docs/api.md) lists the shape changes
 one by one.
-
-For the same reason `/v4` is not an alias of `/v1`. A request to a Jikan path (`/v4/...`) answers
-`404 NOT_FOUND` with the matching `/v1` path and a link to the migration guide, rather than a
-response a Jikan client would misread.
 
 Two things this API has that Jikan does not: **user anime and manga lists**, which Jikan deprecated
 in May 2022 and gates behind a config flag, and `GET /v1/people/{id}/news`.

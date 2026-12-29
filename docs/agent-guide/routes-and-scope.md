@@ -4,6 +4,11 @@
 
 - Anime/manga search (`GET /v1/anime?q=`, `GET /v1/manga?q=`) implemented 2026-07-26 — see `docs/routes.md` for the contract. A query with no match is `200` with `data: []` since 2026-10-11 — MAL answers it with a 404, not with the popular-titles fallback older notes describe.
   - **Exact-title search redirect fixed 2026-09-14 (issue #16), plan in `docs/plans/search-exact-match-redirect/`.** MAL 303-redirects an exact-title search to the entity detail page; the search service now routes on the post-redirect landing URL (`SourceMetadata.finalUrl`, set by `MalClient`) instead of the `<title>` marker, and maps the detail page to a one-entry `SearchEntry`. The `<title>` marker is **kept as a content check on the results branch** (do not remove it — it still guards the genre-browse page served at the search URL). A detail page the parser can't read degrades to 502, not 500. **No parser-version bump** (502s were never cached). Confirmed live via `wrangler dev --remote`: the `order_by`-only trigger is a Cloudflare-edge quirk (plain exact search returns 200 from the edge; `o=`/`w=` make it 303).
+- **`/v4` is Jikan's format over the same services (2026-12-29).** The code is in `src/http/v4/`: `contract.ts` (the parameters Jikan had on each route), `query.ts` (read the way Jikan read them), `routes/`, `format/` (the shapes) and `errors.ts`. The contract and each difference are in `docs/routes.md`.
+  - A new `/v1` field reaches `/v4` only if Jikan had it. A new `/v1` route has no `/v4` one.
+  - Jikan's schema is in `tests/fixtures/jikan/`, and `tests/v4/jikan-schema.ts` lists where its real answers, or ours, differ from it, with the reason. Do not commit an archived answer of Jikan: the texts in it are MyAnimeList's.
+  - `tests/v4/stored-rows.test.ts` compares every row `/v4` stores with what `main` stores. A new shape there breaks `/v1` during a deploy and after a rollback: read both shapes on `main` first.
+  - `tests/clients/` runs four Jikan clients against the preview of a pull request that touches `/v4`. Two of them refuse a `null` that Jikan never sent, so a field that turns `null` breaks apps.
 - **Per-route traps** (the contract and the evidence of every route are in `docs/routes.md`):
   - Characters have no news or forum page on MAL; people have no forum.
   - The club members URL uses `clubs.php?id=`, not `cid=` like the detail.
