@@ -229,6 +229,16 @@ export function spanBetween(html: string, open: string, close: string): string |
   return end === -1 ? null : html.slice(start + open.length, end);
 }
 
+/**
+ * The part of a detail page before its row of tabs (Details, News, Pictures…): the title and the whole sidebar,
+ * however long it is. The tabs open the main column on the page of an anime, a manga, a person and a company. The
+ * whole document when they are missing.
+ */
+export function beforeTabs(html: string): string {
+  const end = html.indexOf('id="horiznav_nav"');
+  return end === -1 ? html : html.slice(0, end);
+}
+
 export function richCapture(html: string, pattern: RegExp): string | null {
   const match = html.match(pattern);
   if (!match?.[1]) return null;

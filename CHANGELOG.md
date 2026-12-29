@@ -10,7 +10,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
 the trailer); `35e315c5` (the guide, the home page and the support page); to be
-confirmed (self-hosting and the docs page, which change no answer).
+confirmed (self-hosting and the docs page, which change no answer); to be confirmed
+(the statistics).
 
 ### Added
 
@@ -44,6 +45,12 @@ confirmed (self-hosting and the docs page, which change no answer).
   MyAnimeList shows the video. An anime already cached gets it when it refreshes.
   *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
   *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
+- **The statistics of a title with a long page are back.** `/v1/anime/{id}/statistics` answered `null` in every
+  number and no score for titles such as Tenki no Ko, although MyAnimeList shows them. The same limit no longer
+  applies to the details of an anime, a manga, a person or a producer, where no field had been lost. An entry
+  already cached gets the numbers when it refreshes. `/v4` had the same error.
+  *Before:* `GET /v1/anime/38826/statistics` → `"completed": null, … "scores": []`.
+  *After:* `"completed": 884096, … "scores": [{ "score": 10, "votes": 133112, … }, …]`.
 - **The [docs page](https://jikan.lucashdo.com/docs) fits a screen of 320 px.** The button with the address of the
   API and the list of routes made it wider than the screen, and it scrolled sideways.
 - **Self-hosting: `pnpm run setup` works with a database of another name, and is safe to run again.** After

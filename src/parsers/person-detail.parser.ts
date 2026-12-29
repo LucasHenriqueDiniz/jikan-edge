@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PersonDetail } from '../domain/person';
 import {
+  beforeTabs,
   canonicalUrl,
   capture,
   decodeHtml,
@@ -46,7 +47,7 @@ function extractWebsite(html: string): string | null {
 }
 
 export function parsePersonDetail(html: string, malId: number, fetchedAt = new Date().toISOString()): PersonDetail {
-  const head = html.slice(0, 60_000);
+  const head = beforeTabs(html);
   const name = capture(head, /<h1[^>]*class="title-name[^"]*"[^>]*>\s*<strong>([^<]+)<\/strong>/i);
   const imageUrl = taggedImage(head, VOICE_ACTOR_IMAGE);
   const birthday = tightLabelValue(head, 'Birthday');

@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import type { ProducerDetail } from '../domain/producer';
-import { canonicalUrl, capture, COMPANY_LOGO_IMAGE, labelValue, numeric, ParserError, taggedImage } from './html';
+import {
+  beforeTabs,
+  canonicalUrl,
+  capture,
+  COMPANY_LOGO_IMAGE,
+  labelValue,
+  numeric,
+  ParserError,
+  taggedImage,
+} from './html';
 
 export const producerDetailSchema = z.object({
   malId: z.number().int().positive(),
@@ -13,7 +22,7 @@ export const producerDetailSchema = z.object({
 });
 
 export function parseProducerDetail(html: string, malId: number, fetchedAt = new Date().toISOString()): ProducerDetail {
-  const head = html.slice(0, 60_000);
+  const head = beforeTabs(html);
   const name = capture(head, /<h1[^>]*class="title-name[^"]*"[^>]*>([\s\S]*?)<\/h1>/i);
   const detail: ProducerDetail = {
     malId,

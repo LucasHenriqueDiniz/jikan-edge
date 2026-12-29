@@ -32,17 +32,20 @@ function extractScores(html: string): { score: number; votes: number; percentage
 }
 
 export function parseStatistics(html: string, fetchedAt = new Date().toISOString()): EntryStatistics {
-  const head = html.slice(0, 120_000);
+  // From its own heading on, however long the sidebar before it is: it starts at character 144,307 for Tenki no
+  // Ko (2026-12-29), which was past the window of 120,000 and answered every number as `null`.
+  const start = html.indexOf('Summary Stats');
+  const summary = start === -1 ? html : html.slice(start);
   const statistics: EntryStatistics = {
     status: {
-      inProgress: numeric(labelValue(head, 'Watching', 'Reading')),
-      completed: numeric(labelValue(head, 'Completed')),
-      onHold: numeric(labelValue(head, 'On-Hold')),
-      dropped: numeric(labelValue(head, 'Dropped')),
-      planned: numeric(labelValue(head, 'Plan to Watch', 'Plan to Read')),
-      total: numeric(labelValue(head, 'Total')),
+      inProgress: numeric(labelValue(summary, 'Watching', 'Reading')),
+      completed: numeric(labelValue(summary, 'Completed')),
+      onHold: numeric(labelValue(summary, 'On-Hold')),
+      dropped: numeric(labelValue(summary, 'Dropped')),
+      planned: numeric(labelValue(summary, 'Plan to Watch', 'Plan to Read')),
+      total: numeric(labelValue(summary, 'Total')),
     },
-    scores: extractScores(head),
+    scores: extractScores(summary),
     fetchedAt,
   };
   const validated = statisticsSchema.safeParse(statistics);
