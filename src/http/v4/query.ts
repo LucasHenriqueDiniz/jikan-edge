@@ -68,8 +68,10 @@ export class JikanQuery {
     return Number(text);
   }
 
+  /** Anything that is not a page is the first one: Jikan answered `page=null`, which apps do send. */
   page(): number {
-    return this.count('page', 1);
+    const text = this.text('page') ?? '';
+    return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : 1;
   }
 
   limit(): number {

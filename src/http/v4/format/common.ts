@@ -5,14 +5,23 @@ import { originalImage } from '../../../parsers/html';
 
 const MAL = 'https://myanimelist.net';
 
-/** `Naruto: Shippuuden` as `Naruto__Shippuuden`: every character that is not a letter, a digit or `-` is one `_`. */
+/**
+ * `Naruto: Shippuuden` as `Naruto__Shippuuden`, the way MyAnimeList writes it: a space and a few signs are one
+ * `_` each, the other ASCII signs are dropped and the rest is kept (`Yu☆Gi☆Oh`). It gives 2,417 of the 2,420
+ * addresses in the archived answers.
+ */
 export function slug(name: string): string {
-  return name.replace(/[^\p{L}\p{N}-]/gu, '_');
+  return name.replace(/[\s:;/+&=]/g, '_').replace(/[!-,.<>?@[-^`{-~]/g, '');
+}
+
+/** The text, or null for the notice MyAnimeList shows where nobody wrote one. */
+export function written(text: string | null): string | null {
+  return text === null || /^No (synopsis information has been added|biography written)/.test(text) ? null : text;
 }
 
 /** A page of MyAnimeList, for the rows whose stored entry kept the id and the name but not the link. */
 export function malPage(kind: 'anime' | 'manga' | 'character' | 'people', malId: number, name: string): string {
-  return `${MAL}/${kind}/${malId}/${slug(kind === 'people' ? givenNameFirst(name) : name)}`;
+  return `${MAL}/${kind}/${malId}/${slug(kind === 'people' || kind === 'character' ? givenNameFirst(name) : name)}`;
 }
 
 // MyAnimeList lists a person as `Yamadera, Kouichi` and links them as `Kouichi_Yamadera`.

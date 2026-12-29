@@ -1,5 +1,5 @@
 import type { CharacterDetail } from '../../../domain/character';
-import { characterImages, malPage } from './common';
+import { characterImages, malPage, written } from './common';
 
 /** What a list says about a character. `undefined` is a column the list does not have. */
 export interface CharacterRow {
@@ -21,7 +21,7 @@ export function character(detail: CharacterDetail) {
     // A page stored before the nicknames were read apart from the name has none.
     nicknames: detail.nicknames ?? [],
     favorites: detail.favorites,
-    about: detail.about,
+    about: written(detail.about),
   };
 }
 export type JikanCharacter = ReturnType<typeof character>;

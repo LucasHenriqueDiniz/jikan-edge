@@ -1,6 +1,6 @@
 import type { MangaDetail } from '../../../domain/manga';
 import { startedNotEnded } from './anime';
-import { links, listedRange, malPage, printedRange, refs, relations, titleImages, titles } from './common';
+import { links, listedRange, malPage, printedRange, refs, relations, titleImages, titles, written } from './common';
 
 /** What a list says about a title. `undefined` is a column the list does not have. */
 export interface MangaRow {
@@ -47,7 +47,7 @@ export function manga(detail: MangaDetail) {
     popularity: detail.popularity,
     members: detail.members,
     favorites: detail.favorites,
-    synopsis: detail.synopsis,
+    synopsis: written(detail.synopsis),
     background: (detail.background ?? '') as string | null,
     authors: refs('people', detail.authors),
     serializations: refs('manga', detail.serializations),

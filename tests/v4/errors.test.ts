@@ -28,12 +28,17 @@ describe('the parameters of /v4', () => {
   });
 });
 
+it.each(['0', 'null', '1null', ''])('page=%s is the first page, as it was in Jikan', async (page) => {
+  fakeMal((url) => searchPage('anime', rows(2), url));
+  const { status, body } = await instance().get(`/v4/anime?q=title&page=${page}`);
+  expect(status).toBe(200);
+  expect(body.pagination.current_page).toBe(1);
+});
+
 describe('what Jikan refuses', () => {
   it.each([
     ['/v4/anime?limit=50', 'limit', "Value 50 is higher than the configured '25' max value."],
     ['/v4/anime?limit=0', 'limit', 'at least 1'],
-    ['/v4/anime?page=0', 'page', 'at least 1'],
-    ['/v4/anime?page=two', 'page', 'integer'],
     ['/v4/anime?type=cartoon', 'type', 'Accepted: tv'],
     ['/v4/anime?order_by=views', 'order_by', 'Accepted'],
     ['/v4/anime?min_score=11', 'min_score', 'between'],

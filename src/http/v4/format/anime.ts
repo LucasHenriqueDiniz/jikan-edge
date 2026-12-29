@@ -15,6 +15,7 @@ import {
   relations,
   titleImages,
   titles,
+  written,
 } from './common';
 
 /** What a list says about a title. `undefined` is a column the list does not have. */
@@ -36,21 +37,27 @@ export interface AnimeRow {
   popularity?: number;
 }
 
-// The image fields are null in Jikan's own answers since MyAnimeList moved to the no-cookie player.
-const NO_TRAILER_IMAGES = {
-  image_url: null,
-  small_image_url: null,
-  medium_image_url: null,
-  large_image_url: null,
-  maximum_image_url: null,
-};
+/**
+ * The thumbnails of the video, built from its id as Jikan did. Its last answers have them all null, with the
+ * id: it stopped reading them when MyAnimeList moved to YouTube's no-cookie player.
+ */
+function trailerImages(youtubeId: string | null | undefined) {
+  const image = (file: string) => (youtubeId ? `https://img.youtube.com/vi/${youtubeId}/${file}.jpg` : null);
+  return {
+    image_url: image('default'),
+    small_image_url: image('sddefault'),
+    medium_image_url: image('mqdefault'),
+    large_image_url: image('hqdefault'),
+    maximum_image_url: image('maxresdefault'),
+  };
+}
 
 export function trailer(source: Trailer | null) {
   return {
     youtube_id: source?.youtubeId ?? null,
     url: source?.url ?? null,
     embed_url: source?.embedUrl ?? null,
-    images: { ...NO_TRAILER_IMAGES },
+    images: trailerImages(source?.youtubeId),
   };
 }
 
@@ -110,7 +117,7 @@ export function anime(detail: AnimeDetail) {
     popularity: detail.popularity,
     members: detail.members,
     favorites: detail.favorites,
-    synopsis: detail.synopsis,
+    synopsis: written(detail.synopsis),
     background: (detail.background ?? '') as string | null,
     season: detail.season,
     year: detail.year,
