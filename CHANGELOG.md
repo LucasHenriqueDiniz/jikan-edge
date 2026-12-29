@@ -20,6 +20,14 @@ Published version: to be confirmed.
   [`docs/routes.md`](docs/routes.md#jikans-format-at-v4).
   *Before:* `GET /v4/anime/1` → `404`. *After:* `{ "data": { "mal_id": 1, … } }`.
 
+### Fixed
+
+- **The trailer of the most popular anime is back.** `trailer` was `null` in `/v1/anime/{id}` and
+  `/v1/anime/{id}/full` for titles with a long page, such as One Piece, Death Note and Jujutsu Kaisen, although
+  MyAnimeList shows the video. An anime already cached gets it when it refreshes.
+  *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
+  *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
+
 ## 2026-12-27
 
 Published version: `8e78a377`.

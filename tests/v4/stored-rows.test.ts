@@ -9,6 +9,7 @@ import { site } from './mal-site';
 //
 // `stored-rows-main.json` holds the shape of each row, without a value of it. It was written by this same
 // file over the tree of `main` (82380bd, 2026-12-29), with WRITE_STORED_ROWS=1, when /v1 alone existed.
+// The trailer of the saved One Piece was null there, as it was past the characters read: the types are of one found.
 const MAIN = 'tests/fixtures/stored-rows-main.json';
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-29T12:00:00.000Z') }));
