@@ -6,6 +6,18 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-29
+
+Published version: to be confirmed.
+
+### Added
+
+- **Jikan's own format, at `/v4`.** An app written for Jikan changes its address from
+  `https://api.jikan.moe/v4` to `https://jikan.lucashdo.com/v4` and keeps its code: the same paths,
+  parameters, fields, pages of 25 and errors. This project is not affiliated with Jikan. `/v1` is still the
+  main API, and none of its answers changes.
+  *Before:* `GET /v4/anime/1` → `404`. *After:* `{ "data": { "mal_id": 1, … } }`.
+
 ## 2026-12-27
 
 Published version: `8e78a377`.

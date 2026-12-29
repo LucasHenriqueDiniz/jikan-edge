@@ -27,6 +27,8 @@ const TITLE_CELL =
 // of the 54k 502s measured on 2026-11-05 came from 849 titles in this state.
 const NO_EPISODES = /No episode information has been added to this title\./;
 
+const EPISODES_PER_PAGE = 100;
+
 // `allowEmpty` is for pages past the first: MAL answers an offset beyond the last episode with the
 // same page and no rows, which is the end of the list rather than a broken document. On page 1 an
 // empty list needs MAL's notice above. Either way only a page with *no* rows can be empty: one that
@@ -60,4 +62,10 @@ export function parseEpisodes(html: string, allowEmpty = false): Episode[] {
   const emptyIsValid = rows.length === 0 && (allowEmpty || NO_EPISODES.test(html));
   if (episodes.length === 0 && !emptyIsValid) throw new ParserError('empty_episodes_page');
   return episodes;
+}
+
+/** The last page the list's pager links, a hundred episodes each. A list of one page has no pager. */
+export function lastEpisodesPage(html: string): number {
+  const offsets = [...html.matchAll(/\/episode\?offset=(\d+)"/g)].map((match) => Number(match[1]));
+  return Math.floor(Math.max(0, ...offsets) / EPISODES_PER_PAGE) + 1;
 }

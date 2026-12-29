@@ -29,7 +29,8 @@ and `page` (38) are most of the use.
 An app changes `https://api.jikan.moe/v4` to `https://jikan.lucashdo.com/v4` and nothing else.
 
 `/v4` is a translation at the HTTP edge. It calls the services `/v1` calls, in process, over the same cache
-keys, and writes nothing to the database that `/v1` would not have written. `/v1` stays the main API and none
+keys, and writes nothing to the database that `/v1` would not have written, with one exception: the daily count
+of the catalogue, below. `/v1` stays the main API and none
 of its answers changes.
 
 ```
@@ -66,6 +67,28 @@ they cannot be `null`. MyAnimeList prints a total nowhere. What `/v4` answers:
 
 `has_next_page` is always right, and is what a client should follow. This is the one place where the API
 answers a number MyAnimeList does not print, and it is a lower bound, never a guess above the truth.
+
+### The order of a season, a second exception to D7
+
+`/v1` keeps the order of MyAnimeList's page: by type, and by members inside each type. Jikan sorted the whole
+season by members, and a season of 250 titles read 25 at a time shows nothing but new TV series otherwise. The
+three season routes of `/v4` sort by members, highest first. The number is the page's own; only the order is
+ours.
+
+### The count of the catalogue
+
+`/anime`, `/manga` and the like with no `q`, filter or order are the whole catalogue by ascending id, out of
+what is stored. A total, and a page deep in the list, need to know how many entries come before a place, and
+counting them on each request would read the whole table.
+
+One row, `catalog:count` in `catalog_lists`, holds the number of stored entries in each block of 1,000 ids. The
+trigger of the producer census writes it once a day, after the census. It reads by ranges of 3,000 ids of the
+primary key, one at a time with a pause of 300 ms before each: some 210 reads and as many rows as there are
+entries stored, about 300,000, for one row written. A read over 2 seconds, a run over 5 minutes or an error
+ends the run and leaves the row of the day before. There is never a scan of a whole table in one statement.
+
+An instance with no count yet answers the list as far as its first 10,000 entries, with the fewest that are
+certain as the total.
 
 ## Surface
 
@@ -115,14 +138,13 @@ Everything not listed is filled. "Built" is an address or a label put together f
 **In:** the 96 routes in two batches by use, a contract test against Jikan's OpenAPI file, a comparison with
 archived answers, a run of four client libraries against the preview, and the documentation.
 
-**Out:** a new table or a new write; a change to any `/v1` answer; the internal endpoints of MyAnimeList;
+**Out:** a new table, or a new write other than the daily count; a change to any `/v1` answer; the internal endpoints of MyAnimeList;
 orders MyAnimeList does not offer (`title`, `scored_by`, and `favorites` in a search with a query), which are
 a `400`.
 
-## Open questions
+## Settled
 
-1. **Order of the seasons.** `/v1` keeps MyAnimeList's page order, by type and then by members. Jikan sorted
-   the whole season by members. This pitch keeps the page order, as D7 says.
+1. **Order of the seasons.** By members, as Jikan's.
 2. **Reach of a filter MyAnimeList does not have.** A search is read for 250 places and a ranking for 750.
    Past that `/v4` answers `400` with the reason, instead of a short list that looks complete.
 
@@ -133,7 +155,8 @@ a `400`.
   disagrees with the file, the real answer wins, in a short list with the reason of each.
 - Over a sample of archived answers: the same fields and types, and equal values where they are stable
   (title, type, dates, duration, genres), with each difference explained.
-- Five pages of 25 and of 20 give the entries of `/v1`, in its order, with none repeated or skipped.
+- Five pages of 25 and of 20 of a search and of a ranking give the entries of `/v1`, in its order, with none
+  repeated or skipped. A season has its own order.
 - `@tutkli/jikan-ts`, `jikan4.js`, `jikanpy-v4` and JikanDotNet work with only the address changed, or the
   exact place where one does not is written down.
 - A test proves that no `/v1` answer changed.

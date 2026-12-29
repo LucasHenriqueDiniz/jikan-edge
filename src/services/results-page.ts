@@ -1,19 +1,21 @@
 import type { ServiceResponse } from './cacheable';
+import type { SourcePage } from './list-slice';
 
 /** A page of a list, as cached: its entries, and the last page its pager links. */
 export interface ResultsPage<T> {
   items: T[];
+  /** Null in a row stored before the pager was read. */
   lastPage: number | null;
 }
 
-/**
- * What a cached list page can hold: the list alone, which is what this version writes, or `ResultsPage`, which
- * is what `/v4` writes. Both are read, because the two versions share the rows: while a deploy spreads, after a
- * rollback, and from the preview of a branch, which wrote the second one in the production database on 2026-12-29
- * and turned those searches into a 500 here.
- */
+/** What a cached row can hold. One stored before 2026-12-29, and an empty page, is the list alone. */
 export type StoredPage<T> = ResultsPage<T> | T[];
 
-export function entriesOnly<T>({ data, ...rest }: ServiceResponse<StoredPage<T>>): ServiceResponse<T[]> {
-  return { ...rest, data: Array.isArray(data) ? data : data.items };
+export function pageOf<T>(stored: StoredPage<T>): ResultsPage<T> {
+  return Array.isArray(stored) ? { items: stored, lastPage: null } : stored;
+}
+
+export function sourcePage<T>({ data, ...rest }: ServiceResponse<StoredPage<T>>): SourcePage<T> {
+  const { items, lastPage } = pageOf(data);
+  return { ...rest, data: items, lastPage };
 }

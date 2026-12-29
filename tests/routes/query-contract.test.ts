@@ -15,7 +15,8 @@ describe('query contract coverage', () => {
   // the two in step without a catch-all, which Hono's ordered composition rules out.
   it('has an entry for every registered GET route', () => {
     const registered = [...new Set(app.routes.filter((route) => route.method === 'GET').map((route) => route.path))];
-    const missing = registered.filter((path) => !(path in QUERY_CONTRACT));
+    // `/v4` takes Jikan's parameters by Jikan's rules, in a table of its own: tests/v4/query.test.ts.
+    const missing = registered.filter((path) => !path.startsWith('/v4/') && !(path in QUERY_CONTRACT));
     expect(missing).toEqual([]);
   });
 

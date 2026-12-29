@@ -6,14 +6,19 @@ export interface SliceRequest {
   limit?: number;
 }
 
+/** A page of MyAnimeList's list. `lastPage` is the last one its pager links, which can be short of the real last. */
+export type SourcePage<T> = ServiceResponse<T[]> & { lastPage?: number | null };
+
 export type SliceResponse<T> = ServiceResponse<T[]> & {
   perPage: number;
   hasNextPage: boolean;
   /** How many places of MyAnimeList's list were read, when the answer ends there and the list does not. */
   truncatedAt?: number;
+  /** How many entries the list has, as far as the pages read say: all of them when `exact`, at least that many otherwise. */
+  size: { entries: number; exact: boolean };
 };
 
-interface Selection<T> {
+export interface Selection<T> {
   /** Entries to leave out, wherever they are. The list is then read from its first page. */
   keep?: (entry: T) => boolean;
   /** Where the list ends for this caller: at the first entry that fails. */
@@ -54,7 +59,7 @@ function unseen<T extends { malId: number }>(entries: T[], seen = new Set<number
  */
 export async function readSlice<T extends { malId: number }>(
   { page, limit, pageSize }: SliceRequest & { pageSize: number },
-  readPage: (page: number) => Promise<ServiceResponse<T[]>>,
+  readPage: (page: number) => Promise<SourcePage<T>>,
   { keep, until, maxPages = Number.POSITIVE_INFINITY }: Selection<T> = {},
 ): Promise<SliceResponse<T>> {
   const perPage = limit ?? pageSize;
@@ -64,7 +69,7 @@ export async function readSlice<T extends { malId: number }>(
   const skipped = (firstPage - 1) * pageSize;
   const outOfReach = start >= maxPages * pageSize;
 
-  const parts: ServiceResponse<T[]>[] = [];
+  const parts: SourcePage<T>[] = [];
   const entries: T[] = [];
   const kept = new Set<number>();
   let ended = false;
@@ -90,11 +95,19 @@ export async function readSlice<T extends { malId: number }>(
     }
   } while (!done());
 
+  // A page past the end is empty and says nothing of how long the list is.
+  const sizeOf = () => {
+    const seen = entries.length === 0 && skipped > 0 ? 0 : skipped + entries.length;
+    if (ended) return { entries: seen, exact: seen > 0 || skipped === 0 };
+    const linked = keep || until ? 0 : Math.max(0, ...parts.map((part) => ((part.lastPage ?? 1) - 1) * pageSize + 1));
+    return { entries: Math.max(seen, linked), exact: false };
+  };
   const more = skipped + entries.length > end;
   const truncated = !ended && !more && (outOfReach || at > maxPages);
   const asked = entries.slice(start - skipped, end - skipped);
+  const { lastPage: _, ...first } = parts[0];
   return {
-    ...parts[0],
+    ...first,
     data: parts.length > 1 ? unseen(asked) : asked,
     cached: parts.every((part) => part.cached),
     stale: parts.some((part) => part.stale),
@@ -105,5 +118,6 @@ export async function readSlice<T extends { malId: number }>(
     perPage,
     hasNextPage: more || (!ended && !truncated),
     ...(truncated ? { truncatedAt: maxPages * pageSize } : {}),
+    size: sizeOf(),
   };
 }
