@@ -2,6 +2,7 @@ import type { CatalogStore } from '../ports/driven/catalog-store.port';
 import { AnimeRepository } from '../repositories/anime.repository';
 import { CacheRepository } from '../repositories/cache.repository';
 import { CatalogListRepository } from '../repositories/catalog-list.repository';
+import { CatalogueRepository } from '../repositories/catalogue.repository';
 import { CharacterRepository } from '../repositories/character.repository';
 import { ClubRepository } from '../repositories/club.repository';
 import { FavoritesRepository } from '../repositories/favorites.repository';
@@ -52,6 +53,7 @@ export class D1CatalogStore implements CatalogStore {
   readonly users: UserRepository;
   readonly randomPicks: RandomRepository;
   readonly catalogLists: CatalogListRepository;
+  readonly catalogue: CatalogueRepository;
   readonly retention: RetentionRepository;
   readonly producerCensus: ProducerCensusRepository;
 
@@ -70,6 +72,7 @@ export class D1CatalogStore implements CatalogStore {
     this.users = new UserRepository(db);
     this.randomPicks = new RandomRepository(db);
     this.catalogLists = new CatalogListRepository(db);
+    this.catalogue = new CatalogueRepository(db);
     this.retention = new RetentionRepository(db);
     this.producerCensus = new ProducerCensusRepository(db);
   }

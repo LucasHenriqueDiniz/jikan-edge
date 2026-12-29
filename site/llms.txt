@@ -2,7 +2,7 @@
 
 > Self-hosted, Jikan-compatible REST API over public MyAnimeList data, running on Cloudflare Workers + D1. No authentication, fully open CORS, MIT licensed. Not affiliated with MyAnimeList or Jikan.
 
-jikan-edge mirrors the functional surface of [Jikan v4](https://jikan.moe) — 97 GET routes under `/v1` — by scraping and caching public MyAnimeList pages at the edge, instead of proxying a shared upstream. Field names are camelCase; this is functional parity with Jikan, not a schema-identical clone. It is not a drop-in replacement: route paths match Jikan's, but the envelope, the field names and several shapes do not, so a client that only swaps the base URL reads `undefined`.
+jikan-edge mirrors the functional surface of [Jikan v4](https://jikan.moe) — 97 GET routes under `/v1` — by scraping and caching public MyAnimeList pages at the edge, instead of proxying a shared upstream. It answers in two formats. `/v1` is the main one: field names are camelCase and the envelope is `{ data, meta }`. `/v4` is Jikan's own format, for an app already written for Jikan, which changes only its base URL from `https://api.jikan.moe/v4` to `https://jikan.lucashdo.com/v4`. Do not point a Jikan client at `/v1`: it reads `undefined`. For a new app, use `/v1`.
 
 ## Base URL
 
@@ -11,6 +11,8 @@ https://jikan.lucashdo.com
 The former base URL `https://jikan-edge.lucas-hdo.workers.dev` still points at the same Worker and keeps serving indefinitely; prefer the one above for new integrations.
 
 ## Conventions
+
+These are for `/v1`. `/v4` follows Jikan's: snake_case, `{ data, pagination }`, pages of 25, and errors as `{ status, type, message, error }`. The rate limits are shared by both.
 
 - Every success response is `{ data, meta }`. `meta` includes `cached`, `stale`, `refreshFailed`, `fetchedAt`, and `pagination` (`{ page, limit, count, total, hasNextPage }`) on paginated routes. `total` is a number only on the two user-list routes (counted locally); everywhere else it is `null`, because MyAnimeList prints no total and inventing one would be a guess.
 - Every error response is `{ error: { code, message, requestId } }`. Common codes: `NOT_FOUND`, `INVALID_FILTER`, `UNKNOWN_PARAMETER` (a query param that does not exist), `UNSUPPORTED_PARAMETER` (a param Jikan has but this API deliberately does not honour, with the reason in the message), `RATE_LIMITED`, `UPSTREAM_SUSPICIOUS`, `NO_LOCAL_ENTRIES`.

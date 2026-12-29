@@ -1,5 +1,5 @@
 import type { AnimeDetail, Broadcast } from '../domain/anime';
-import type { StoredBroadcast } from '../ports/driven/catalog-store.port';
+import type { StoredAudience, StoredBroadcast } from '../ports/driven/catalog-store.port';
 
 export class AnimeRepository {
   constructor(private readonly db: D1Database) {}
@@ -32,6 +32,22 @@ export class AnimeRepository {
       .bind(JSON.stringify(malIds))
       .all<{ malId: number; broadcast: string; fetchedAt: string }>();
     return results.map((row) => ({ ...row, broadcast: JSON.parse(row.broadcast) as Broadcast }));
+  }
+  async audiences(malIds: number[]): Promise<StoredAudience[]> {
+    const ids = (list: string) =>
+      `(SELECT json_group_array(json_extract(value, '$.malId')) FROM json_each(payload_json, '$.${list}') WHERE type='object')`;
+    const { results } = await this.db
+      .prepare(
+        `SELECT mal_id AS malId, json_extract(payload_json, '$.rating') AS rating, ${ids('genres')} AS genres, ${ids('demographics')} AS demographics
+        FROM anime WHERE mal_id IN (SELECT value FROM json_each(?)) AND parser_version<>'anime-html-v1'`,
+      )
+      .bind(JSON.stringify(malIds))
+      .all<{ malId: number; rating: string | null; genres: string; demographics: string }>();
+    return results.map(({ malId, rating, genres, demographics }) => ({
+      malId,
+      rating,
+      genres: [...JSON.parse(genres), ...JSON.parse(demographics)],
+    }));
   }
   async put(detail: AnimeDetail, fetchedAt: string, version: string): Promise<void> {
     await this.db

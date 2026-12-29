@@ -1,0 +1,125 @@
+// The query parameters Jikan has on each route, by Hono route pattern: the ones its schema declares, and
+// the few its code reads and the schema leaves out (`producer`, `magazine`, `kids`). A name that is not here
+// is ignored, as Jikan ignored it. One that is here is honoured, or refused with a 400 that says why.
+//
+// `unapproved` is read and changes nothing: MyAnimeList's public pages list approved entries only, so there
+// is nothing it could bring in.
+const LIST = ['page', 'limit'] as const;
+const SEARCH = ['q', ...LIST, 'order_by', 'sort', 'letter'] as const;
+const TITLES = [
+  ...SEARCH,
+  'type',
+  'status',
+  'score',
+  'min_score',
+  'max_score',
+  'sfw',
+  'unapproved',
+  'genres',
+  'genres_exclude',
+  'start_date',
+  'end_date',
+] as const;
+const SEASON = [...LIST, 'filter', 'sfw', 'kids', 'unapproved', 'continuing'] as const;
+
+const SCHEDULE = [...LIST, 'filter', 'kids', 'sfw', 'unapproved'] as const;
+const REVIEWS = ['page', 'preliminary', 'spoilers'] as const;
+
+/** The routes an anime and a manga both have. */
+const ofTitle = (media: 'anime' | 'manga'): Record<string, readonly string[]> => {
+  const at = `/v4/${media}/:id{[0-9]+}`;
+  return {
+    [`${at}/news`]: ['page'],
+    [`${at}/forum`]: ['filter'],
+    [`${at}/pictures`]: [],
+    [`${at}/statistics`]: [],
+    [`${at}/moreinfo`]: [],
+    [`${at}/recommendations`]: [],
+    [`${at}/userupdates`]: ['page'],
+    [`${at}/reviews`]: REVIEWS,
+    [`${at}/relations`]: [],
+    [`${at}/external`]: [],
+  };
+};
+
+export const JIKAN_QUERY: Record<string, readonly string[]> = {
+  '/v4/anime': [...TITLES, 'rating', 'producer', 'producers'],
+  '/v4/anime/:id{[0-9]+}': [],
+  '/v4/anime/:id{[0-9]+}/full': [],
+  '/v4/anime/:id{[0-9]+}/characters': [],
+  '/v4/anime/:id{[0-9]+}/episodes': ['page'],
+  '/v4/manga': [...TITLES, 'magazine', 'magazines'],
+  '/v4/manga/:id{[0-9]+}': [],
+  '/v4/manga/:id{[0-9]+}/full': [],
+  '/v4/characters': [...SEARCH],
+  '/v4/top/anime': [...LIST, 'type', 'filter', 'rating', 'sfw'],
+  '/v4/top/manga': [...LIST, 'type', 'filter', 'sfw'],
+  '/v4/top/characters': [...LIST],
+  '/v4/genres/anime': ['filter'],
+  '/v4/genres/manga': ['filter'],
+  '/v4/seasons/now': SEASON,
+  '/v4/seasons/upcoming': SEASON,
+  '/v4/seasons/:year{[0-9]+}/:season': SEASON,
+  '/v4/random/anime': ['sfw', 'unapproved'],
+  '/v4/random/manga': ['sfw', 'unapproved'],
+  '/v4/random/characters': [],
+  '/v4/random/people': [],
+  '/v4/random/users': [],
+  '/v4/seasons': [],
+  '/v4/schedules': SCHEDULE,
+  '/v4/schedules/:day{[A-Za-z]+}': SCHEDULE,
+  '/v4/anime/:id{[0-9]+}/staff': [],
+  '/v4/anime/:id{[0-9]+}/episodes/:episode{[0-9]+}': [],
+  '/v4/anime/:id{[0-9]+}/videos': [],
+  '/v4/anime/:id{[0-9]+}/videos/episodes': ['page'],
+  '/v4/anime/:id{[0-9]+}/themes': [],
+  '/v4/anime/:id{[0-9]+}/streaming': [],
+  '/v4/manga/:id{[0-9]+}/characters': [],
+  ...ofTitle('anime'),
+  ...ofTitle('manga'),
+  '/v4/characters/:id{[0-9]+}': [],
+  '/v4/characters/:id{[0-9]+}/full': [],
+  '/v4/characters/:id{[0-9]+}/anime': [],
+  '/v4/characters/:id{[0-9]+}/manga': [],
+  '/v4/characters/:id{[0-9]+}/voices': [],
+  '/v4/characters/:id{[0-9]+}/pictures': [],
+  '/v4/people': [...SEARCH],
+  '/v4/top/people': [...LIST],
+  '/v4/people/:id{[0-9]+}': [],
+  '/v4/people/:id{[0-9]+}/full': [],
+  '/v4/people/:id{[0-9]+}/anime': [],
+  '/v4/people/:id{[0-9]+}/manga': [],
+  '/v4/people/:id{[0-9]+}/voices': [],
+  '/v4/people/:id{[0-9]+}/pictures': [],
+  '/v4/magazines': [...SEARCH],
+  '/v4/producers': [...SEARCH],
+  '/v4/producers/:id{[0-9]+}': [],
+  '/v4/producers/:id{[0-9]+}/full': [],
+  '/v4/producers/:id{[0-9]+}/external': [],
+  '/v4/clubs': [...SEARCH, 'type', 'category'],
+  '/v4/clubs/:id{[0-9]+}': [],
+  '/v4/clubs/:id{[0-9]+}/members': ['page'],
+  '/v4/clubs/:id{[0-9]+}/staff': [],
+  '/v4/clubs/:id{[0-9]+}/relations': [],
+  '/v4/recommendations/anime': ['page'],
+  '/v4/recommendations/manga': ['page'],
+  '/v4/reviews/anime': REVIEWS,
+  '/v4/reviews/manga': REVIEWS,
+  '/v4/watch/episodes': [],
+  '/v4/watch/episodes/popular': [],
+  '/v4/watch/promos': ['page'],
+  '/v4/watch/promos/popular': [],
+  '/v4/users': [...LIST, 'q', 'gender', 'location', 'maxAge', 'minAge'],
+  '/v4/users/:username': [],
+  '/v4/users/:username/full': [],
+  '/v4/users/:username/statistics': [],
+  '/v4/users/:username/favorites': [],
+  '/v4/users/:username/userupdates': [],
+  '/v4/users/:username/about': [],
+  '/v4/users/:username/friends': ['page'],
+  '/v4/users/:username/clubs': ['page'],
+  '/v4/users/:username/reviews': ['page'],
+  '/v4/users/:username/recommendations': ['page'],
+  '/v4/users/:username/animelist': ['status', 'page'],
+  '/v4/users/:username/mangalist': ['status', 'page'],
+};

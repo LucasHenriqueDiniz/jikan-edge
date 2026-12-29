@@ -898,6 +898,95 @@ Three `GET` pairs fired the same way answered `200` twice each, with the same `d
 
 **The first version waited out a refresh that had already failed.** The other request releases the lease when its refresh ends, written or not, and one that ends without writing anything failed — MyAnimeList answered 404, or did not answer. Shipped as `5774f35e`, a `GET` and a `HEAD` together for anime `99999991` in production: the `HEAD` fetched and got its `404` in 1.87 s, the `GET` waited the full five seconds and answered `503 REFRESH_IN_PROGRESS` at 6.9 s, where before the wait it got that `503` in ~0.3 s. Each look now also tries the lease when the row has not landed; once it is free, the waiting request refreshes itself and answers what MyAnimeList says. On the preview D1, four such pairs on ids that do not exist answered `404` to both requests, the waiting one in 1.3–2.6 s; two pairs on real uncached pages still answered `200` to both. A free lease does not prove the other refresh failed, though: its write and its release can both land between a waiting request's look and its try for the lease, so the request that takes it looks at the row once more before fetching. Without that look, a simulation of 4,000 pairs whose first fetch succeeded, with 30–150 ms per D1 call, fetched the same page twice in 89, and answered the second fetch's error over the value already stored; with it, in none. Several waiting requests take turns: one fetch at a time per key, and whoever has not had the lease by the end of the five seconds gets the `503`. A try that loses the lease reads one row and writes none (local D1).
 
+## Jikan's format at `/v4`
+
+Since 2026-12-29, `https://jikan.lucashdo.com/v4` answers the routes, parameters, fields, pages and errors of Jikan's v4 API, for
+apps written for it: they change the address and keep their code. This project is not affiliated with Jikan. The
+format was read in Jikan's MIT-licensed source and official schema, and checked against 135 of its archived
+answers. `/v1` is the main API and has what `/v4` cannot say: the age of an answer, `ids`, the hours of the
+schedule.
+
+**How it answers.** `/v4` calls the services of `/v1` over the same cache, so the two never disagree. A list
+keeps the order and the numbers of the list, and takes the rest of each entry from its stored page, with no extra
+request to MyAnimeList. For an entry that is not stored, what the list does not print is `null` or `[]`.
+`/v4/anime` and `/v4/manga` with no search list what is stored, by id. The rate limits are shared with `/v1`.
+
+### What differs from Jikan
+
+- **A search has MyAnimeList's own results, in its order.** Jikan searched a copy with its own engine, so some
+  searches find more here and some find less. Out of 32 archived searches: `Venti` had 2 characters there and
+  has 19 or more here; `midnight mass` had 13 anime there and has none here; `Accel World` had 484 there, and
+  has 4 here, all of them Accel World.
+- **`items.total` of a search grows with the pages** while there are more, because MyAnimeList prints no total.
+- **A filter MyAnimeList does not have reaches 250 entries of a search and 750 of a ranking.** Past that the
+  answer is a `400` that says why, not a list that looks complete.
+- **The dates of `/users/{username}/userupdates` are in UTC.** Jikan wrote MyAnimeList's Pacific time as if it were UTC, so the same
+  update was 7 or 8 hours earlier there.
+- **`/v4/anime`, `/v4/manga`, `/v4/characters` and `/v4/people` with no search list what is stored here**, by id.
+
+### Blocked user pages
+
+MyAnimeList blocks its profile pages for this server since 2026-12-07 ("MyAnimeList challenges profile and list
+pages", above). `/users/{username}` and its `full`, `about`, `favorites`, `friends`, `clubs`, `reviews` and
+`recommendations` answer only what is already stored. For a user with nothing stored, `/v1` answers `502` and
+`/v4` answers a `500`, the status Jikan had for every failure of MyAnimeList:
+
+```json
+{
+  "status": 500,
+  "type": "UpstreamException",
+  "message": "Request to MyAnimeList.net failed. …",
+  "error": "MyAnimeList has blocked profile pages for this server since 2026-12-07, and no copy of this one is cached. …"
+}
+```
+
+`statistics`, `userupdates`, `animelist` and `mangalist` still update.
+
+### What each route cannot fill
+
+Everything not listed is filled. "Built" is an address or a label put together from data that is on the page.
+
+| Route | Field | What `/v4` answers |
+|---|---|---|
+| every title | `approved` | `true`: only approved entries are public |
+| every title | `explicit_genres` | `[]`, as Jikan answered; Ecchi and Hentai are in `genres` |
+| every anime | `trailer.images` | built from the YouTube id; `null` without one |
+| every relation | `entry[].url` | built from the id and the title |
+| `/anime`, `/manga`, `/top/*`, `/seasons/*`, `/schedules` | what the list does not print, for a title that is not stored | `null` or `[]`; `airing` and `publishing` follow from the dates the list prints, because typed clients read them as booleans |
+| `/anime/{id}/episodes` | `title_romanji`, `forum_url` | `null` |
+| `/anime/{id}/episodes/{episode}` | `url` | built |
+| `/anime/{id}/news`, `/manga/{id}/news` | `forum_url`, `comments` | `null`; `author_url` is built |
+| `/anime/{id}/forum`, `/manga/{id}/forum` | `last_comment.url`, `last_comment.date` | `null`; `author_url` is built |
+| `/anime/{id}/videos` | `music_videos[].meta` | both fields `null` |
+| `/characters`, `/people`, `/top/people` | what the list does not print, for an entry that is not stored | `null` or `[]` |
+| `/people/{id}`, `/top/people` | `birthday` without a year | `null` |
+| `/clubs`, `/clubs/{id}` | `access`; `images` on the detail; `category` and `created` on the list | `null` |
+| `/producers` | `titles` | the main name alone; the others are on `/producers/{id}` |
+| `/producers` | `about`; and `established`, `favorites`, `images` for a company that is not stored | `null` |
+| `/watch/episodes*` | `region_locked`, `episodes[].premium` | `false` |
+| `/recommendations/*`, `/users/{username}/recommendations` | `date` | `null` |
+| `/users/{username}/reviews` | `mal_id`, `url` | `null` |
+| `/users/{username}`, `/users/{username}/full` | `mal_id`, `external` | `null` and `[]` |
+| `/users/{username}/statistics`, counted from the lists | days, rewatched, reread, volumes read | `null` |
+
+### Not served
+
+Each one is a `404` that says why.
+
+| Route | Why |
+|---|---|
+| `/top/reviews` | MyAnimeList has no ranking of reviews to read |
+| `/users/userbyid/{id}` | MyAnimeList has no public page by user id |
+| `/users/{username}/external` | the profile page is blocked for this server, and no copy of these links is stored |
+| `/users/{username}/history` | the same, for the history page |
+
+### Clients
+
+With only the address changed: `@tutkli/jikan-ts` and `jikanpy-v4` read every route tried.
+`jikan4.js` and JikanDotNet read all but the ones where they refuse a `null`: the news and the recommendations
+in `jikan4.js`, the recommendations and the reviews of a user in JikanDotNet. `jikan4.js` also asks for the
+relations of a club for ever, whoever answers. `tests/clients/` runs the four.
+
 ## Rate limiting
 
 Hardened on 2026-07-27, before public announcement. Two limits per **global IP** (the old key was `IP:route`, which multiplied one IP's budget by the number of routes — ~5,700 req/min across 96 routes; fixed):

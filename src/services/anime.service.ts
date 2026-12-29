@@ -37,7 +37,7 @@ import { parsePictures } from '../parsers/pictures.parser';
 import { parseNews } from '../parsers/news.parser';
 import { parseForum } from '../parsers/forum.parser';
 import { listPage } from '../parsers/next-page';
-import { parseEpisodes } from '../parsers/episodes.parser';
+import { lastEpisodesPage, parseEpisodes } from '../parsers/episodes.parser';
 import { parseMoreInfo } from '../parsers/more-info.parser';
 import { parseTitleRecommendations } from '../parsers/title-recommendations.parser';
 import { parseTitleReviews } from '../parsers/title-reviews.parser';
@@ -84,8 +84,8 @@ import {
   topAnimeUrl,
   videosUrl,
 } from '../source/mal-urls';
-import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
-import { entriesOnly, type StoredPage } from './results-page';
+import { readSlice, type SliceRequest, type SliceResponse, type SourcePage } from './list-slice';
+import { type StoredPage, sourcePage } from './results-page';
 import { storedTitles, type StoredTitles } from './stored-titles';
 import { parseRanking, RANKING_WALK_PAGES, type RankingQuery, withFavorites } from './top-filter';
 import { CHARACTER_PAGE_BUDGET, refreshLeaseSecondsFor } from '../source/fetch-policy';
@@ -384,22 +384,23 @@ export class AnimeService {
     );
   }
 
-  episodes(rawId: string, page: number, requestId: string): Promise<ServiceResponse<Episode[]>> {
+  async episodes(rawId: string, page: number, requestId: string): Promise<SourcePage<Episode>> {
     const malId = this.validateMalId(rawId);
     // Past page 1, MAL answers an offset beyond the last episode with the same page and no rows: an
     // empty page there is the end of the list. On page 1 it is only empty with MAL's "no episode
     // information" notice, which the parser checks — the marker is the heading every shape carries.
     const pastFirst = page > 1;
-    return this.perAnimeResource<StoredPage<Episode>>(
+    const result = await this.perAnimeResource<StoredPage<Episode>>(
       rawId,
       `episodes:page:${page}`,
       episodesUrl(malId, page),
       EPISODES_PAGE_MARKERS,
       EPISODES_PARSER_VERSION,
-      (html) => parseEpisodes(html, pastFirst),
+      (html) => ({ items: parseEpisodes(html, pastFirst), lastPage: lastEpisodesPage(html) }),
       requestId,
       () => this.emptyIfTitleExists(malId),
-    ).then(entriesOnly);
+    );
+    return sourcePage(result);
   }
 
   /**
@@ -575,8 +576,26 @@ export class AnimeService {
     return filter ? { ...result, data: result.data.filter((entry) => entry.type === filter) } : result;
   }
 
-  async topAnime(slice: SliceRequest, query: RankingQuery, requestId: string): Promise<SliceResponse<TopAnimeEntry>> {
+  /** `among` says which of a page's titles to keep, for a filter that takes more than the row to decide. */
+  async topAnime(
+    slice: SliceRequest,
+    query: RankingQuery,
+    requestId: string,
+    among?: (malIds: number[]) => Promise<Set<number>>,
+  ): Promise<SliceResponse<TopAnimeEntry>> {
     const { tab, keep } = parseRanking(query, TOP_ANIME_FILTERS, TOP_ANIME_TYPES);
+    if (among) {
+      const kept = new Set<number>();
+      return readSlice<TopAnimeEntry>(
+        { ...slice, pageSize: TOP_PAGE_SIZE },
+        async (page) => {
+          const part = await this.topAnimePage(page, tab, requestId);
+          for (const malId of await among(part.data.map((entry) => entry.malId))) kept.add(malId);
+          return part;
+        },
+        { keep: (entry) => kept.has(entry.malId) && (keep?.(entry) ?? true), maxPages: RANKING_WALK_PAGES },
+      );
+    }
     return readSlice<TopAnimeEntry>(
       { ...slice, pageSize: TOP_PAGE_SIZE },
       (page) => this.topAnimePage(page, tab, requestId),

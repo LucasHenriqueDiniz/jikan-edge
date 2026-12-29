@@ -23,7 +23,7 @@ describe('security headers on Worker responses', () => {
   });
 
   it('are on a route that does not exist', async () => {
-    const response = await app.request('http://localhost/v4/anime/1', undefined, { DB: stubDatabase('ok') });
+    const response = await app.request('http://localhost/v1/nope', undefined, { DB: stubDatabase('ok') });
     expect(response.status).toBe(404);
     expectSecurityAndOpenCors(response);
   });

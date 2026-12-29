@@ -67,6 +67,7 @@
     <div class="side-list" id="side-list">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2026-12-29">2026-12-29</a></li>
 <li><a href="#2026-12-27">2026-12-27</a></li>
 <li><a href="#2026-12-25">2026-12-25</a></li>
 <li><a href="#2026-12-24">2026-12-24</a></li>
@@ -93,6 +94,15 @@
     </div>
   </nav>
   <div class="doc">
+<section class="entry">
+<h2 id="2026-12-29"><a href="#2026-12-29">2026-12-29</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label added">Added</h3>
+<ul>
+<li><strong>Jikan's own format, at <code>/v4</code>.</strong> An app written for Jikan changes its address from <code>https://api.jikan.moe/v4</code> to <code>https://jikan.lucashdo.com/v4</code> and keeps its code: the same paths, parameters, fields, pages of 25 and errors. This project is not affiliated with Jikan. <code>/v1</code> is still the main API, and none of its answers changes. A field that cannot be filled is <code>null</code> or <code>[]</code>, a filter that cannot be honoured is a <code>400</code> that says why, and four routes are not served. The differences are in <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md#jikans-format-at-v4" target="_blank" rel="noopener"><code>docs/routes.md</code></a>. <em>Before:</em> <code>GET /v4/anime/1</code> → <code>404</code>. <em>After:</em> <code>{ &quot;data&quot;: { &quot;mal_id&quot;: 1, … } }</code>.</li>
+</ul>
+</section>
+
 <section class="entry">
 <h2 id="2026-12-27"><a href="#2026-12-27">2026-12-27</a></h2>
 <p>Published version: <code>8e78a377</code>.</p>

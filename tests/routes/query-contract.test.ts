@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { isJikanPath } from '../../src/http/v4';
 import app from '../../src/app';
 import type { Env } from '../../src/config/env';
 import { QUERY_CONTRACT, UNSUPPORTED_ON_ROUTE, UNSUPPORTED_PARAMS } from '../../src/http/query-contract';
@@ -15,7 +16,8 @@ describe('query contract coverage', () => {
   // the two in step without a catch-all, which Hono's ordered composition rules out.
   it('has an entry for every registered GET route', () => {
     const registered = [...new Set(app.routes.filter((route) => route.method === 'GET').map((route) => route.path))];
-    const missing = registered.filter((path) => !(path in QUERY_CONTRACT));
+    // `/v4` takes Jikan's parameters by Jikan's rules, in a table of its own: tests/v4/errors.test.ts.
+    const missing = registered.filter((path) => !isJikanPath(path) && !(path in QUERY_CONTRACT));
     expect(missing).toEqual([]);
   });
 
