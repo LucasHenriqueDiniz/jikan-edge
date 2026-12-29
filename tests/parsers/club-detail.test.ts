@@ -17,7 +17,7 @@ describe('club detail parser', () => {
     expect(detail.created).toBe('Mar 29, 2007');
     expect(detail.staff).toEqual([
       { username: 'Xinil', url: 'https://myanimelist.net/profile/Xinil', role: 'President' },
-      { username: 'daya', url: 'https://myanimelist.net/profile/daya', role: 'Secretary' },
+      { username: 'ExampleUser', url: 'https://myanimelist.net/profile/ExampleUser', role: 'Secretary' },
     ]);
   });
 
