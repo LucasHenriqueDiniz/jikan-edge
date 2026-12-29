@@ -16,7 +16,7 @@ const countBy = (relations: { relation: string }[]) =>
 
 describe('related entries', () => {
   // The tiles alone are two entries; the table under them holds the other 92. Reading only the tiles
-  // is what this API served — 2 of 94, measured against the live page and against Tenrai.
+  // is what this API served — 2 of 94, measured against the live page and against another API.
   it("reads One Piece's tiles and its entries-table, 94 relations in all", () => {
     const relations = extractRelations(onePiece);
     expect(relations).toHaveLength(94);
