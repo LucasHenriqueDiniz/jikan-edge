@@ -360,9 +360,9 @@ No contract change: same routes, same body, same `404 NO_LOCAL_ENTRIES`, still `
 
 Still out (all with documented evidence): per-episode forum, club search (see the note above), `/v1/top/reviews` (see the note above), `/v1/users/:username/history` (see the note above), `/v1/users/:username/external` (the MAL profile exposes no structured external links — there is no real source). `genres/anime|manga` left this list on 2026-07-30 (source changed, see the note above).
 
-## Tenrai comparison batch (2026-10-11)
+## Comparison batch (2026-10-11)
 
-Measured side by side against Tenrai on the 70 routes both serve, then every divergence checked against the live MAL page fetched through Cloudflare's network. Evidence: [`docs/research/2026-10-11-tenrai-gap-probes/`](research/2026-10-11-tenrai-gap-probes/research.md). Consumer-facing summary: `CHANGELOG.md`, 2026-10-11.
+Measured on 70 routes, and every difference checked against the live MyAnimeList page fetched through Cloudflare's network. Consumer-facing summary: `CHANGELOG.md`, 2026-10-11.
 
 **Fixed byte windows, audited.** Eight detail parsers read a `slice(0, N)` prefix. Measured on pages picked to be large, two cut real fields: `character-detail` (60 KB; kanji, favourites and About sat at 77–112 KB on five of six pages) and `anime-detail` (90 KB; the synopsis started at 92–110 KB on One Piece, Detective Conan and Naruto Shippuuden). Both now read those fields relative to their own marker (`spanBetween` in `html.ts`). The other six had at least 23 KB of margin and were left alone; the table is in the research note.
 
