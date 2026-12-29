@@ -11,13 +11,14 @@ const part = (html: string, tag: string) => html.match(new RegExp(`<${tag} class
 const withoutCurrent = (html = '') => html.replaceAll(' aria-current="page"', '');
 
 describe('the pages of the site', () => {
-  it('are the eight that are known', () => {
+  it('are the nine that are known', () => {
     expect(pages.sort()).toEqual([
       '404.html',
       'changelog.html',
       'docs.html',
       'examples.html',
       'index.html',
+      'jikan-api-alternative.html',
       'privacy.html',
       'status.html',
       'support.html',
@@ -118,6 +119,49 @@ describe('the pages of the site', () => {
     const columns = (text: string) =>
       [...text].reduce((sum, letter) => sum + (letter === ' ' ? 2 : letters[letter] + 1), 0);
     expect(said.filter((text) => !(columns(text) <= 76))).toEqual([]);
+  });
+});
+
+describe('the page about the end of the public Jikan API', () => {
+  type Schema = { properties?: Record<string, Schema>; items?: Schema; anyOf?: Schema[]; $ref?: string };
+  const spec = JSON.parse(read('openapi.json')) as {
+    paths: Record<string, { get: { responses: Record<string, { content: Record<string, { schema: Schema }> }> } }>;
+    components: { schemas: Record<string, Schema> };
+  };
+  const has = (schema: Schema | undefined, path: string[]): boolean => {
+    if (!schema) return false;
+    if (schema.$ref) return has(spec.components.schemas[schema.$ref.split('/').pop() ?? ''], path);
+    if (schema.anyOf) return schema.anyOf.some((option) => has(option, path));
+    if (schema.items) return has(schema.items, path);
+    const [first, ...rest] = path;
+    return first === undefined || has(schema.properties?.[first], rest);
+  };
+  // Each card is a call: its new address, and a table with the fields of both sides.
+  const cards = read('jikan-api-alternative.html').replaceAll('<wbr>', '').split('<div class="call"').slice(1);
+  const calls = cards.map((card) => ({
+    address: card.match(/<p class="hop"><s>\/v4([^<]*)<\/s><a href="\/v1([^"]*)">\/v1([^<]*)<\/a>/)?.slice(1) ?? [],
+    fields: [...card.matchAll(/<\/td><td>(.*)<\/td><\/tr>/g)].flatMap(([, cell = '']) =>
+      [...cell.matchAll(/<code>([\w.[\]]+)<\/code>/g)].map(([, field = '']) => field.replaceAll('[]', '')),
+    ),
+  }));
+
+  it('has the same path on both sides of each call', () => {
+    expect(calls).toHaveLength(8);
+    for (const { address } of calls) expect(new Set(address).size).toBe(1);
+  });
+
+  it('names only fields that the new route answers', () => {
+    const missing = calls.flatMap(({ address: [path = ''], fields }) => {
+      const asked = `/v1${path.replace(/\?.*/, '')}`.split('/');
+      const route = Object.keys(spec.paths).find((known) => {
+        const parts = known.split('/');
+        return parts.length === asked.length && parts.every((part, i) => part.startsWith('{') || part === asked[i]);
+      });
+      const schema = spec.paths[route ?? '']?.get.responses['200']?.content['application/json']?.schema;
+      return fields.filter((field) => !has(schema, ['data', ...field.split('.')])).map((field) => `${path}: ${field}`);
+    });
+    expect(missing).toEqual([]);
+    expect(calls.flatMap(({ fields }) => fields).length).toBeGreaterThan(20);
   });
 });
 
