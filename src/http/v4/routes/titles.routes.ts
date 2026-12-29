@@ -62,7 +62,8 @@ export function registerJikanTitles(app: App, services: JikanServices): void {
     part: Part,
     search: Pick<TitleSearch, 'q' | 'filters' | 'keep'>,
   ): Promise<JikanAnswer> {
-    const result = await searchService(c)[media](search.q, part, search.filters, c.get('requestId'), search.keep);
+    const slice = { ...part, distinct: true };
+    const result = await searchService(c)[media](search.q, slice, search.filters, c.get('requestId'), search.keep);
     return answered(part, result, await rowsOf[media](c, result.data));
   }
 

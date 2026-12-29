@@ -56,7 +56,7 @@ export function registerJikanCharacters(app: App, services: JikanServices): void
     const service = searchService(c);
     const readPage = (page: number) => service.characters(q, page, c.get('requestId'));
     if (orderBy === undefined)
-      return answered(c, part, await readSlice({ ...part, pageSize: SEARCH_PAGE_SIZE }, readPage));
+      return answered(c, part, await readSlice({ ...part, distinct: true, pageSize: SEARCH_PAGE_SIZE }, readPage));
     const everyPage = { page: 1, limit: SORTED_HERE, pageSize: SEARCH_PAGE_SIZE };
     const whole = { keep: () => true, maxPages: SORTED_HERE / SEARCH_PAGE_SIZE };
     const result = await readSlice(everyPage, readPage, whole);

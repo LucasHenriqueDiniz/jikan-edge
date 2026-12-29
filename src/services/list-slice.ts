@@ -4,6 +4,11 @@ import type { ServiceResponse } from './cacheable';
 export interface SliceRequest {
   page: number;
   limit?: number;
+  /**
+   * Leave out what the MyAnimeList page before this window already had. Its search gives a few entries again at
+   * the start of the next page (7 of the first 150 for "gundam", 2026-12-29).
+   */
+  distinct?: boolean;
 }
 
 /** A page of MyAnimeList's list. `lastPage` is the last one its pager links, which can be short of the real last. */
@@ -58,7 +63,7 @@ function unseen<T extends { malId: number }>(entries: T[], seen = new Set<number
  * `limit`, `keep` or `until` this reads the one page asked for, and answers what it says.
  */
 export async function readSlice<T extends { malId: number }>(
-  { page, limit, pageSize }: SliceRequest & { pageSize: number },
+  { page, limit, distinct, pageSize }: SliceRequest & { pageSize: number },
   readPage: (page: number) => Promise<SourcePage<T>>,
   { keep, until, maxPages = Number.POSITIVE_INFINITY }: Selection<T> = {},
 ): Promise<SliceResponse<T>> {
@@ -105,10 +110,15 @@ export async function readSlice<T extends { malId: number }>(
   const more = skipped + entries.length > end;
   const truncated = !ended && !more && (outOfReach || at > maxPages);
   const asked = entries.slice(start - skipped, end - skipped);
+  // One MyAnimeList page more when it is not cached, which it is for whoever reads the list in order. Without it
+  // the answer still stands.
+  const before =
+    distinct && !keep && firstPage > 1 && asked.length > 0 ? await readPage(firstPage - 1).catch(() => null) : null;
+  const answered = new Set(before?.data.map(({ malId }) => malId));
   const { lastPage: _, ...first } = parts[0];
   return {
     ...first,
-    data: parts.length > 1 ? unseen(asked) : asked,
+    data: parts.length > 1 || before ? unseen(asked, answered) : asked,
     cached: parts.every((part) => part.cached),
     stale: parts.some((part) => part.stale),
     refreshFailed: parts.some((part) => part.refreshFailed),

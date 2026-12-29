@@ -47,6 +47,17 @@ describe('the pages of a list', () => {
     },
   );
 
+  // Seen on 2026-12-29: 92, on place 47 of the first page of "gundam", is also on place 2 of the second.
+  it('an entry MyAnimeList repeats on its next page is answered once, and the pages after keep their place', async () => {
+    const all = rows(180);
+    all[51] = all[46];
+    fakeMal((url) => searchPage('anime', all, url));
+    const { get } = instance();
+    const seen: number[] = [];
+    for (let page = 1; page <= 4; page += 1) seen.push(...ids((await get(`/v4/anime?q=title&page=${page}`)).body));
+    expect(seen).toEqual(rows(100).flatMap(({ id }) => (id === 52 ? [] : [id])));
+  });
+
   it('says the least the list has while it goes on, and exactly how long it is at its end', async () => {
     fakeMal((url) => searchPage('anime', rows(180), url));
     const { get } = instance();
