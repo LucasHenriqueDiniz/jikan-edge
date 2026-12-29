@@ -5,6 +5,7 @@ import { CHARACTER_MEDIA_PARSER_VERSION, type CharacterMediaEntry } from '../dom
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
 import { TOP_CHARACTERS_PARSER_VERSION, type TopCharacterEntry } from '../domain/top-character';
 import type { VoiceActor } from '../domain/voice-actor';
+import { withCleanText } from '../domain/text';
 import { parseCharacterDetail } from '../parsers/character-detail.parser';
 import { parseCharacterFull } from '../parsers/character-full.parser';
 import {
@@ -21,6 +22,7 @@ import { PICTURES_PAGE_MARKERS } from '../source/page-markers';
 import {
   type CacheDeps,
   ServiceError,
+  mapData,
   type ServiceResponse,
   sourceError,
   storeEmptyPage,
@@ -79,10 +81,10 @@ export class CharacterService {
     );
   }
 
-  full(rawId: string, requestId: string): Promise<ServiceResponse<CharacterFull>> {
+  async full(rawId: string, requestId: string): Promise<ServiceResponse<CharacterFull>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:character:${malId}:full`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.animeTtlSeconds,
@@ -99,6 +101,7 @@ export class CharacterService {
       },
       requestId,
     );
+    return mapData(result, withCleanText('about'));
   }
 
   private media(rawId: string, requestId: string): Promise<ServiceResponse<CharacterMediaBundle>> {

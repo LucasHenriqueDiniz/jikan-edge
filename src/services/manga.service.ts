@@ -1,5 +1,6 @@
 import type { RuntimeConfig } from '../config/env';
 import { MANGA_PARSER_VERSION, TOP_MANGA_PARSER_VERSION, type MangaDetail, type MangaListEntry } from '../domain/manga';
+import { cleanReview } from '../domain/review';
 import { TOP_MANGA_FILTERS, TOP_MANGA_TYPES, TOP_PAGE_SIZE } from '../source/mal-urls';
 import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
 import { storedTitles, type StoredTitles } from './stored-titles';
@@ -374,7 +375,7 @@ export class MangaService {
     );
   }
 
-  reviews(
+  async reviews(
     rawId: string,
     page: number,
     filter: ReviewFilter,
@@ -382,7 +383,7 @@ export class MangaService {
   ): Promise<ServiceResponse<TitleReview[]>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:manga:${malId}:reviews:page:${page}${filter.key}`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.animeTtlSeconds,
@@ -408,6 +409,7 @@ export class MangaService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(cleanReview));
   }
 
   moreInfo(rawId: string, requestId: string): Promise<ServiceResponse<MoreInfo>> {

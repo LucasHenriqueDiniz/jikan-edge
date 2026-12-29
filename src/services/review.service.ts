@@ -1,5 +1,5 @@
 import type { RuntimeConfig } from '../config/env';
-import { REVIEW_PARSER_VERSION, type ReviewEntry } from '../domain/review';
+import { cleanReview, REVIEW_PARSER_VERSION, type ReviewEntry } from '../domain/review';
 import { parseReviews } from '../parsers/reviews.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -7,6 +7,7 @@ import { reviewsUrl } from '../source/mal-urls';
 import {
   type CacheDeps,
   isPastLastPage,
+  mapData,
   type ServiceResponse,
   sourceError,
   storeEmptyPage,
@@ -38,7 +39,7 @@ export class ReviewService {
     // shape, which every other paginated route in this codebase does not do — see migration 0011,
     // which renames the four rows it left behind.
     const cacheKey = `catalog:reviews:${type}:page:${page}${filter.key}`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
@@ -57,6 +58,7 @@ export class ReviewService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(cleanReview));
   }
 
   anime(page: number, filter: ReviewFilter, requestId: string): Promise<ServiceResponse<ReviewEntry[]>> {

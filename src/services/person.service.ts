@@ -10,6 +10,7 @@ import {
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
 import { NEWS_PARSER_VERSION, type NewsItem, storedNewsItem } from '../domain/news';
 import { TOP_PEOPLE_PARSER_VERSION, type TopPersonEntry } from '../domain/top-person';
+import { withCleanText } from '../domain/text';
 import { parsePersonDetail } from '../parsers/person-detail.parser';
 import { parsePersonFull } from '../parsers/person-full.parser';
 import { parsePersonAnimeStaff, parsePersonManga, parsePersonVoiceActingRoles } from '../parsers/person-media.parser';
@@ -82,10 +83,10 @@ export class PersonService {
     );
   }
 
-  full(rawId: string, requestId: string): Promise<ServiceResponse<PersonFull>> {
+  async full(rawId: string, requestId: string): Promise<ServiceResponse<PersonFull>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:person:${malId}:full`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.animeTtlSeconds,
@@ -102,6 +103,7 @@ export class PersonService {
       },
       requestId,
     );
+    return mapData(result, withCleanText('about'));
   }
 
   private media(rawId: string, requestId: string): Promise<ServiceResponse<PersonMediaBundle>> {

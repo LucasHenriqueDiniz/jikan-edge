@@ -1,114 +1,13 @@
 import { z } from 'zod';
 import type { ImageKind, ImageSet } from '../domain/image';
 import type { MalRef } from '../domain/mal-ref';
+import { cleanText, decodeEntities } from '../domain/text';
 
 export type { ImageKind, ImageSet, MalRef };
-
-// The named entities MAL actually emits in prose. Anything outside this table is left alone rather
-// than guessed at — a wrong character is worse than a visible `&frac34;`.
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  lt: '<',
-  gt: '>',
-  mdash: '—',
-  ndash: '–',
-  hellip: '…',
-  middot: '·',
-  bull: '•',
-  lsquo: '‘',
-  rsquo: '’',
-  ldquo: '“',
-  rdquo: '”',
-  deg: '°',
-  times: '×',
-  frac12: '½',
-  prime: '′',
-  Prime: '″',
-  laquo: '«',
-  raquo: '»',
-  copy: '©',
-  reg: '®',
-  trade: '™',
-  // The accented letters of Latin-1, all of them: MAL writes some names with these (`Geb&auml;ude`).
-  Agrave: 'À',
-  Aacute: 'Á',
-  Acirc: 'Â',
-  Atilde: 'Ã',
-  Auml: 'Ä',
-  Aring: 'Å',
-  AElig: 'Æ',
-  Ccedil: 'Ç',
-  Egrave: 'È',
-  Eacute: 'É',
-  Ecirc: 'Ê',
-  Euml: 'Ë',
-  Igrave: 'Ì',
-  Iacute: 'Í',
-  Icirc: 'Î',
-  Iuml: 'Ï',
-  ETH: 'Ð',
-  Ntilde: 'Ñ',
-  Ograve: 'Ò',
-  Oacute: 'Ó',
-  Ocirc: 'Ô',
-  Otilde: 'Õ',
-  Ouml: 'Ö',
-  Oslash: 'Ø',
-  Ugrave: 'Ù',
-  Uacute: 'Ú',
-  Ucirc: 'Û',
-  Uuml: 'Ü',
-  Yacute: 'Ý',
-  THORN: 'Þ',
-  szlig: 'ß',
-  agrave: 'à',
-  aacute: 'á',
-  acirc: 'â',
-  atilde: 'ã',
-  auml: 'ä',
-  aring: 'å',
-  aelig: 'æ',
-  ccedil: 'ç',
-  egrave: 'è',
-  eacute: 'é',
-  ecirc: 'ê',
-  euml: 'ë',
-  igrave: 'ì',
-  iacute: 'í',
-  icirc: 'î',
-  iuml: 'ï',
-  eth: 'ð',
-  ntilde: 'ñ',
-  ograve: 'ò',
-  oacute: 'ó',
-  ocirc: 'ô',
-  otilde: 'õ',
-  ouml: 'ö',
-  oslash: 'ø',
-  ugrave: 'ù',
-  uacute: 'ú',
-  ucirc: 'û',
-  uuml: 'ü',
-  yacute: 'ý',
-  thorn: 'þ',
-  yuml: 'ÿ',
-};
 
 // Tags are stripped BEFORE entities are decoded, and the order is load-bearing: decoding first
 // turns a literal `&lt;b&gt;` written by a user into a real `<b>`, which the tag stripper then
 // eats. Stripping first means an entity can never be mistaken for markup.
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&([a-z][a-z0-9]*);/gi, (whole, name: string) =>
-      Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole,
-    );
-}
-
 export function decodeHtml(value: string): string {
   return decodeEntities(value.replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
@@ -130,7 +29,7 @@ export function richText(value: string): string {
     .replace(/<\/p\s*>/gi, '\n\n')
     .replace(INLINE_TAG, '')
     .replace(/<[^>]+>/g, ' ');
-  return decodeEntities(withBreaks)
+  return cleanText(withBreaks)
     .replace(/[^\S\n]+/g, ' ') // collapse spaces/tabs, never newlines
     .replace(/[^\S\n]*\n[^\S\n]*/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

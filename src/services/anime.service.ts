@@ -28,6 +28,7 @@ import { EPISODES_PARSER_VERSION, type Episode, storedEpisode } from '../domain/
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
 import { TITLE_RECOMMENDATIONS_PARSER_VERSION, type TitleRecommendation } from '../domain/title-recommendation';
 import { TITLE_REVIEWS_PARSER_VERSION, type TitleReview } from '../domain/title-review';
+import { cleanReview } from '../domain/review';
 import { parseAnimeDetail } from '../parsers/anime-detail.parser';
 import { parseAnimeFull } from '../parsers/anime-full.parser';
 import { parseGenreTaxonomy } from '../parsers/genre-taxonomy.parser';
@@ -441,7 +442,7 @@ export class AnimeService {
     );
   }
 
-  reviews(
+  async reviews(
     rawId: string,
     page: number,
     filter: ReviewFilter,
@@ -449,7 +450,7 @@ export class AnimeService {
   ): Promise<ServiceResponse<TitleReview[]>> {
     const malId = this.validateMalId(rawId);
     const cacheKey = `catalog:anime:${malId}:reviews:page:${page}${filter.key}`;
-    return withCache(
+    const result = await withCache(
       this.deps,
       cacheKey,
       this.config.animeTtlSeconds,
@@ -475,6 +476,7 @@ export class AnimeService {
       },
       requestId,
     );
+    return mapData(result, (entries) => entries.map(cleanReview));
   }
 
   moreInfo(rawId: string, requestId: string): Promise<ServiceResponse<MoreInfo>> {
