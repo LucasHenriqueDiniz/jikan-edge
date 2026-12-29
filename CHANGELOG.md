@@ -8,7 +8,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-29
 
-Published version: to be confirmed.
+Published versions: `14442f44` (the format of Jikan at `/v4`); to be confirmed (the new fields, and
+the trailer).
 
 ### Added
 
