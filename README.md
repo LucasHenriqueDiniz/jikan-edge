@@ -365,16 +365,18 @@ Each of these was investigated against the real MyAnimeList pages, with the evid
 ## Self-hosting
 
 Your own instance on your own Cloudflare account. No API keys and no upstream credentials — the only
-resource it needs is a D1 database, which the setup script creates and migrates for you.
+resource it needs is a D1 database, which the setup script creates and migrates for you. `/v4`, Jikan's
+format, comes with it.
 
 ```bash
 git clone https://github.com/LucasHenriqueDiniz/jikan-edge.git && cd jikan-edge
 pnpm install
 npx wrangler login
-pnpm run setup            # creates D1, writes its id into wrangler.jsonc, applies the migrations
+# creates D1, writes its id into the config, applies the migrations; --contact is what MyAnimeList sees
+pnpm run setup --worker-name=my-jikan --contact=https://my-jikan.YOUR-SUBDOMAIN.workers.dev
 npx wrangler deploy
 
-curl https://<your-worker>.<your-subdomain>.workers.dev/health   # checks.database must read "ok"
+curl https://my-jikan.YOUR-SUBDOMAIN.workers.dev/health   # checks.database must read "ok"
 ```
 
 One caveat worth knowing before you pick a plan: Workers Free caps CPU at 10 ms per invocation, and

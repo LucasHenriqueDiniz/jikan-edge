@@ -212,8 +212,9 @@ pnpm install</pre>
           <li>
             <b>Create the database</b>
             <p>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
-            Idempotent, so it reuses one you already made.</p>
-            <pre class="block" tabindex="0">pnpm run setup</pre>
+            Safe to run again: it reuses the one you already made. <code>--contact</code> is the address MyAnimeList
+            sees in your requests, so make it yours.</p>
+            <pre class="block" tabindex="0">pnpm run setup <span class="flag">--worker-name=my-jikan</span> <span class="flag">--contact=</span>https://my-jikan.YOUR-SUBDOMAIN.workers.dev</pre>
           </li>
           <li>
             <b>Deploy</b>
@@ -226,7 +227,7 @@ pnpm install</pre>
             <code>not_configured</code> or <code>unavailable</code>, so one call names which of the three is wrong
             instead of leaving you to interpret a 500.</p>
             <p class="lbl">Request</p>
-            <pre class="block" tabindex="0">curl https://YOUR-WORKER.workers.dev/health</pre>
+            <pre class="block" tabindex="0">curl https://my-jikan.YOUR-SUBDOMAIN.workers.dev/health</pre>
             <p class="lbl">What a healthy deploy returns</p>
             <pre class="block" tabindex="0">{
   <span class="k">"data"</span>: {
@@ -264,7 +265,7 @@ pnpm install</pre>
           <li data-ex="/v1/anime/1/videos"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/videos</code><p>Trailers/PVs, music videos and episode videos.</p></div></div></li>
           <li data-ex="/v1/anime/21/videos/episodes?page=2"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/videos/episodes?page=</code><p>Episode videos only, newest first, 40 per page.</p></div></div></li>
           <li data-ex="/v1/anime/1/pictures"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/pictures</code><p>Picture gallery.</p></div></div></li>
-          <li data-ex="/v1/anime/1/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/statistics</code><p>Watching/completed/dropped counts and score distribution.</p></div></div></li>
+          <li data-ex="/v1/anime/1/statistics"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/statistics</code><p>Watching/<wbr>completed/<wbr>dropped counts and score distribution.</p></div></div></li>
           <li data-ex="/v1/anime/1/news"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/news?page=</code><p>News entries for the title, 30 per page.</p></div></div></li>
           <li data-ex="/v1/anime/1/forum"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/forum</code><p>Forum topics for the title.</p></div></div></li>
           <li data-ex="/v1/anime/1/relations"><div class="row"><div><span class="method">GET</span> <code class="path">/v1/anime/:id/relations</code><p>Related entries (flat list). Derived from detail — no extra fetch.</p></div></div></li>

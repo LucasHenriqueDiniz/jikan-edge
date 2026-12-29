@@ -17,8 +17,8 @@
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write --error-on-warnings .",
     "build": "wrangler deploy --dry-run",
-    "db:migrate:local": "wrangler d1 migrations apply jikan-edge --local",
-    "db:migrate:remote": "wrangler d1 migrations apply jikan-edge --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:migrate:preview": "wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc",
     "benchmark": "vitest run tests/benchmarks",
     "prepare": "git config --get core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null || true"

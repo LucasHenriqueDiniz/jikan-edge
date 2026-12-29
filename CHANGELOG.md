@@ -9,7 +9,8 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 ## 2026-12-29
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
-the trailer); `35e315c5` (the guide, the home page and the support page).
+the trailer); `35e315c5` (the guide, the home page and the support page); to be
+confirmed (self-hosting and the docs page, which change no answer).
 
 ### Added
 
@@ -43,6 +44,18 @@ the trailer); `35e315c5` (the guide, the home page and the support page).
   MyAnimeList shows the video. An anime already cached gets it when it refreshes.
   *Before:* `GET /v1/anime/21` → `"trailer": { "youtubeId": null, … }`.
   *After:* `"trailer": { "youtubeId": "-tviZNY6CSw", … }`.
+- **The [docs page](https://jikan.lucashdo.com/docs) fits a screen of 320 px.** The button with the address of the
+  API and the list of routes made it wider than the screen, and it scrolled sideways.
+- **Self-hosting: `pnpm run setup` works with a database of another name, and is safe to run again.** After
+  `--db-name=my-db`, `pnpm run db:migrate:remote` and `pnpm run db:migrate:local` could not find the database.
+  Running `setup` again put the production database in the place of a separate test one, and removed your own
+  route. Now it changes only what still belongs to this project or to the old database of `DB`, and it also
+  writes your id into `wrangler.preview-migrations.jsonc`. Without `--db-name`, it keeps the database you already
+  use. The [guide](docs/self-hosting.md) has a corrected manual path and D1 limits, and says that `/v4` comes with
+  your copy.
+- **Self-hosting: a copy no longer signs its requests to MyAnimeList as this project.** Without a contact of its
+  own, a copy sent `jikan-edge/0.1 (+https://jikan.lucashdo.com)`. Now it sends `jikan-edge/0.1`, also in a copy
+  made before today, once it updates. Set yours with `pnpm run setup --contact=…`, so MyAnimeList can reach you.
 
 ## 2026-12-27
 
