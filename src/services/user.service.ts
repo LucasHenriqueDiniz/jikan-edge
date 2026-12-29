@@ -39,7 +39,7 @@ const UPDATES_PARSER_VERSION = `${PARSER_VERSION}:updates-v2`;
  */
 const MAX_LIST_PAGES = 20;
 /** The most entries one refresh stores, whichever source it reads: 6,000. */
-const MAX_LIST_ENTRIES = MAX_LIST_PAGES * LIST_PAGE_SIZE;
+export const MAX_LIST_ENTRIES = MAX_LIST_PAGES * LIST_PAGE_SIZE;
 /** The official API's pages of 1,000 that cover `MAX_LIST_ENTRIES`. */
 const OFFICIAL_LIST_MAX_PAGES = Math.ceil(MAX_LIST_ENTRIES / OFFICIAL_LIST_PAGE_SIZE);
 // withCache's default lock lease (30s, RefreshLockRepository's own default) is sized for a single

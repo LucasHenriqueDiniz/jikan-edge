@@ -76,6 +76,9 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
       async getMany(malIds) {
         return malIds.flatMap((malId) => animeRows.get(malId) ?? []);
       },
+      async audiences() {
+        return [];
+      },
       async broadcasts(malIds) {
         return malIds.flatMap((malId) => {
           const row = animeRows.get(malId);
@@ -105,6 +108,7 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
     users: unread('users'),
     randomPicks: unread('randomPicks'),
     retention: unread('retention'),
+    catalogue: unread('catalogue'),
     producerCensus: unread('producerCensus'),
   };
   return { store, held, released };

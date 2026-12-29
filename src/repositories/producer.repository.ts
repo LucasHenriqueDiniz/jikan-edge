@@ -9,6 +9,13 @@ export class ProducerRepository {
       .first<{ payload_json: string }>();
     return row ? (JSON.parse(row.payload_json) as ProducerDetail) : null;
   }
+  async getMany(malIds: number[]): Promise<ProducerDetail[]> {
+    const { results } = await this.db
+      .prepare('SELECT payload_json FROM producers WHERE mal_id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(malIds))
+      .all<{ payload_json: string }>();
+    return results.map((row) => JSON.parse(row.payload_json) as ProducerDetail);
+  }
   async put(detail: ProducerDetail, fetchedAt: string, version: string): Promise<void> {
     await this.db
       .prepare(`INSERT INTO producers(mal_id, name, payload_json, fetched_at, parser_version)

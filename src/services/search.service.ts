@@ -16,7 +16,7 @@ import { USER_SEARCH_PARSER_VERSION, type UserSearchResult } from '../domain/use
 import { parseCharacterSearch } from '../parsers/character-search.parser';
 import { ParserError } from '../parsers/html';
 import { parsePersonSearch } from '../parsers/person-search.parser';
-import { parseAnimeSearchResults, parseMangaSearchResults } from '../parsers/search.parser';
+import { lastSearchPage, parseAnimeSearchResults, parseMangaSearchResults } from '../parsers/search.parser';
 import { parseUserSearch } from '../parsers/user-search.parser';
 import type { CatalogSource } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
@@ -30,8 +30,8 @@ import {
   type WaitUntil,
   withCache,
 } from './cacheable';
-import { readSlice, type SliceRequest, type SliceResponse } from './list-slice';
-import { entriesOnly, type StoredPage } from './results-page';
+import { readSlice, type Selection, type SliceRequest, type SliceResponse, type SourcePage } from './list-slice';
+import { type StoredPage, sourcePage } from './results-page';
 
 // MyAnimeList's own limit, on its five searches: "Your search text must be no more than 100 characters in
 // length." (2026-12-24). It counts characters, not bytes: 100 kana search normally. Until then this was
@@ -91,7 +91,7 @@ function mangaDetailToEntry(detail: MangaDetail, landed: string): MangaSearchEnt
   };
 }
 
-interface TitleSearchFilters {
+export interface TitleSearchFilters {
   type?: string;
   status?: string;
   rating?: string;
@@ -275,6 +275,17 @@ function selectionFor(filters: TitleSearchFilters, types: string[], maxScore: nu
   return { keep: (entry: SearchEntry) => ofType(entry) && upToMax(entry), maxPages: SEARCH_WALK_PAGES };
 }
 
+/** The same selection with one more condition. */
+function narrowed(selection: Selection<SearchEntry>, also?: (entry: SearchEntry) => boolean): Selection<SearchEntry> {
+  if (!also) return selection;
+  const { keep } = selection;
+  return {
+    ...selection,
+    keep: keep ? (entry) => keep(entry) && also(entry) : also,
+    maxPages: SEARCH_WALK_PAGES,
+  };
+}
+
 function buildTitleSearchParams(
   type: 'anime' | 'manga',
   filters: TitleSearchFilters,
@@ -425,6 +436,7 @@ export class SearchService {
     slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
+    keep?: (entry: SearchEntry) => boolean,
   ): Promise<SliceResponse<SearchEntry>> {
     const types = parseTypes(type, filters.type);
     const maxScore = parseMaxScore(filters);
@@ -442,23 +454,23 @@ export class SearchService {
     return readSlice(
       { ...slice, pageSize: SEARCH_PAGE_SIZE },
       (page) => this.searchPage(type, query, page, extra, requestId),
-      selectionFor(filters, types, maxScore),
+      narrowed(selectionFor(filters, types, maxScore), keep),
     );
   }
 
-  private searchPage(
+  private async searchPage(
     type: 'anime' | 'manga',
     query: string,
     page: number,
     extra: [string, string][],
     requestId: string,
-  ): Promise<ServiceResponse<SearchEntry[]>> {
+  ): Promise<SourcePage<SearchEntry>> {
     const filterKey = extra.map(([key, value]) => `${key}=${value}`).join('&');
     const cacheKey = `catalog:search:${type}:${query.toLowerCase()}:page:${page}${filterKey ? `:${filterKey}` : ''}`;
     // Separate versions because the two searches no longer share a shape: the anime row's middle
     // column is episodes, the manga row's is volumes.
     const version = type === 'anime' ? ANIME_SEARCH_PARSER_VERSION : MANGA_SEARCH_PARSER_VERSION;
-    return withCache<StoredPage<SearchEntry>>(
+    const result = await withCache<StoredPage<SearchEntry>>(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
@@ -518,29 +530,33 @@ export class SearchService {
           // Neither a detail page nor a genuine search page — e.g. the /anime/genre/... browse page.
           throw sourceError({ kind: 'suspicious', reason: 'unexpected_search_landing', metadata: source.metadata });
         }
-        const fetchedAt = new Date().toISOString();
-        await this.catalog.put(cacheKey, value, fetchedAt, version);
-        return value;
+        const found = { items: value, lastPage: lastSearchPage(source.value) };
+        await this.catalog.put(cacheKey, found, new Date().toISOString(), version);
+        return found;
       },
       requestId,
-    ).then(entriesOnly);
+    );
+    return sourcePage(result);
   }
 
+  /** `keep` is a condition of the caller's own that MyAnimeList's form does not have, applied to its results. */
   anime(
     query: string | undefined,
     slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
+    keep?: (entry: SearchEntry) => boolean,
   ): Promise<SliceResponse<SearchEntry>> {
-    return this.search('anime', query, slice, filters, requestId);
+    return this.search('anime', query, slice, filters, requestId, keep);
   }
   manga(
     query: string | undefined,
     slice: SliceRequest,
     filters: TitleSearchFilters,
     requestId: string,
+    keep?: (entry: SearchEntry) => boolean,
   ): Promise<SliceResponse<SearchEntry>> {
-    return this.search('manga', query, slice, filters, requestId);
+    return this.search('manga', query, slice, filters, requestId, keep);
   }
 
   users(rawQuery: string | undefined, page: number, requestId: string): Promise<ServiceResponse<UserSearchResult[]>> {
@@ -584,14 +600,14 @@ export class SearchService {
     );
   }
 
-  characters(
+  async characters(
     rawQuery: string | undefined,
     page: number,
     requestId: string,
-  ): Promise<ServiceResponse<CharacterSearchResult[]>> {
+  ): Promise<SourcePage<CharacterSearchResult>> {
     const query = this.validateQuery(rawQuery);
     const cacheKey = `catalog:search:characters:${query.toLowerCase()}:page:${page}`;
-    return withCache<StoredPage<CharacterSearchResult>>(
+    const result = await withCache<StoredPage<CharacterSearchResult>>(
       this.deps,
       cacheKey,
       this.config.catalogTtlSeconds,
@@ -604,13 +620,13 @@ export class SearchService {
           return storeEmptyPage<CharacterSearchResult>(this.catalog, cacheKey, CHARACTER_SEARCH_PARSER_VERSION);
         }
         if (source.kind !== 'success') throw sourceError(source);
-        const value = parseCharacterSearch(source.value);
-        const fetchedAt = new Date().toISOString();
-        await this.catalog.put(cacheKey, value, fetchedAt, CHARACTER_SEARCH_PARSER_VERSION);
-        return value;
+        const found = { items: parseCharacterSearch(source.value), lastPage: lastSearchPage(source.value) };
+        await this.catalog.put(cacheKey, found, new Date().toISOString(), CHARACTER_SEARCH_PARSER_VERSION);
+        return found;
       },
       requestId,
-    ).then(entriesOnly);
+    );
+    return sourcePage(result);
   }
 
   people(

@@ -25,3 +25,7 @@ docs/architecture/diagrams/preview.svg
 
 # Byte-code from the diagram generator in tools/.
 __pycache__/
+
+# What the client checks of tests/clients build.
+tests/clients/dotnet/bin/
+tests/clients/dotnet/obj/

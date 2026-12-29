@@ -12,6 +12,13 @@ Published version: to be confirmed.
 
 ### Added
 
+- **Jikan's own format, at `/v4`.** An app written for Jikan changes its address from
+  `https://api.jikan.moe/v4` to `https://jikan.lucashdo.com/v4` and keeps its code: the same paths,
+  parameters, fields, pages of 25 and errors. This project is not affiliated with Jikan. `/v1` is still the
+  main API, and none of its answers changes. A field that cannot be filled is `null` or `[]`, a filter that
+  cannot be honoured is a `400` that says why, and four routes are not served. The differences are in
+  [`docs/routes.md`](docs/routes.md#jikans-format-at-v4).
+  *Before:* `GET /v4/anime/1` → `404`. *After:* `{ "data": { "mal_id": 1, … } }`.
 - **A guide for an app made for Jikan.**
   [`/jikan-api-alternative`](https://jikan.lucashdo.com/jikan-api-alternative) has the line to change, how to give the
   new address to four client libraries, and where the answers are not the same.

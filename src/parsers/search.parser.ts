@@ -120,3 +120,13 @@ export function parseAnimeSearchResults(html: string): AnimeSearchEntry[] {
 export function parseMangaSearchResults(html: string): MangaSearchEntry[] {
   return parseResults(html, 'manga', mangaSchema);
 }
+
+/**
+ * The last page the results' pager links: `[1] 2 3 ... 20` is 20. It links twenty at most, so a longer
+ * search has more than this says. A search of one page has no pager.
+ */
+export function lastSearchPage(html: string): number {
+  const pager = html.match(/<span class="bgColor1" style="padding: 2px;">([\s\S]*?)<\/span>/i)?.[1] ?? '';
+  const pages = [...pager.matchAll(/\[(\d+)\]|>(\d+)<\/a>/g)].map((match) => Number(match[1] ?? match[2]));
+  return Math.max(1, ...pages);
+}

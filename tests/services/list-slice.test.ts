@@ -40,6 +40,7 @@ describe('readSlice without a limit', () => {
       ttlSeconds: 21_600,
       perPage: 50,
       hasNextPage: true,
+      size: { entries: 100, exact: false },
     });
     expect(pages(read)).toEqual([2]);
   });

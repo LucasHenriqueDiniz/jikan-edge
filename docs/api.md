@@ -22,6 +22,8 @@ A parameter the route does not declare is a 400: `UNKNOWN_PARAMETER` if the name
 
 ## Shapes that differ from Jikan v4
 
+This is about `/v1`. An app already written for Jikan can use `/v4`, which has Jikan's own shapes: see [`docs/routes.md`](routes.md).
+
 Renaming a field is not enough — these change **shape**, and a mechanical `mal_id → malId` leaves `undefined` behind in silence:
 
 | Jikan v4 | here |

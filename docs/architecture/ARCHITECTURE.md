@@ -88,6 +88,8 @@ src/
     app-context.ts the App/AppContext types plus background() and cacheHeader(),
                    which every route module needs. Separate from app.ts so the
                    modules can import them without importing the app itself.
+    v4/            Jikan's format over the same services: its own parameters, errors and
+                   shapes. Depends on services/, and nothing in /v1 depends on it.
     routes/        one module per resource, each exporting registerXRoutes(app, deps)
                    and receiving its service factories rather than building them.
   config/env.ts    reads the Worker bindings into a RuntimeConfig with fallbacks.
@@ -155,6 +157,11 @@ owner.
 
 **Rules out.** The three examples above, and any prediction: the number of the next episode, or the week a
 broadcast skips.
+
+**In `/v4`, Jikan's own order is kept.** `/v4` promises Jikan's format to apps written for it (2026-12-29), so
+a season comes by members and the week by members from the fewest, which are orders of Jikan and not of the
+page. A search of up to 250 entries can also be sorted by `title`, `scored_by` or `favorites`, which
+MyAnimeList does not offer. Nothing else is computed there, and none of it reaches `/v1`.
 
 ### D6 — Biome is the linter and the formatter, and it starts in check-only mode
 

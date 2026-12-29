@@ -1,4 +1,5 @@
 import type { AnimeDetail, Broadcast } from '../../domain/anime';
+import type { CatalogueKind } from '../../domain/catalogue';
 import type { CharacterDetail } from '../../domain/character';
 import type { ClubDetail } from '../../domain/club';
 import type { MediaType, UserMediaListEntry } from '../../domain/list-entry';
@@ -22,7 +23,7 @@ export interface DetailStore<T> {
   put(detail: T, fetchedAt: string, version: string): Promise<void>;
 }
 
-/** A title, which can also be read with others in one statement. Ids that are not stored are left out. */
+/** What a list shows, which can also be read with others in one statement. Ids that are not stored are left out. */
 export interface TitleStore<T> extends DetailStore<T> {
   getMany(malIds: number[]): Promise<T[]>;
 }
@@ -32,6 +33,13 @@ export interface StoredBroadcast {
   malId: number;
   broadcast: Broadcast;
   fetchedAt: string;
+}
+
+/** The rating of one stored anime, and the ids of its genres and demographics. */
+export interface StoredAudience {
+  malId: number;
+  rating: string | null;
+  genres: number[];
 }
 
 /** The same, for resources keyed by a username rather than a numeric id. */
@@ -104,12 +112,14 @@ export interface CatalogStore {
   readonly anime: TitleStore<AnimeDetail> & {
     /** Of these titles, the ones stored here. Read by key, in one statement. */
     broadcasts(malIds: number[]): Promise<StoredBroadcast[]>;
+    /** What decides whether a title is for adults or for children, of the ones stored here. */
+    audiences(malIds: number[]): Promise<StoredAudience[]>;
   };
   readonly manga: TitleStore<MangaDetail>;
-  readonly characters: DetailStore<CharacterDetail>;
-  readonly people: DetailStore<PersonDetail>;
+  readonly characters: TitleStore<CharacterDetail>;
+  readonly people: TitleStore<PersonDetail>;
   readonly clubs: DetailStore<ClubDetail>;
-  readonly producers: DetailStore<ProducerDetail>;
+  readonly producers: TitleStore<ProducerDetail>;
   readonly favorites: KeyedStore<Favorites>;
   readonly updates: KeyedStore<UserUpdates>;
   readonly catalogLists: {
@@ -156,6 +166,21 @@ export interface CatalogStore {
    */
   readonly retention: {
     prunePage(after: number, cutoff: string, limit: number): Promise<PrunedPage>;
+  };
+  /**
+   * The detail tables in the order of their ids. `list` answers the payloads after the id `after`, leaving
+   * out the first `skip` of them, which it still has to read: the caller keeps that number small.
+   */
+  readonly catalogue: {
+    topId(kind: CatalogueKind): Promise<number>;
+    /** How many entries each block of `blockSize` ids has, for the blocks that have any. */
+    countBetween(
+      kind: CatalogueKind,
+      after: number,
+      upTo: number,
+      blockSize: number,
+    ): Promise<{ block: number; entries: number }[]>;
+    list(kind: CatalogueKind, after: number, skip: number, limit: number): Promise<unknown[]>;
   };
   /**
    * The companies the stored anime name, for the producers MyAnimeList's directory leaves out. It reads
