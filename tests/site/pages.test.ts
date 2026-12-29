@@ -11,13 +11,14 @@ const part = (html: string, tag: string) => html.match(new RegExp(`<${tag} class
 const withoutCurrent = (html = '') => html.replaceAll(' aria-current="page"', '');
 
 describe('the pages of the site', () => {
-  it('are the eight that are known', () => {
+  it('are the nine that are known', () => {
     expect(pages.sort()).toEqual([
       '404.html',
       'changelog.html',
       'docs.html',
       'examples.html',
       'index.html',
+      'jikan-api-alternative.html',
       'privacy.html',
       'status.html',
       'support.html',
@@ -118,6 +119,41 @@ describe('the pages of the site', () => {
     const columns = (text: string) =>
       [...text].reduce((sum, letter) => sum + (letter === ' ' ? 2 : letters[letter] + 1), 0);
     expect(said.filter((text) => !(columns(text) <= 76))).toEqual([]);
+  });
+});
+
+describe('the guide for an app made for Jikan', () => {
+  const guide = read('jikan-api-alternative.html');
+  const text = (html = '') => html.replace(/<[^>]+>/g, '');
+  const code = [...guide.matchAll(/<pre class="block">([\s\S]*?)<\/pre>/g)].map(([, html]) => text(html));
+
+  it('changes the address and nothing else', () => {
+    const [before, after] = code;
+    expect(before).toBe("const api = 'https://api.jikan.moe/v4';");
+    expect(after).toBe(before?.replace('api.jikan.moe', 'jikan.lucashdo.com'));
+  });
+
+  it('gives the new address to each of the four libraries', () => {
+    const libraries = code.slice(2);
+    expect(libraries).toHaveLength(4);
+    expect(libraries.filter((snippet) => !snippet.includes('jikan.lucashdo.com') || !snippet.includes('v4'))).toEqual(
+      [],
+    );
+  });
+
+  it.each(['index.html', 'jikan-api-alternative.html'])('copies the whole new address in %s', (name) => {
+    const html = read(name);
+    expect(html).toContain('data-copy="#new-address"');
+    const address = html.match(/<(\w+) id="new-address">([\s\S]*?\/v4)<\/\1>/)?.[2];
+    expect(text(address)).toBe('https://jikan.lucashdo.com/v4');
+  });
+});
+
+describe('the copy buttons', () => {
+  it.each(pages)('of %s copy something that is in the page', (name) => {
+    const html = read(name);
+    const targets = [...html.matchAll(/data-copy="#([^"]+)"/g)].map(([, id]) => id);
+    expect(targets.filter((id) => !html.includes(`id="${id}"`))).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 ## 2026-12-29
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); to be confirmed (the new fields, and
-the trailer).
+the trailer); to be confirmed (the guide).
 
 ### Added
 
@@ -20,6 +20,9 @@ the trailer).
   cannot be honoured is a `400` that says why, and four routes are not served. The differences are in
   [`docs/routes.md`](docs/routes.md#jikans-format-at-v4).
   *Before:* `GET /v4/anime/1` → `404`. *After:* `{ "data": { "mal_id": 1, … } }`.
+- **A guide for an app made for Jikan.**
+  [`/jikan-api-alternative`](https://jikan.lucashdo.com/jikan-api-alternative) has the line to change, how to give the
+  new address to four client libraries, and where the answers are not the same.
 - **New fields, from pages the API already read.** No field that existed changes.
   - `/v1/recommendations/anime`, `/v1/recommendations/manga` and `/v1/users/{user}/recommendations`: `date`.
   - `/v1/anime/{id}/news`, `/v1/manga/{id}/news` and `/v1/people/{id}/news`: `forumUrl` and `comments`.
@@ -649,11 +652,9 @@ Published version: `a0004e26`. (As always, the commit that fills in this id ship
 build — an entry can never name the version that publishes it.) Written on 2026-10-11; dated by the
 day it reached production.
 
-Origin: a side-by-side measurement against Tenrai (another Jikan-compatible API) on the 70 routes
-both serve, with every divergence checked against the live MyAnimeList page. Every call there
-returned 200; what it found were **200s carrying wrong or missing data**, plus a few status codes
-that described the wrong thing. The evidence is in
-[`docs/research/2026-10-11-tenrai-gap-probes/`](docs/research/2026-10-11-tenrai-gap-probes/research.md).
+Origin: a measurement of 70 routes, with every divergence checked against the live MyAnimeList page.
+Every call there returned 200; what it found were **200s carrying wrong or missing data**, plus a few
+status codes that described the wrong thing.
 
 ### Fixed
 

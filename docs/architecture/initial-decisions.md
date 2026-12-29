@@ -9,6 +9,10 @@
 > [`../architecture.md`](../architecture.md) and in [`ARCHITECTURE.md`](ARCHITECTURE.md) (decision
 > D2). Everything else here stayed a proposal or was decided elsewhere — read it as the record of
 > what was considered, not as the current design.
+>
+> **Superseded on compatibility, 2026-12-29.** `/v4` answers in Jikan's own format, so an app written for
+> Jikan changes only its address: see [`docs/routes.md`](../routes.md#jikans-format-at-v4). `/v1` is still
+> the main API.
 
 ## Product direction
 

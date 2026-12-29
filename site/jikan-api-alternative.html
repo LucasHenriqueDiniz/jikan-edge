@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jikan API down? Change one line and keep your app</title>
+<meta name="description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
+<link rel="canonical" href="https://jikan.lucashdo.com/jikan-api-alternative">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jikan-edge">
+<meta property="og:url" content="https://jikan.lucashdo.com/jikan-api-alternative">
+<meta property="og:title" content="Jikan API down? Change one line and keep your app">
+<meta property="og:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
+<meta property="og:image" content="https://jikan.lucashdo.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jikan-edge — 97 routes, 7 ms p50, no auth, free. An unofficial MyAnimeList API on Cloudflare Workers.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jikan.lucashdo.com/og.png">
+<meta name="twitter:title" content="Jikan API down? Change one line and keep your app">
+<meta name="twitter:description" content="The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Moving from Jikan to jikan-edge",
+  "description": "The public Jikan API (api.jikan.moe) closed on 1 October 2026. jikan-edge answers in the same format: change the address and keep your code. Free, no key.",
+  "url": "https://jikan.lucashdo.com/jikan-api-alternative",
+  "inLanguage": "en",
+  "author": { "@type": "Person", "name": "Lucas", "url": "https://github.com/LucasHenriqueDiniz" },
+  "isPartOf": { "@type": "WebSite", "@id": "https://jikan.lucashdo.com/#website" }
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0e14'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ff4b33' font-family='serif'%3E時%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>
+/* Before the first paint: the sky is the hour in Tokyo, and the menu may collapse. */
+(function (d) { var h = (new Date().getUTCHours() + 9) % 24; d.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h < 16 ? 'day' : 'dusk'; d.classList.add('js'); })(document.documentElement);
+</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">時</span><span>jikan<em>-edge</em></span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span><i></i><i></i></span></button>
+    <nav class="nav" id="nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/#try">Try it</a>
+      <a href="/examples">Examples</a>
+      <a href="/status">Status</a>
+      <a href="/changelog">Changelog</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="give" href="/support"><svg viewBox="0 0 15 21" aria-hidden="true"><path fill="currentColor" d="M3 0h9l1.6 3v15L12 21H3l-1.600-3V3z"/><path fill="#ffbf47" d="M1.400 6.500h12.200v7H1.400z"/><circle cx="7.500" cy="10" r="2" fill="currentColor"/></svg>Support</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="sky band">
+<div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
+<div class="wrap band-text">
+  <h1>Moving from Jikan to jikan-edge</h1>
+  <p>The public Jikan API closed on 1&nbsp;October 2026. jikan-edge answers in the same format, so your app needs one
+  change: the address.</p>
+</div>
+<div class="wrap code-swap">
+  <div>
+    <h2>Before</h2>
+<pre class="block">const api = <span class="ln"><span class="s">'https://<b>api.jikan.moe</b>/v4'</span>;</span></pre>
+  </div>
+  <div>
+    <h2>After</h2>
+<pre class="block">const api = <span class="ln"><span class="s">'<span id="new-address">https://<b>jikan.lucashdo.com</b>/v4</span>'</span>;</span></pre>
+    <button type="button" class="btn gold" data-copy="#new-address"><span data-label>Copy the new address</span></button>
+    <p>The paths, the parameters, the fields, the pages of 25 and the errors are the same. No key, no sign-up.</p>
+  </div>
+</div>
+<i class="line-end" aria-hidden="true"></i><i class="pass" aria-hidden="true"></i>
+</div>
+<div class="wrap">
+  <div class="doc guide">
+    <section class="fact" id="what-happened">
+      <h2>What happened</h2>
+      <p>Jikan's creator, Irfan, closed the public API. That is why <code>api.jikan.moe</code> is not working, for you or
+      for anyone else. jikan-edge took its routes from Jikan: thank you to Irfan and to everyone who worked on it.</p>
+    </section>
+
+    <!-- What runs against /v4 is in tests/clients: a change there is a change here. -->
+    <section id="libraries">
+      <h2>If you use a library</h2>
+      <p>These four were written for Jikan and work with the new address. Tested on 29 December 2026, at the version
+      shown.</p>
+      <div class="libs">
+        <div>
+          <h3><code>@tutkli/jikan-ts</code> <small>3.1.0 with <code>ky</code> 1</small></h3>
+<pre class="block">import { JikanClient } from '@tutkli/jikan-ts';
+import ky from 'ky';
+
+const jikan = new JikanClient({
+  kyInstance: ky.create({ prefixUrl: <span class="s">'https://jikan.lucashdo.com/v4'</span> }),
+});</pre>
+        </div>
+        <div>
+          <h3><code>jikan4.js</code> <small>1.6.3</small></h3>
+<pre class="block">const jikan = new jikan4.Client({ host: <span class="s">'jikan.lucashdo.com'</span>, baseUri: <span class="s">'v4'</span> });</pre>
+        </div>
+        <div>
+          <h3><code>jikanpy-v4</code> <small>1.0.2</small></h3>
+<pre class="block">jikan = Jikan(selected_base=<wbr><span class="s">'https://jikan.lucashdo.com/v4'</span>)</pre>
+        </div>
+        <div>
+          <h3><code>JikanDotNet</code> <small>2.10.4</small></h3>
+<pre class="block">var http = new HttpClient { BaseAddress = new Uri(<wbr><span class="s">"https://jikan.lucashdo.com/v4/"</span>) };
+IJikan jikan = new Jikan(<wbr>new JikanClientConfiguration(), http);</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="differences">
+      <h2>What is different</h2>
+      <p>The format is the same. The data comes straight from MyAnimeList, so some answers are not.</p>
+      <ul class="points">
+        <li><b>Search by name.</b> You get MyAnimeList's results, in its order.</li>
+        <li><b>Totals.</b> <code>total</code> and <code>last_visible_page</code> are a minimum until you reach the last
+        page, because MyAnimeList does not print them. <code>has_next_page</code> is always right.</li>
+        <li><b>Empty fields.</b> The titles in German, Spanish and French. In a list, a title nobody opened
+        here before has only what the list shows. The
+        <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md#jikans-format-at-v4" target="_blank" rel="noopener">route notes</a>
+        have the full list.</li>
+        <li><b>Orders and filters.</b> MyAnimeList does not sort a search by <code>title</code>, <code>scored_by</code> or
+        <code>favorites</code>: here they work for up to 250 results. An order or a filter this server cannot apply gets a
+        <code>400</code> that says why, never a wrong list.</li>
+        <li><b>Missing routes.</b> <code>/top/reviews</code>, <code>/users/userbyid/{id}</code>, and the
+        <code>external</code> and <code>history</code> of a user. The <code>404</code> says why.</li>
+        <li><b>User profiles.</b> Since 7 December 2026 MyAnimeList blocks them for this server: the profile,
+        <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>, <code>clubs</code>,
+        <code>reviews</code> and <code>recommendations</code>. Only copies saved before that are served. Statistics and last
+        updates still work.</li>
+        <li><b>Limits.</b> 60 requests in a minute and 30 in 10 seconds, for each IP address. Past that the answer is
+        <code>429</code>, and <code>Retry-After</code> says how long to wait.</li>
+      </ul>
+    </section>
+
+    <section id="v1">
+      <h2>For a new app, use /v1</h2>
+      <p><code>/v1</code> is jikan-edge's own format. It has a few things that Jikan did not:</p>
+      <ul class="points">
+        <li><b>Up to 50 titles in one request.</b> <a href="/v1/anime?ids=1,5,21"><code>/v1/anime?ids=1,5,21</code></a>
+        gives the details of each one, and counts as one request. It also works for manga. The titles come from what is
+        stored here, and <code>meta.notStored</code> has the ids that are not.</li>
+        <li><b>The week as a calendar.</b> <code>/v1/schedules?format=ics</code> is an address that a calendar app can
+        subscribe to.</li>
+        <li><b>Broadcast times in UTC.</b> They are in <code>broadcast.utc</code>, in
+        <a href="/v1/schedules?filter=monday"><code>/v1/schedules</code></a>.</li>
+        <li><b>A mark on old copies.</b> When MyAnimeList does not answer, you get the saved copy with
+        <code>meta.stale: true</code>. <code>meta.fetchedAt</code> has its date.</li>
+        <li><b>News about a person.</b> <a href="/v1/people/1/news"><code>/v1/people/1/news</code></a>.</li>
+      </ul>
+      <div class="handover paper">
+        <p>The fields have other names there. This prompt asks your coding agent to move an app from <code>/v4</code> to
+        <code>/v1</code>.</p>
+        <button type="button" class="btn dark" data-copy="#agent-prompt"><span data-label>Copy the agent prompt</span></button>
+        <details class="prompt"><summary>Read the prompt first</summary><pre id="agent-prompt" tabindex="0">Migrate this project from the Jikan API (https://api.jikan.moe/v4) to jikan-edge
+(https://jikan.lucashdo.com/v1). Full docs: https://jikan.lucashdo.com/docs
+
+Key differences to apply:
+1. Base URL: replace https://api.jikan.moe/v4, or https://jikan.lucashdo.com/v4, with
+   https://jikan.lucashdo.com/v1.
+   Route paths and groups mirror Jikan v4 (anime, manga, characters, people, users, seasons,
+   schedules, top, producers, clubs, magazines, watch, reviews, recommendations, random).
+2. Response envelope: every success is { "data": ..., "meta": { cached, stale, refreshFailed,
+   fetchedAt } }. Paginated routes add meta.pagination = { page, limit, count, total,
+   hasNextPage }. It sits inside meta, not at the top level as in Jikan. total is null on every
+   route served from a MyAnimeList page (MAL publishes no total); it is a number only on the two
+   user list routes. Use hasNextPage to decide whether to keep paging - do not compute it from
+   total. ?limit= exists on the searches (anime, manga, characters, people) and on top/* (1-50),
+   and on users/:u/animelist and /mangalist (1-300, default 100); on any other route it returns 400.
+3. Field naming: camelCase instead of snake_case (mal_id -&gt; malId, title_english -&gt; titleEnglish).
+4. Shapes that differ beyond the naming - these need real code changes, not a rename:
+   - images.jpg.image_url -&gt; images.medium. The key is also called "images" here but the shape is
+     different: { small, medium, large }, no jpg/webp split. Any of the three can be null where
+     MAL has no such size (a character has no large, a person has no small). imageUrl is also
+     present and always equals images.medium.
+   - genres/themes/demographics/studios/authors/producers/licensors: arrays of
+     { malId, name, url }, same idea as Jikan but camelCase keys.
+   - serializations replaces the singular serialization, and is an array.
+   - aired/published: { from, to, string }. from/to are YYYY-MM-DD or null; there is no
+     aired.prop.* nesting. string keeps MAL's own wording.
+   - manga search results carry volumes, not episodes.
+   - every entity carries url (the canonical MyAnimeList link).
+5. Errors: { "error": { code, message, requestId } } with HTTP status. Handle 429 RATE_LIMITED by
+   honoring the Retry-After header (limits: 30 req/10s and 60 req/min per IP; IPv6 counts per /64).
+6. Query parameters are strict: anything the route does not accept returns 400 rather than being
+   ignored. UNKNOWN_PARAMETER means the name does not exist; UNSUPPORTED_PARAMETER means Jikan
+   has it and this API does not, and the message says why. Refused on search: unapproved, kids.
+   Accepted: q, page, limit, type (one or several), status, rating (anime), score, min_score,
+   max_score, genres, genres_exclude, sfw, producers (anime, one id), magazines (manga, one id),
+   order_by, sort, letter, start_date, end_date. Multiple genre ids mean "has all of them", not
+   "has any". top/anime and top/manga take type and filter, and refuse rating.
+   Instead of one request per title, /v1/anime?ids=1,5,21 and /v1/manga?ids= answer up to 50
+   titles in the shape of the detail route, from what is stored; meta.notStored lists the ids
+   to ask for one by one.
+7. meta.stale === true means a served-from-cache fallback after a failed refresh - treat as valid.
+8. Not served (adjust or remove features that depend on them):
+   clubs?q= (club search), top/reviews, users/:u/history, users/:u/external, users/userbyid/:id,
+   per-episode forum. Also: streaming may be empty (geo-dependent), random/* draws from
+   jikan-edge's local cache only. Differences from Jikan: preliminary reviews are included unless
+   preliminary=false, and continuing shows are in seasons unless continuing=false.
+9. The whole contract is machine-readable at /openapi.json (OpenAPI 3.1).
+
+Steps: find every Jikan call site; swap the base URL; update response parsing to the envelope and
+camelCase fields; rewrite the shapes listed in point 4, which silently produce undefined if only
+renamed; adapt pagination and rate-limit handling; drop or replace any refused query parameter;
+then verify each migrated endpoint against the live API before finishing.</pre></details>
+      </div>
+    </section>
+
+    <section class="fact" id="who">
+      <h2>Who keeps it running</h2>
+      <div>
+        <p>One person, Lucas, runs this server, and donations help pay for it. If they do not cover the cost, the public
+        server closes. The code stays open, so anyone can run their own.</p>
+        <p><a href="/support">Support jikan-edge</a></p>
+      </div>
+    </section>
+    <p class="stamp">Checked on 29 December 2026. Something here is wrong or old?
+    <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/issues" target="_blank" rel="noopener">Open an issue</a>.</p>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <p>jikan-edge is an unofficial service. It is not affiliated with MyAnimeList or Jikan. All data comes from
+      publicly accessible MyAnimeList pages, cached and rate-limited to keep the load on them small. If you are
+      MyAnimeList and have concerns, please open an issue.</p>
+      <p><span lang="ja">時間</span> · MIT License · Inspired by <a href="https://jikan.moe" target="_blank" rel="noopener">Jikan</a>, the original unofficial MAL API</p>
+    </div>
+    <nav aria-label="More">
+      <a href="/jikan-api-alternative">Coming from Jikan</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/openapi.json">OpenAPI</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/routes.md" target="_blank" rel="noopener">Route notes</a>
+      <a href="https://github.com/LucasHenriqueDiniz/jikan-edge/blob/main/docs/self-hosting.md" target="_blank" rel="noopener">Self-host it</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
