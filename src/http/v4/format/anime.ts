@@ -4,11 +4,11 @@ import type { AnimeThemeSongs, ThemeSong } from '../../../domain/anime-theme';
 import type { CharacterRole } from '../../../domain/characters-staff';
 import type { Episode } from '../../../domain/episode';
 import {
-  characterImages,
-  jpgImage,
+  characterMeta,
   links,
   listedRange,
   malPage,
+  personMeta,
   printedDay,
   printedRange,
   refs,
@@ -227,21 +227,11 @@ export function animeFull(detail: AnimeFull) {
 
 export function animeCharacter(entry: CharacterRole) {
   return {
-    character: {
-      mal_id: entry.malId,
-      url: malPage('character', entry.malId, entry.name),
-      images: characterImages(entry.imageUrl),
-      name: entry.name,
-    },
+    character: characterMeta(entry.malId, entry.name, entry.imageUrl),
     role: entry.role ?? '',
     favorites: entry.favorites ?? 0,
     voice_actors: entry.voiceActors.map((actor) => ({
-      person: {
-        mal_id: actor.malId,
-        url: malPage('people', actor.malId, actor.name),
-        images: jpgImage(actor.imageUrl),
-        name: actor.name,
-      },
+      person: personMeta(actor.malId, actor.name, actor.imageUrl),
       language: actor.language ?? '',
     })),
   };

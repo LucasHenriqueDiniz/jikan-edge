@@ -1,9 +1,16 @@
 import type { AnimeService } from '../../services/anime.service';
 import type { CatalogueService } from '../../services/catalogue.service';
 import type { CharacterService } from '../../services/character.service';
+import type { ClubService } from '../../services/club.service';
 import type { MangaService } from '../../services/manga.service';
+import type { PersonService } from '../../services/person.service';
+import type { ProducerService } from '../../services/producer.service';
 import type { RandomService } from '../../services/random.service';
+import type { RecommendationService } from '../../services/recommendation.service';
+import type { ReviewService } from '../../services/review.service';
 import type { SearchService } from '../../services/search.service';
+import type { UserService } from '../../services/user.service';
+import type { WatchService } from '../../services/watch.service';
 import { type App, type AppContext, cacheHeader } from '../app-context';
 import type { Freshness } from '../caching';
 import { JIKAN_QUERY } from './contract';
@@ -20,6 +27,13 @@ export interface JikanServices {
   searchService: Factory<SearchService>;
   randomService: Factory<RandomService>;
   catalogueService: Factory<CatalogueService>;
+  clubService: Factory<ClubService>;
+  personService: Factory<PersonService>;
+  producerService: Factory<ProducerService>;
+  recommendationService: Factory<RecommendationService>;
+  reviewService: Factory<ReviewService>;
+  watchService: Factory<WatchService>;
+  userService: Factory<UserService>;
 }
 
 export interface JikanAnswer {

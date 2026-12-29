@@ -11,6 +11,7 @@ import type { CharacterDetail } from '../domain/character';
 import { ServiceError } from '../domain/errors';
 import type { MangaDetail } from '../domain/manga';
 import type { PersonDetail } from '../domain/person';
+import type { ProducerDetail } from '../domain/producer';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
 
 interface Stored {
@@ -18,6 +19,7 @@ interface Stored {
   manga: MangaDetail;
   characters: CharacterDetail;
   people: PersonDetail;
+  producers: ProducerDetail;
 }
 
 export interface CataloguePage<T> {
@@ -45,7 +47,7 @@ export class CatalogueService {
   constructor(private readonly store: CatalogStore) {}
 
   /** The stored detail of each of these ids. The ones that are not stored are left out. */
-  async sheets<K extends 'anime' | 'manga' | 'characters'>(kind: K, malIds: number[]): Promise<Map<number, Stored[K]>> {
+  async sheets<K extends keyof Stored>(kind: K, malIds: number[]): Promise<Map<number, Stored[K]>> {
     if (malIds.length === 0) return new Map();
     const stored = (await this.store[kind].getMany(malIds)) as Stored[K][];
     return new Map(stored.map((detail) => [detail.malId, detail]));

@@ -257,6 +257,13 @@ registerJikanRoutes(app, {
   searchService,
   randomService,
   catalogueService,
+  clubService,
+  personService,
+  producerService,
+  recommendationService,
+  reviewService,
+  watchService,
+  userService: service,
 });
 
 // Through errorResponse like every other error, so a missing route also says `X-Cache-Status: error`

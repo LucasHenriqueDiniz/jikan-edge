@@ -20,5 +20,11 @@ export function sqliteD1(): D1Database {
     all: async () => ({ results: db.prepare(sql).all(...values) }),
     run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...values).changes) } }),
   });
-  return { prepare: (sql: string) => statement(sql) } as unknown as D1Database;
+  // Like D1, a statement in a batch answers its rows, and a write has none.
+  const batch = async (statements: { all: () => Promise<{ results: unknown[] }> }[]) => {
+    const answers = [];
+    for (const one of statements) answers.push(await one.all());
+    return answers;
+  };
+  return { prepare: (sql: string) => statement(sql), batch } as unknown as D1Database;
 }

@@ -16,7 +16,12 @@ describe('the parameters of /v4', () => {
   });
 
   it.each(Object.keys(JIKAN_QUERY))('%s takes every one the schema of Jikan has', (route) => {
-    const official = queryNames(route.slice('/v4'.length).replace(/:(\w+)(\{[^}]+\})?/g, '{$1}'));
+    const official = queryNames(
+      route
+        .slice('/v4'.length)
+        .replace('/:day{[A-Za-z]+}', '')
+        .replace(/:(\w+)(\{[^}]+\})?/g, '{$1}'),
+    );
     expect(official.filter((name) => !JIKAN_QUERY[route].includes(name))).toEqual([]);
   });
 

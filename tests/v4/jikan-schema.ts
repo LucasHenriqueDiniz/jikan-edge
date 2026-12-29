@@ -41,12 +41,25 @@ export const REAL_ANSWERS: Difference[] = [
   { field: /data\[\]\.favorites$/, allow: 'extra', why: 'on every real entry of a cast' },
   { field: /jpg\.small_image_url$/, allow: 'missing', why: 'a real character has it on the `webp` alone' },
   { field: /data(\[\])?\.(rating|status|type)$/, allow: 'value', why: 'the enumerations lack values it answers' },
+  { field: /^pagination(\.(current_page|items))?$/, allow: 'extra', why: 'the archived lists have it' },
+  { field: /data\[\]\.images$/, allow: 'missing', why: 'the archived pictures are not inside `images`' },
+  { field: /data\[\]\.(jpg|webp)$/, allow: 'extra', why: 'the same' },
+  { field: /data\[\]\.(url|votes)$/, allow: 'extra', why: 'the schema puts them beside the entries of the list' },
+  { field: /data\[\]\.date$/, allow: 'extra', why: 'on every archived recommendation' },
+  { field: /episodes\[\]\.mal_id$/, allow: 'type', why: 'the archived episodes to watch have a number' },
+  { field: /data\.(updates\.)?manga\[\]\.volumes_(read|total)$/, allow: 'missing', why: 'on no archived update' },
+  { field: /data\[\]\.chapters_read$/, allow: 'extra', why: 'on every archived review of a manga' },
+  { field: /data\[\]\.episodes_watched$/, allow: 'null', why: 'null on a finished review' },
+  { field: /^data\.(favorites|updates|about)$/, allow: 'extra', why: "the code of Jikan's full profile answers them" },
+  { field: /characters\[\]\.(type|title)$/, allow: 'missing', why: 'a character has a name, and neither of these' },
+  { field: /people\[\]\.images\.webp$/, allow: 'missing', why: 'a person has only the `jpg`' },
 ];
 
 /** What a title or a character that is not stored here cannot say. Jikan had every one of them stored. */
 export const NOT_STORED: Difference[] = [
   { field: /data\[\]\.status$/, allow: 'null', why: 'no list prints the status' },
   { field: /data\[\]\.favorites$/, allow: 'null', why: 'a search prints no favorites' },
+  { field: /data\[\]\.count$/, allow: 'null', why: 'only the directory counts the titles' },
 ];
 
 function resolve(schema: Schema): Schema {
@@ -54,9 +67,20 @@ function resolve(schema: Schema): Schema {
   return resolve(document.components.schemas[schema.$ref.split('/').at(-1) as string]);
 }
 
+/** What the page of MyAnimeList that is read does not print. */
+export const NOT_PRINTED: Difference[] = [
+  { field: /data\[\]\.(forum_url|comments)$/, allow: 'null', why: 'the list of news has no discussion' },
+  { field: /data\[\]\.(category|created)$/, allow: 'null', why: 'the list of clubs has neither' },
+  { field: /access$/, allow: 'null', why: 'no page says it to who is not signed in' },
+  { field: /data\[\]\.last_online$/, allow: 'null', why: 'a search of users has the day they joined' },
+  { field: /data\[\]\.(volumes|chapters)_(read|total)$/, allow: 'null', why: 'MyAnimeList has it as unknown' },
+];
+
 /** The fields of an object schema, with the ones it takes from others. Null when it is not an object. */
 function fieldsOf(raw: Schema): Record<string, Schema> | null {
   const schema = resolve(raw);
+  // One list has the fields of its entries beside them, and is a list.
+  if (schema.type === 'array') return null;
   if (schema.allOf) {
     const parts = schema.allOf.map(fieldsOf).filter((part) => part !== null);
     return parts.length > 0 ? Object.assign({}, ...parts) : null;

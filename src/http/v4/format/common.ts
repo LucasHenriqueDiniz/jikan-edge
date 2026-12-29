@@ -24,8 +24,11 @@ export function malPage(kind: 'anime' | 'manga' | 'character' | 'people', malId:
   return `${MAL}/${kind}/${malId}/${slug(kind === 'people' || kind === 'character' ? givenNameFirst(name) : name)}`;
 }
 
+/** A user's page. */
+export const profilePage = (username: string) => `${MAL}/profile/${encodeURIComponent(username)}`;
+
 // MyAnimeList lists a person as `Yamadera, Kouichi` and links them as `Kouichi_Yamadera`.
-function givenNameFirst(name: string): string {
+export function givenNameFirst(name: string): string {
   const [family, given] = name.split(', ');
   return given ? `${given} ${family}` : name;
 }
@@ -78,6 +81,32 @@ export function jpgImage(raw: string | null): { jpg: { image_url: string | null 
   return { jpg: { image_url: originalImage(raw) } };
 }
 
+export function userImages(url: string | null) {
+  return { jpg: { image_url: url }, webp: { image_url: url } };
+}
+
+export type Media = 'anime' | 'manga';
+
+/** The title an entry is about, as Jikan names one inside another answer. */
+export function titleMeta(media: Media, malId: number, title: string, imageUrl: string | null, url?: string) {
+  return { mal_id: malId, url: url ?? malPage(media, malId, title), images: titleImages(imageUrl), title };
+}
+
+export function characterMeta(malId: number, name: string, imageUrl: string | null, url?: string) {
+  return { mal_id: malId, url: url ?? malPage('character', malId, name), images: characterImages(imageUrl), name };
+}
+
+export function personMeta(malId: number, name: string, imageUrl: string | null, url?: string) {
+  return { mal_id: malId, url: url ?? malPage('people', malId, name), images: jpgImage(imageUrl), name };
+}
+
+export function userMeta(username: string, imageUrl: string | null) {
+  return { username, url: profilePage(username), images: userImages(imageUrl) };
+}
+
+/** Which of the two a title is, where MyAnimeList's page mixes them: its image is kept apart by it. */
+export const mediaOf = (imageUrl: string | null): Media => (imageUrl?.includes('/images/manga/') ? 'manga' : 'anime');
+
 interface DateParts {
   day: number | null;
   month: number | null;
@@ -94,9 +123,9 @@ export interface JikanDateRange {
 const NO_DATE: DateParts = { day: null, month: null, year: null };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** `Apr 3, 1998`, `Jul 2026` or `2001`. Jikan dates a missing day or month as the first one. */
+/** `Apr 3, 1998`, `Jul 2026`, `May, 1979` or `2001`. Jikan dates a missing day or month as the first one. */
 function printedDate(text: string | undefined): DateParts {
-  const match = text?.trim().match(/^(?:([A-Za-z]{3})[a-z]*\s+(?:(\d{1,2}),\s*)?)?(\d{4})$/);
+  const match = text?.trim().match(/^(?:([A-Za-z]{3})[a-z]*,?\s+(?:(\d{1,2}),\s*)?)?(\d{4})$/);
   if (!match) return NO_DATE;
   const month = match[1] ? MONTHS.indexOf(match[1].toLowerCase()) + 1 : 1;
   return month === 0 ? NO_DATE : { day: match[2] ? Number(match[2]) : 1, month, year: Number(match[3]) };

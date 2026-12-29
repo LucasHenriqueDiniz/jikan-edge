@@ -1,8 +1,12 @@
 import type { App, AppContext } from '../app-context';
 import { NotServed, jikanErrorResponse } from './errors';
-import { registerJikanCharacters } from './routes/characters.routes';
+import { registerJikanFeeds } from './routes/feeds.routes';
+import { registerJikanGroups } from './routes/groups.routes';
+import { registerJikanMedia } from './routes/media.routes';
+import { registerJikanPeople } from './routes/people.routes';
 import { registerJikanSeasons } from './routes/seasons.routes';
 import { registerJikanTitles } from './routes/titles.routes';
+import { registerJikanUsers } from './routes/users.routes';
 import type { JikanServices } from './route';
 
 /** Whether a path belongs to the API in Jikan's format, for what runs before any route. */
@@ -14,8 +18,12 @@ export const isJikanPath = (path: string): boolean => /^\/v4(?:\/|$)/.test(path)
  */
 export function registerJikanRoutes(app: App, services: JikanServices): void {
   registerJikanTitles(app, services);
-  registerJikanCharacters(app, services);
+  registerJikanMedia(app, services);
+  registerJikanPeople(app, services);
   registerJikanSeasons(app, services);
+  registerJikanGroups(app, services);
+  registerJikanFeeds(app, services);
+  registerJikanUsers(app, services);
 }
 
 /** The routes Jikan had and this API does not, with the reason. */

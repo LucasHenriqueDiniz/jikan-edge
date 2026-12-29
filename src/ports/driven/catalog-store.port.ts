@@ -23,7 +23,7 @@ export interface DetailStore<T> {
   put(detail: T, fetchedAt: string, version: string): Promise<void>;
 }
 
-/** A title, which can also be read with others in one statement. Ids that are not stored are left out. */
+/** What a list shows, which can also be read with others in one statement. Ids that are not stored are left out. */
 export interface TitleStore<T> extends DetailStore<T> {
   getMany(malIds: number[]): Promise<T[]>;
 }
@@ -117,9 +117,9 @@ export interface CatalogStore {
   };
   readonly manga: TitleStore<MangaDetail>;
   readonly characters: TitleStore<CharacterDetail>;
-  readonly people: DetailStore<PersonDetail>;
+  readonly people: TitleStore<PersonDetail>;
   readonly clubs: DetailStore<ClubDetail>;
-  readonly producers: DetailStore<ProducerDetail>;
+  readonly producers: TitleStore<ProducerDetail>;
   readonly favorites: KeyedStore<Favorites>;
   readonly updates: KeyedStore<UserUpdates>;
   readonly catalogLists: {
