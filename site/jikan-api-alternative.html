@@ -62,13 +62,15 @@
 <div class="scene" aria-hidden="true"><i class="s-stars"></i><i class="s-orb"></i><i class="s-peak"></i><i class="s-snow"></i><i class="s-clouds"></i><i class="s-layer s-hills"></i><i class="s-layer s-back"></i><i class="s-layer s-back-lit"></i><i class="s-layer s-town"></i><i class="s-layer s-town-lit"></i></div>
 <div class="wrap band-text">
   <h1>Moving from Jikan to jikan-edge</h1>
-  <p>The public Jikan API closed on <b>1 October 2026</b>. jikan-edge also takes its data from MyAnimeList, and has almost
+  <p>The public Jikan API closed on <b>1&nbsp;October 2026</b>. jikan-edge also takes its data from MyAnimeList, and has almost
   the same paths. In your code you change the address, the names of the fields and the shape of some of them.</p>
 </div>
 <div class="wrap code-swap">
   <div>
     <h2>Before</h2>
-<pre class="block" tabindex="0" id="code-before">const res = await fetch(<span class="s">'https://api.jikan.moe/v4/anime/1'</span>);
+<pre class="block" tabindex="0" id="code-before">const res = await fetch(
+  <span class="s">'https://api.jikan.moe/v4/anime/1'</span>
+);
 const { data } = await res.json();
 
 data.mal_id;
@@ -78,7 +80,9 @@ data.aired.prop.from.year;</pre>
   </div>
   <div>
     <h2>After</h2>
-<pre class="block" tabindex="0" id="code-after">const res = await fetch(<span class="s">'https://jikan.lucashdo.com/v1/anime/1'</span>);
+<pre class="block" tabindex="0" id="code-after">const res = await fetch(
+  <span class="s">'https://jikan.lucashdo.com/v1/anime/1'</span>
+);
 const { data } = await res.json();
 
 data.malId;                   <span class="c">// 1</span>

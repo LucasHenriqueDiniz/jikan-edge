@@ -586,7 +586,7 @@ pre.block { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color
 #differences h2 { font-size: 25px; } #differences li + li { margin-top: 12px; } #differences .duo { align-items: start; }
 .handover { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 30px 34px; border-radius: 30px; } .doc .handover p { color: var(--ticket-dim); }
 @media (max-width: 960px) { .fact, .intro, .calls { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .code-swap > div { padding: 18px 14px 14px; } .code-swap > div:last-child { padding-top: 26px; } .code-swap pre.block { font-size: 12.5px; padding: 14px; } .fact { padding: 22px 18px; border-radius: 24px; } .call { padding: 20px 14px; border-radius: 24px; } .call th, .call td { padding-inline: 10px; } .call td { font-size: 14px; } .call .hop { font-size: 13.5px; } .handover { padding: 26px 20px; } .handover .btn { width: 100%; } }
+@media (max-width: 560px) { .code-swap > div { padding: 18px 14px 14px; } .code-swap > div:last-child { padding-top: 26px; } .code-swap pre.block { font-size: 12px; padding: 14px; } .fact { padding: 22px 18px; border-radius: 24px; } .call { padding: 20px 14px; border-radius: 24px; } .call th, .call td { padding-inline: 10px; } .call td { font-size: 14px; } .call .hop { font-size: 13.5px; } .handover { padding: 26px 20px; } .handover .btn { width: 100%; } }
 
 /* ---------- entrances ---------- */
 .js .reveal { opacity: 0; transform: translateY(18px); } .js .reveal.in { opacity: 1; transform: none; transition: opacity .5s ease, transform .5s ease; }
