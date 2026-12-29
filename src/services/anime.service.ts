@@ -14,17 +14,17 @@ import {
 import { GENRE_PARSER_VERSION, type GenreTaxonomyEntry } from '../domain/genre';
 import { ANIME_FULL_PARSER_VERSION, type AnimeFull } from '../domain/anime-full';
 import type { AnimeThemeSongs } from '../domain/anime-theme';
-import { VIDEOS_PARSER_VERSION, type EpisodeVideoEntry, type TitleVideos } from '../domain/videos';
+import { VIDEOS_PARSER_VERSION, type EpisodeVideoEntry, type TitleVideos, storedVideos } from '../domain/videos';
 import { EPISODE_DETAIL_PARSER_VERSION, type EpisodeDetail, withTypeFlags } from '../domain/episode-detail';
 import { TITLE_USERUPDATES_PARSER_VERSION, type TitleUserUpdate } from '../domain/title-userupdates';
 import { CHARACTERS_STAFF_PARSER_VERSION, type CharacterRole, type StaffMember } from '../domain/characters-staff';
 import { STATISTICS_PARSER_VERSION, type EntryStatistics } from '../domain/statistics';
 import { PICTURES_PARSER_VERSION, type Picture } from '../domain/picture';
-import { NEWS_PARSER_VERSION, type NewsItem } from '../domain/news';
+import { NEWS_PARSER_VERSION, type NewsItem, storedNewsItem } from '../domain/news';
 import type { ListPage } from '../domain/pagination';
-import { FORUM_PARSER_VERSION, type ForumThread } from '../domain/forum';
+import { FORUM_PARSER_VERSION, type ForumThread, storedThread } from '../domain/forum';
 import { isOnDay, type ScheduleByDay, type ScheduleEntry, slotInUtc } from '../domain/schedule';
-import { EPISODES_PARSER_VERSION, type Episode } from '../domain/episode';
+import { EPISODES_PARSER_VERSION, type Episode, storedEpisode } from '../domain/episode';
 import { MORE_INFO_PARSER_VERSION, type MoreInfo } from '../domain/more-info';
 import { TITLE_RECOMMENDATIONS_PARSER_VERSION, type TitleRecommendation } from '../domain/title-recommendation';
 import { TITLE_REVIEWS_PARSER_VERSION, type TitleReview } from '../domain/title-review';
@@ -103,6 +103,7 @@ import {
   isPastLastPage,
   landedOnAnotherPage,
   landedOnAnotherPath,
+  mapData,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -358,9 +359,9 @@ export class AnimeService {
     );
   }
 
-  news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
+  async news(rawId: string, page: number, requestId: string): Promise<ServiceResponse<ListPage<NewsItem>>> {
     const malId = this.validateMalId(rawId);
-    return this.perAnimeResource(
+    const result = await this.perAnimeResource(
       rawId,
       `news:page:${page}`,
       newsUrl('anime', malId, page),
@@ -369,11 +370,12 @@ export class AnimeService {
       (html) => listPage(html, 'news', page, parseNews(html)),
       requestId,
     );
+    return mapData(result, (page) => ({ ...page, items: page.items.map(storedNewsItem) }));
   }
 
-  forum(rawId: string, requestId: string): Promise<ServiceResponse<ForumThread[]>> {
+  async forum(rawId: string, requestId: string): Promise<ServiceResponse<ForumThread[]>> {
     const malId = this.validateMalId(rawId);
-    return this.perAnimeResource(
+    const result = await this.perAnimeResource(
       rawId,
       'forum',
       forumUrl('anime', malId),
@@ -382,6 +384,7 @@ export class AnimeService {
       parseForum,
       requestId,
     );
+    return mapData(result, (threads) => threads.map(storedThread));
   }
 
   async episodes(rawId: string, page: number, requestId: string): Promise<SourcePage<Episode>> {
@@ -400,7 +403,8 @@ export class AnimeService {
       requestId,
       () => this.emptyIfTitleExists(malId),
     );
-    return sourcePage(result);
+    const list = sourcePage(result);
+    return { ...list, data: list.data.map(storedEpisode) };
   }
 
   /**
@@ -486,9 +490,9 @@ export class AnimeService {
     );
   }
 
-  videos(rawId: string, requestId: string): Promise<ServiceResponse<TitleVideos>> {
+  async videos(rawId: string, requestId: string): Promise<ServiceResponse<TitleVideos>> {
     const malId = this.validateMalId(rawId);
-    return this.perAnimeResource(
+    const result = await this.perAnimeResource(
       rawId,
       'videos',
       videosUrl(malId),
@@ -497,6 +501,7 @@ export class AnimeService {
       parseTitleVideos,
       requestId,
     );
+    return mapData(result, storedVideos);
   }
 
   videosEpisodes(

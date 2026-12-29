@@ -6,10 +6,12 @@ export const episodeSchema = z.object({
   number: z.number().int().positive(),
   title: z.string().min(1),
   titleJapanese: z.string().nullable(),
+  titleRomaji: z.string().nullable(),
   url: z.string().url(),
   aired: z.string().nullable(),
   score: z.number().nullable(),
   forumReplies: z.number().nullable(),
+  forumUrl: z.string().url().nullable(),
   filler: z.boolean(),
   recap: z.boolean(),
 });
@@ -27,6 +29,9 @@ const TITLE_CELL =
 // of the 54k 502s measured on 2026-11-05 came from 849 titles in this state.
 const NO_EPISODES = /No episode information has been added to this title\./;
 
+// The end of `Rintarou to Kaoruko (凛太郎と薫子)`: the last parentheses, with any others inside them.
+const JAPANESE_TITLE = /\s*\([^()]*(?:\([^()]*\)[^()]*)*\)$/;
+
 const EPISODES_PER_PAGE = 100;
 
 // `allowEmpty` is for pages past the first: MAL answers an offset beyond the last episode with the
@@ -42,6 +47,8 @@ export function parseEpisodes(html: string, allowEmpty = false): Episode[] {
     const titleMatch = block.match(TITLE_CELL);
     if (!number || !titleMatch) continue;
     const jpMatch = block.match(/<span class="di-ib">[^(<]*\(([^)]+)\)<\/span>/i);
+    const otherTitles = decodeHtml(block.match(/<span class="di-ib">([^<]*)<\/span>/i)?.[1] ?? '');
+    const topicId = block.match(/class="episode-forum[^"]*"[^>]*>\s*<a href="[^"]*\/forum\/\?topicid=(\d+)"/i)?.[1];
     const aired = block.match(/class="episode-aired[^"]*">([^<]+)<\/td>/i)?.[1] ?? null;
     const score = numeric(block.match(/class="episode-poll[^"]*"[^>]*data-raw="([\d.]+)"/i)?.[1] ?? null);
     const forumReplies = numeric(block.match(/class="episode-forum[^"]*"[^>]*data-raw="(\d+)"/i)?.[1] ?? null);
@@ -49,10 +56,12 @@ export function parseEpisodes(html: string, allowEmpty = false): Episode[] {
       number,
       title: decodeHtml(titleMatch[3]),
       titleJapanese: jpMatch ? decodeHtml(jpMatch[1]) : null,
+      titleRomaji: otherTitles.replace(JAPANESE_TITLE, '') || null,
       url: titleMatch[2],
       aired: aired ? decodeHtml(aired) : null,
       score,
       forumReplies,
+      forumUrl: topicId ? `https://myanimelist.net/forum/?topicid=${topicId}` : null,
       filler: titleMatch[1]?.toLowerCase() === 'filler',
       recap: titleMatch[1]?.toLowerCase() === 'recap',
     };

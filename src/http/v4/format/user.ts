@@ -6,10 +6,10 @@ import type { Favorite, Favorites } from '../../../domain/user-favorites';
 import type { UserSearchResult } from '../../../domain/user-search';
 import type { UserFriend } from '../../../domain/user-social';
 import type { UserUpdate, UserUpdates } from '../../../domain/user-updates';
+import { moment, printedDay } from '../../../parsers/printed-date';
 import { animeRow } from './anime';
-import { characterMeta, type Media, personMeta, printedDay, titleMeta, userImages, userMeta } from './common';
+import { characterMeta, type Media, personMeta, titleMeta, userImages, userMeta } from './common';
 import { mangaRow } from './manga';
-import { moment } from './moment';
 
 /** The profile prints no id. */
 export function profile(user: UserProfile, readAt: string) {

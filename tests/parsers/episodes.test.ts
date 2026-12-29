@@ -12,14 +12,29 @@ describe('episodes parser', () => {
         number: 1,
         title: 'Asteroid Blues',
         titleJapanese: 'アステロイド・ブルース',
+        titleRomaji: 'Asteroid Blues',
         url: 'https://myanimelist.net/anime/1/Cowboy_Bebop/episode/1',
         aired: 'Oct 24, 1998',
         score: 4.32,
         forumReplies: 241,
+        forumUrl: 'https://myanimelist.net/forum/?topicid=29264',
         filler: false,
         recap: false,
       },
     ]);
+  });
+});
+
+describe('the other titles of an episode', () => {
+  it.each([
+    ['Kita (Part 1)&nbsp;(北（前）(1))', 'Kita (Part 1)'],
+    ['&nbsp;(凛太郎と薫子)', null],
+    ['Tensai&nbsp;', 'Tensai'],
+    ['', null],
+  ])('"%s"', (printed, titleRomaji) => {
+    const cell = html.replace(/<span class="di-ib">[^<]*<\/span>/, () => `<span class="di-ib">${printed}</span>`);
+    expect(cell).not.toBe(html);
+    expect(parseEpisodes(cell)[0].titleRomaji).toBe(titleRomaji);
   });
 });
 

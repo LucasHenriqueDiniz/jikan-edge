@@ -116,6 +116,15 @@ describe('anime detail parser', () => {
     });
   });
 
+  // On this page the video is past character 90,000, where the rest of the sidebar is no longer looked for.
+  it('has the trailer of a page with a long sidebar', () => {
+    const onePiece = readFileSync('tests/fixtures/anime/detail-one-piece-real.html', 'utf8');
+    expect(onePiece.indexOf('video-promotion')).toBeGreaterThan(90_000);
+    expect(parseAnimeDetail(onePiece, 21).trailer.youtubeId).toBe('-tviZNY6CSw');
+    const none = parseAnimeDetail(onePiece.replace('video-promotion', ''), 21).trailer;
+    expect(none).toEqual({ youtubeId: null, url: null, embedUrl: null });
+  });
+
   it('handles MAL pages that use singular Genre:/Studio: labels', () => {
     const detail = parseAnimeDetail(singularLabelsHtml, 33352, '2026-07-19T00:00:00.000Z');
     expect(detail.title).toBe('Violet Evergarden');

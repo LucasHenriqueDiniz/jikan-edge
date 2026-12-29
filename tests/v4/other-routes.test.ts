@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { episodeDetail, staffMember } from '../../src/http/v4/format/media';
-import { moment } from '../../src/http/v4/format/moment';
+import { episodeDetail, staffMember, videos, watchEpisodes } from '../../src/http/v4/format/media';
+import { moment } from '../../src/parsers/printed-date';
 import { PersonRepository } from '../../src/repositories/person.repository';
 import type { PersonDetail } from '../../src/domain/person';
 import { fakeMal, instance, storeAnime, storedAnime } from './fake-mal';
@@ -235,6 +235,22 @@ describe('the values the other routes write in their own way', () => {
       'Director',
       'Storyboard (eps 1, 5)',
     ]);
+  });
+
+  it('a music video, with its song as Jikan quoted it', () => {
+    const clip = { title: 'OP 8', videoUrl: null, imageUrl: null, songTitle: 'Re:member', songArtist: 'FLOW' };
+    const { music_videos } = videos({ promos: [], episodes: [], musicVideos: [clip] });
+    expect(music_videos[0].meta).toEqual({ title: '"Re:member"', author: 'FLOW' });
+  });
+
+  it('an episode to watch, paid or not, and a title that is blocked', () => {
+    const entry = { animeId: 1, animeTitle: 'Blues', imageUrl: null, episodes: ['Episode 2', 'Episode 1'] };
+    const read = (paidEpisodes: string[] | null, regionLocked: boolean | null) => {
+      const { episodes, region_locked } = watchEpisodes({ ...entry, paidEpisodes, regionLocked });
+      return [...episodes.map(({ premium }) => premium), region_locked];
+    };
+    expect(read(['Episode 2'], true)).toEqual([true, false, true]);
+    expect(read(null, null)).toEqual([false, false, false]);
   });
 
   it('the about of a user is an object, as Jikan answered it', async () => {

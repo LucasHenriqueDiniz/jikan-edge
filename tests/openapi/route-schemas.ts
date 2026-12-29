@@ -181,7 +181,7 @@ export const ROUTE_DATA: Record<string, z.ZodTypeAny> = {
   '/v1/anime/:id/episodes/:episode': episodeDetail.schema,
   '/v1/anime/:id/videos': z.object({
     promos: z.array(videos.promoSchema),
-    musicVideos: z.array(videos.promoSchema),
+    musicVideos: z.array(videos.musicVideoSchema),
     episodes: z.array(videos.episodeSchema),
   }),
   '/v1/anime/:id/videos/episodes': list(videos.episodeSchema),
