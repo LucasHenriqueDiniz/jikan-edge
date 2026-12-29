@@ -11,8 +11,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and
 the trailer); `35e315c5` (the guide, the home page and the support page); to be
 confirmed (self-hosting and the docs page, which change no answer); to be confirmed
-(the statistics); to be confirmed
-(the texts).
+(the statistics); to be confirmed (the texts).
 
 ### Added
 
