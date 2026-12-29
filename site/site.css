@@ -108,6 +108,8 @@ code { font-family: var(--mono); font-size: .86em; background: var(--panel); bor
   background-size: 190px 170px, 310px 260px, 130px 120px; background-position: 20px 30px, 120px 90px, 70px 10px;
   -webkit-mask: linear-gradient(#000 20%, transparent 62%); mask: linear-gradient(#000 20%, transparent 62%); }
 .scene > .s-orb { inset: auto; left: var(--orb-x); top: var(--orb-y); width: var(--orb-size); height: var(--orb-size); border-radius: 50%; background: var(--orb); box-shadow: 0 0 70px 26px var(--orb-glow); }
+/* These masks are bitmaps: the .svg of the same name, drawn at twice its size. With the .svg, Chromium without a GPU
+   repeats a layer upward on some loads, and the sky fills with roofs and poles. */
 .s-layer { -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .scene > .s-peak { inset: auto; right: 1%; bottom: 300px; width: min(900px, 86vw); aspect-ratio: 1100 / 340; background: var(--peak); -webkit-mask: url(/scene/peak.svg) 0 0 / 100% 100% no-repeat; mask: url(/scene/peak.svg) 0 0 / 100% 100% no-repeat; }
 .scene > .s-snow { inset: auto; right: 1%; bottom: 300px; width: min(900px, 86vw); aspect-ratio: 1100 / 340; background: var(--snow); -webkit-mask: url(/scene/peak-snow.svg) 0 0 / 100% 100% no-repeat; mask: url(/scene/peak-snow.svg) 0 0 / 100% 100% no-repeat; }
@@ -115,11 +117,11 @@ code { font-family: var(--mono); font-size: .86em; background: var(--panel); bor
 .s-clouds { left: 56% !important; -webkit-mask: linear-gradient(90deg, transparent, #000 26%); mask: linear-gradient(90deg, transparent, #000 26%); }
 .s-clouds::before { content: ""; position: absolute; left: 0; top: 22%; width: 4000px; height: 300px; background: var(--cloud); -webkit-mask: url(/scene/clouds.svg) 0 0 / 2000px 300px repeat-x; mask: url(/scene/clouds.svg) 0 0 / 2000px 300px repeat-x; animation: drift 160s linear infinite; }
 @keyframes drift { to { transform: translateX(-2000px); } }
-.s-hills { background: linear-gradient(var(--hills) 260px, var(--hills));  -webkit-mask-image: url(/scene/hills.svg); mask-image: url(/scene/hills.svg); bottom: 170px !important; }
-.s-back { background: var(--town-back); -webkit-mask-image: url(/scene/town-back.svg); mask-image: url(/scene/town-back.svg); bottom: 110px !important; }
-.s-back-lit { background: var(--lit); opacity: calc(var(--lit-on) * .45); -webkit-mask-image: url(/scene/town-back-lit.svg); mask-image: url(/scene/town-back-lit.svg); bottom: 110px !important; }
-.s-town { background: var(--town); -webkit-mask-image: url(/scene/town.svg); mask-image: url(/scene/town.svg); }
-.s-town-lit { background: var(--lit); opacity: var(--lit-on); -webkit-mask-image: url(/scene/town-lit.svg); mask-image: url(/scene/town-lit.svg); }
+.s-hills { background: linear-gradient(var(--hills) 260px, var(--hills));  -webkit-mask-image: url(/scene/hills.webp); mask-image: url(/scene/hills.webp); -webkit-mask-size: 1600px 260px; mask-size: 1600px 260px; bottom: 170px !important; }
+.s-back { background: var(--town-back); -webkit-mask-image: url(/scene/town-back.webp); mask-image: url(/scene/town-back.webp); -webkit-mask-size: 1440px 250px; mask-size: 1440px 250px; bottom: 110px !important; }
+.s-back-lit { background: var(--lit); opacity: calc(var(--lit-on) * .45); -webkit-mask-image: url(/scene/town-back-lit.webp); mask-image: url(/scene/town-back-lit.webp); -webkit-mask-size: 1440px 250px; mask-size: 1440px 250px; bottom: 110px !important; }
+.s-town { background: var(--town); -webkit-mask-image: url(/scene/town.webp); mask-image: url(/scene/town.webp); -webkit-mask-size: 1680px 250px; mask-size: 1680px 250px; }
+.s-town-lit { background: var(--lit); opacity: var(--lit-on); -webkit-mask-image: url(/scene/town-lit.webp); mask-image: url(/scene/town-lit.webp); -webkit-mask-size: 1680px 250px; mask-size: 1680px 250px; }
 
 /* Lit windows are a sheet of yellow behind a mask. Only as tall as the windows, or a contrast checker reads the
    yellow as the background of the text above them. */
