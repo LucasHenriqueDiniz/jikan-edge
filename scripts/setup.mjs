@@ -212,7 +212,7 @@ async function main(argv) {
   );
   if (patched.config.includes(`(+https://${UPSTREAM.domain})"`))
     say(
-      '\nBefore sending real traffic, point MAL_USER_AGENT in wrangler.jsonc at your own URL\n(or re-run with --contact=https://your-worker.workers.dev to set it automatically).',
+      '\nNo contact set: your copy tells MyAnimeList only "jikan-edge/0.1", so MyAnimeList has no way to reach you.\nRe-run with --contact=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev, or any page that leads to you.',
     );
 }
 

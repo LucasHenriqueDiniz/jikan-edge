@@ -35,8 +35,8 @@ npx wrangler deploy
 ```
 
 **Do not leave `--contact` out.** It is the address MyAnimeList sees in every request your copy makes. Without
-it, your traffic goes out with the address of this project's author. Any page that leads to you works, if you
-do not know your subdomain yet.
+it, your copy says only `jikan-edge/0.1`, and MyAnimeList has no way to reach you if something goes wrong. Any
+page that leads to you works, if you do not know your subdomain yet.
 
 Then confirm the deploy is actually usable — not just up:
 
@@ -115,7 +115,8 @@ Then edit two files:
    five places. In `wrangler.preview-migrations.jsonc`, one place.
 2. **The route.** In `wrangler.jsonc`, make it `"routes": [],`. The committed one is this project's domain. It
    is not in your account, so `wrangler deploy` fails with it.
-3. **The contact.** In `wrangler.jsonc`, change the address in both `MAL_USER_AGENT` to yours.
+3. **The contact.** In `wrangler.jsonc`, change the address in both `MAL_USER_AGENT` to yours. A copy that keeps
+   the committed one does not send it: it says only `jikan-edge/0.1`.
 4. **The name of the Worker**, if you want another one: the first `name` in `wrangler.jsonc`.
 
 And publish:
@@ -183,8 +184,9 @@ every route to answer reliably on a cold cache, the Workers Paid plan is what th
 You are pointing a scraper at someone else's website under your own name. The defaults in this repo
 are deliberately conservative — please keep them that way.
 
-- **Set `MAL_USER_AGENT` to your own URL** (`--contact=` does it for you). Out of the box it names the
-  upstream author's domain, which attributes your traffic to a stranger.
+- **Set `MAL_USER_AGENT` to your own URL** (`--contact=` does it for you). The committed one names this
+  project's domain, and a copy never sends it: without yours, MyAnimeList sees only `jikan-edge/0.1` and
+  cannot reach whoever runs the copy.
 - **Keep the rate limiter.** It exists to protect MyAnimeList, not you.
 - **Do not shorten the cache TTLs** to chase freshness. The 6 h/2 h defaults are what keep upstream
   load proportional to your users rather than to your traffic.

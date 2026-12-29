@@ -50,7 +50,10 @@ confirmed (self-hosting, which changes no answer).
   route. Now it changes only what still belongs to this project or to the old database of `DB`, and it also
   writes your id into `wrangler.preview-migrations.jsonc`. Without `--db-name`, it keeps the database you already
   use. The [guide](docs/self-hosting.md) has a corrected manual path and D1 limits, and says that `/v4` comes with
-  your copy. If you already run one, there is nothing to do.
+  your copy.
+- **Self-hosting: a copy no longer signs its requests to MyAnimeList as this project.** Without a contact of its
+  own, a copy sent `jikan-edge/0.1 (+https://jikan.lucashdo.com)`. Now it sends `jikan-edge/0.1`, also in a copy
+  made before today, once it updates. Set yours with `pnpm run setup --contact=…`, so MyAnimeList can reach you.
 
 ## 2026-12-27
 

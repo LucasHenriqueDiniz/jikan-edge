@@ -214,7 +214,7 @@ pnpm install</pre>
             <p>Creates the D1 database, writes its id into <code>wrangler.jsonc</code> and applies the migrations.
             Safe to run again: it reuses the one you already made. <code>--contact</code> is the address MyAnimeList
             sees in your requests, so make it yours.</p>
-            <pre class="block" tabindex="0">pnpm run setup --contact=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev</pre>
+            <pre class="block" tabindex="0">pnpm run setup --worker-name=my-jikan --contact=https://my-jikan.YOUR-SUBDOMAIN.workers.dev</pre>
           </li>
           <li>
             <b>Deploy</b>
@@ -227,7 +227,7 @@ pnpm install</pre>
             <code>not_configured</code> or <code>unavailable</code>, so one call names which of the three is wrong
             instead of leaving you to interpret a 500.</p>
             <p class="lbl">Request</p>
-            <pre class="block" tabindex="0">curl https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health</pre>
+            <pre class="block" tabindex="0">curl https://my-jikan.YOUR-SUBDOMAIN.workers.dev/health</pre>
             <p class="lbl">What a healthy deploy returns</p>
             <pre class="block" tabindex="0">{
   <span class="k">"data"</span>: {
