@@ -93,6 +93,8 @@ export interface CatalogStore {
   readonly cacheEntries: {
     get(resourceKey: string): Promise<CacheEntry | null>;
     put(entry: CacheEntry): Promise<void>;
+    /** Drops the entry and nothing else. No entry under the key is not an error. */
+    remove(resourceKey: string): Promise<void>;
     isFresh(entry: CacheEntry, now?: Date): boolean;
     /**
      * Records that refreshing the copy fetched at `fetchedAt` failed: its expiry moves forward to

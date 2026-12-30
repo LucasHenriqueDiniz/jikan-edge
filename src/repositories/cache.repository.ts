@@ -29,6 +29,10 @@ export class CacheRepository {
       .run();
   }
 
+  async remove(resourceKey: string): Promise<void> {
+    await this.db.prepare('DELETE FROM cache_entries WHERE resource_key = ?').bind(resourceKey).run();
+  }
+
   async recordFailedRefresh(resourceKey: string, fetchedAt: string, expiresAt: string): Promise<void> {
     // The `fetched_at` match keeps a refresh that landed since the read from being marked; the
     // `expires_at` one keeps the expiry from ever moving back. Both make a lost race a no-op.

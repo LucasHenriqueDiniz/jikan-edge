@@ -7,10 +7,17 @@ import type { SourceMetadata, SourceResult } from './source-types';
 const suspiciousMarkers = [/cf-chl/i, /challenge-platform/i, /window\.gokuProps\s*=/];
 
 // Two phrases of block pages that are also ordinary words: a search for "just a moment" repeats the
-// query in the page, and was refused as a challenge. They do not count on a page whose title ends in
-// `- MyAnimeList.net`, as MyAnimeList's own titles do and a block page's does not.
-function saysBlocked(body: string): boolean {
-  return /access denied|just a moment/i.test(body) && !/<title[^>]*>[^<]*- MyAnimeList\.net\s*<\/title>/i.test(body);
+// query in the page, and was refused as a challenge.
+const blockPhrases = /access denied|just a moment/i;
+
+// None of them counts on a page whose title ends in `- MyAnimeList.net`, as MyAnimeList's own titles do
+// and a block page's does not. Anybody can write a marker in the text of their profile, and one page read
+// as a challenge stops every profile page from being asked for (`ProfilePages`).
+function isChallenge(body: string): boolean {
+  return (
+    (blockPhrases.test(body) || suspiciousMarkers.some((marker) => marker.test(body))) &&
+    !/<title[^>]*>[^<]*- MyAnimeList\.net\s*<\/title>/i.test(body)
+  );
 }
 
 // A club closed to the public. Its page is a `418` and its members page a `200`, each with one of
@@ -40,8 +47,7 @@ export function classifyHtml(
   if (!metadata.contentType?.toLowerCase().includes('text/html'))
     return { kind: 'suspicious', reason: 'unexpected_content_type', metadata };
   if (body.trim().length < 512) return { kind: 'suspicious', reason: 'document_too_small', metadata };
-  if (saysBlocked(body) || suspiciousMarkers.some((marker) => marker.test(body)))
-    return { kind: 'suspicious', reason: 'challenge_or_login', metadata };
+  if (isChallenge(body)) return { kind: 'suspicious', reason: 'challenge_or_login', metadata };
   // MAL's "no such id" page for characters comes back as a 200 — `<h1 class="h1">Invalid</h1>` over
   // `<div class="badresult">Invalid ID provided.</div>` — where the other entities answer 404. Left to
   // the marker check below it failed as `required_structure_missing` and reached the caller as a

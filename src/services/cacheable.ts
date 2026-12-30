@@ -51,6 +51,16 @@ export function isOversizeRow(error: unknown): boolean {
   return `${error.message} ${cause}`.includes('SQLITE_TOOBIG');
 }
 
+/**
+ * Where the fetch landed, not what was asked for: a user search that matches one user is redirected to
+ * that profile.
+ */
+const landedPath = ({ metadata }: SourceResult<string>): string => new URL(metadata.finalUrl ?? metadata.url).pathname;
+
+/** Whether MyAnimeList answered a profile page with a bot challenge, and not with any other failure. */
+export const isChallengedProfile = (result: SourceResult<string>): boolean =>
+  result.kind === 'suspicious' && result.reason === 'challenge_or_login' && landedPath(result).startsWith('/profile/');
+
 /** `data` names what the page holds, for the message of a blocked profile page (`profileBlocked`). */
 export function sourceError(
   result: Exclude<SourceResult<string>, { kind: 'success' }>,
@@ -68,13 +78,9 @@ export function sourceError(
   if (result.kind === 'not_found') return missingError();
   const [code, status] = mapping[result.kind];
   if (result.reason !== 'challenge_or_login') return new ServiceError(code, status, 'Unable to refresh this resource.');
-  // Where the fetch landed, not what was asked for: a user search that matches one user is redirected
-  // to that profile.
-  const { finalUrl, url } = result.metadata;
-  const { pathname } = new URL(finalUrl ?? url);
-  return new ServiceError(code, status, pathname.startsWith('/profile/') ? profileBlocked(data) : CHALLENGED, {
+  return new ServiceError(code, status, isChallengedProfile(result) ? profileBlocked(data) : CHALLENGED, {
     // The pages under the lasting block. A challenge on any other page is a passing one, worth retrying.
-    sourceBlocked: /^\/(?:profile|animelist|mangalist)\//.test(pathname),
+    sourceBlocked: /^\/(?:profile|animelist|mangalist)\//.test(landedPath(result)),
   });
 }
 
@@ -180,6 +186,11 @@ export interface CacheDeps {
   waitUntil?: WaitUntil;
   /** Pauses between looks while another request's refresh runs. Injected so tests do not wait. */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * The error a refresh would end in, when that is known without asking MyAnimeList, or `null`. Asked only
+   * when there is no fresh copy, and before the lease, so an answer that is already known writes nothing.
+   */
+  knownFailure?: () => Promise<ServiceError | null>;
 }
 
 // The pauses between looks at the cache row while another request holds the lease and nothing is
@@ -379,6 +390,39 @@ export async function withCache<T>(
   // URL, paragraph breaks), where the old row is valid and merely worse. The shape case is handled
   // where it belongs, by a migration that deletes the affected rows outright (see 0010), so they
   // are never reachable as a fallback in the first place.
+  const servesWhileRefreshing =
+    stored && cache && cache.parserVersion === parserVersion && withinRevalidateWindow(cache.expiresAt, ttl);
+
+  // What a refresh that failed answers: the stored copy, or the error when there is none.
+  const answerFailure = async (error: unknown): Promise<ServiceResponse<T>> => {
+    if (!stored || !cache) throw error;
+    if (!isGoneOrHidden(error)) await recordFailedRefresh(deps, key, cache, ttl);
+    return {
+      data: stored,
+      cached: true,
+      stale: true,
+      refreshFailed: true,
+      fetchedAt: cache.fetchedAt,
+      ttlSeconds: ttl,
+      ...(error instanceof ServiceError && error.sourceBlocked ? { sourceBlocked: true } : {}),
+    };
+  };
+
+  // The same answers as below, for a refresh that is known to fail: a copy that would be served while it
+  // refreshes behind the response goes out without the refresh, and any other is a failed refresh, the
+  // cron's clock included.
+  const known = await deps.knownFailure?.();
+  if (known) {
+    if (!deps.waitUntil || !servesWhileRefreshing) return answerFailure(known);
+    return {
+      data: stored,
+      cached: true,
+      stale: true,
+      refreshFailed: false,
+      fetchedAt: cache.fetchedAt,
+      ttlSeconds: ttl,
+    };
+  }
   // `leaseSeconds` defaults to RefreshLockRepository's own 30s when omitted — that's plenty for a
   // single-page refresh. A caller whose `refresh` can run long (a multi-page list scrape) passes a
   // longer one explicitly, so a slow-but-healthy refresh doesn't lose its lock mid-flight to a
@@ -445,13 +489,7 @@ export async function withCache<T>(
   // alternative is a few seconds of waiting, and a bump means the stored value is not merely older
   // but wrong — the empty genre lists of 2026-08-27 are the case in point. Those callers wait and
   // get the corrected value; they do not get the bad one one last time.
-  if (
-    deps.waitUntil &&
-    stored &&
-    cache &&
-    cache.parserVersion === parserVersion &&
-    withinRevalidateWindow(cache.expiresAt, ttl)
-  ) {
+  if (deps.waitUntil && servesWhileRefreshing) {
     deps.waitUntil(
       runRefresh()
         // Nobody is left to receive this failure: the caller already has a 200 with the stale body.
@@ -516,19 +554,7 @@ export async function withCache<T>(
       }
       throw new ServiceError('PAYLOAD_TOO_LARGE', 507, 'This resource is larger than this deployment can store.');
     }
-    if (stored && cache) {
-      if (!isGoneOrHidden(error)) await recordFailedRefresh(deps, key, cache, ttl);
-      return {
-        data: stored,
-        cached: true,
-        stale: true,
-        refreshFailed: true,
-        fetchedAt: cache.fetchedAt,
-        ttlSeconds: ttl,
-        ...(error instanceof ServiceError && error.sourceBlocked ? { sourceBlocked: true } : {}),
-      };
-    }
-    throw error;
+    return await answerFailure(error);
   } finally {
     await releaseUnlessWritten();
   }

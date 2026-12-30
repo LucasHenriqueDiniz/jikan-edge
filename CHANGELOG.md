@@ -6,6 +6,21 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2026-12-30
+
+Published version: to be confirmed (the profile pages MyAnimeList blocks).
+
+### Changed
+
+- **A user route that MyAnimeList blocks answers at once.** MyAnimeList has refused the profile pages to this server
+  since 2026-12-07, and every request asked for them again. A refusal is now remembered for all users, for one minute
+  at first and for up to 30 minutes while MyAnimeList keeps refusing. Then one request tries again, so these routes
+  come back on their own when the block ends. It applies to
+  `/v1/users/{username}`, `full`, `about`, `favorites`, `friends`, `clubs`, `reviews` and `recommendations`, and
+  to the same routes at `/v4`. The codes, the messages, `X-Stale-Reason` and the formats do not change.
+  `animelist`, `mangalist`, `statistics` and `userupdates` still refresh from MyAnimeList's official API.
+  *Before:* `GET /v1/users/{username}/friends` → `502` after 0.6 to 0.9 s. *After:* the same `502`, without that wait.
+
 ## 2026-12-29
 
 Published versions: `14442f44` (the format of Jikan at `/v4`); `84e17f4a` (the new fields, and

@@ -599,6 +599,8 @@ The `202` page loads AWS WAF's `challenge.js` and reloads itself once a browser 
 
 **Reading production.** `wrangler tail --format json`, filtered on `profile_source_rejected` (the list routes do not log why MyAnimeList was refused): `reason: challenge_or_login` with `status: 202` is this block; `required_structure_missing` is a page MyAnimeList changed.
 
+Since 2026-12-30 these pages are asked for about twice an hour, not on every request, so few of these lines appear. `profile_pages_challenged` is logged for each challenge, whichever profile route asked, with how long nothing is asked after it (`retryAfterSeconds`). A `profile_source_rejected` with `status: null` was answered from the stored challenge, with no fetch.
+
 **What changed on 2026-12-13.** `animelist` and `mangalist` can refresh again, from MyAnimeList's official API, once the Worker has a client id: next section. The other routes above read the profile page and stay blocked; the API cannot replace it.
 
 ## User lists from MyAnimeList's official API (2026-12-13)
@@ -676,6 +678,14 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 
 **A stale copy says why (2026-12-22).** When the refresh failed on a challenged profile or list page, the response carries `X-Stale-Reason: source-blocked`. It is a header, like `X-Statistics-Source`, so `meta` keeps its shape. It is not sent when the copy is stale for any other reason, or while another request is refreshing.
 
+**One challenge answers for every profile page, for up to 30 minutes (2026-12-30, issue #77).** `friends` answered `502` about 4,100 times in the seven days to 2026-12-24, and each one asked MyAnimeList again for a page it refuses, wrote two D1 rows for the lease and took 0.6 to 0.9 s. A challenge is now remembered in one `cache_entries` row, `internal:profile-pages:challenged` (`ProfilePages`, `src/services/profile-pages.ts`). Until that row expires, a route that needs a page under `/profile/` answers what the failed refresh would have answered, with the same code, message, `meta` and `X-Stale-Reason`, without a lease or a fetch. Then one request tries. A page that opens deletes the row, so the routes come back on their own: the first request made after the row expires finds the block gone. A challenge writes the row again, for twice as long: 1 minute after the first one, then 2, 4, 8, 16 and 30, and 30 from there on. The time before is the row's own `expires_at` minus `fetched_at`. So one challenge by itself, with no block behind it, closes these pages for a minute and not for half an hour.
+
+- **Under it:** `/v1/users/:username` and its `full`, `about`, `favorites`, `friends`, `clubs`, `reviews` and `recommendations`, the profile half of `statistics` and `userupdates` (which go on to read the lists), `/v1/random/users`, and the same routes at `/v4`.
+- **Not under it:** `animelist` and `mangalist`, from the official API or from the list pages; `/v1/users?q=`, even when MyAnimeList redirects it to a profile (in the three days to 2026-12-30 it went to MyAnimeList twice, and both answers were `200`); every route that is not about a user, which never reads the row. Nor does a fresh copy: the row is read after the cache missed.
+- **Only a challenge counts.** A user that does not exist, a private profile, a timeout, a `5xx` or a page without its structure neither writes the row nor changes how long the next challenge lasts.
+- **A request waits for its own try.** `full` reads the profile page more than once. When the refresh of an old profile behind its response is the one trying, the favorites and the updates of the same request wait for what it finds. Other requests do not wait: they get the blocked answer at once.
+- **The retention clock still restarts** on a copy served this way (`recordFailedRefresh`, at most one write a day), or the copies would be deleted 14 days later.
+
 **What the official API has beyond its documentation, measured without a client id (2026-12-22).** Without one, a route that exists answers `403` and a route that does not answers `404`:
 
 | Route under `https://api.myanimelist.net` | Answer |
@@ -686,6 +696,8 @@ Two values can differ from a list read from the list pages. `imageUrl` is the AP
 So favorites have no source but the profile page. The undocumented routes are not used here: nothing says they will stay or what they answer.
 
 **"Just a moment" and "access denied" do not count on a page MAL wrote (2026-12-22).** The validator looked for the two phrases anywhere in the page, and MAL's search page repeats the query, so `/v1/manga?q=just a moment` was refused as a challenge. A page whose `<title>` ends in `- MyAnimeList.net` is no longer checked for them; every page fetched that day had such a title, and a block page does not. `cf-chl`, `challenge-platform` and `window.gokuProps =` still count anywhere.
+
+Since 2026-12-29 the same goes for the other markers (`cf-chl`, `challenge-platform`, `window.gokuProps =`): anybody can write them in the text of a profile, and one page read as a challenge now stops every profile page from being asked for.
 
 ## Last updates read from the lists (2026-12-24, #76)
 

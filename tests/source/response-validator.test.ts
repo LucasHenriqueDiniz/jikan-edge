@@ -41,6 +41,10 @@ describe('response validator', () => {
     expect(kind(page('Error', '<h1>Access Denied</h1>'))).toBe('suspicious');
     expect(kind(page('Search Manga - MyAnimeList.net', 'value="just a moment" Access Denied'))).toBe('success');
     expect(kind(page('Just a Moment | Manga - MyAnimeList.net'))).toBe('success');
+    // What anybody can write in the text of their own profile.
+    const about = 'window.gokuProps = 1 cf-chl challenge-platform';
+    expect(kind(page("tester's Profile - MyAnimeList.net", about))).toBe('success');
+    expect(kind(page('', about))).toBe('suspicious');
   });
 
   it('keeps a restricted-club notice to club pages', () => {

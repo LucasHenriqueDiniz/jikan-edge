@@ -49,6 +49,9 @@ function inMemoryStore(seed: { cacheEntries?: CacheEntry[]; catalogLists?: Recor
       isFresh(entry, now = new Date()) {
         return Date.parse(entry.expiresAt) > now.getTime();
       },
+      async remove(resourceKey) {
+        cacheEntries.delete(resourceKey);
+      },
       async recordFailedRefresh(resourceKey, fetchedAt, expiresAt) {
         const entry = cacheEntries.get(resourceKey);
         if (entry && entry.fetchedAt === fetchedAt && entry.expiresAt < expiresAt)
