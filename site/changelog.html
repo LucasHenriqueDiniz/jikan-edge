@@ -97,7 +97,7 @@
   <div class="doc">
 <section class="entry">
 <h2 id="2026-12-30"><a href="#2026-12-30">2026-12-30</a></h2>
-<p>Published version: to be confirmed (the profile pages MyAnimeList blocks).</p>
+<p>Published version: <code>b7d0f3e9</code> (the profile pages MyAnimeList blocks).</p>
 <h3 class="group-label changed">Changed</h3>
 <ul>
 <li><strong>A user route that MyAnimeList blocks answers at once.</strong> MyAnimeList has refused the profile pages to this server since 2026-12-07, and every request asked for them again. A refusal is now remembered for all users, for one minute at first and for up to 30 minutes while MyAnimeList keeps refusing. Then one request tries again, so these routes come back on their own when the block ends. It applies to <code>/v1/users/{username}</code>, <code>full</code>, <code>about</code>, <code>favorites</code>, <code>friends</code>, <code>clubs</code>, <code>reviews</code> and <code>recommendations</code>, and to the same routes at <code>/v4</code>. The codes, the messages, <code>X-Stale-Reason</code> and the formats do not change. <code>animelist</code>, <code>mangalist</code>, <code>statistics</code> and <code>userupdates</code> still refresh from MyAnimeList's official API. <em>Before:</em> <code>GET /v1/users/{username}/friends</code> → <code>502</code> after 0.6 to 0.9 s. <em>After:</em> the same <code>502</code>, without that wait.</li>
