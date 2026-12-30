@@ -6,11 +6,14 @@ import { PROFILE_BLOCK_KEY, ProfilePages } from '../../src/services/profile-page
 import { sqliteD1 } from '../helpers/sqlite-d1';
 
 // Issue #77: MyAnimeList challenges every profile page fetched from Cloudflare, so one challenge answers
-// for all of them for 30 minutes. Through the whole app, with the real schema and what it stored.
+// for all of them, for 1 minute at first and up to 30. Through the whole app, with the real schema and what it stored.
 const fixture = (name: string) => readFileSync(`tests/fixtures/users/${name}`, 'utf8');
 const html = (body: string, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html' } });
 const challenge = () => html(fixture('aws-waf-challenge.html'), 202);
 const friendsPage = () => html(fixture('friends-valid.html') + ' '.repeat(600));
+const profilePage = () => html(fixture('profile-real.html'));
+/** A page that takes a while, so that what else arrives meanwhile finds it on its way. */
+const later = (answer: () => Response) => new Promise<Response>((resolve) => setTimeout(() => resolve(answer()), 50));
 
 const START = Date.parse('2026-12-29T12:00:00.000Z');
 const minutes = (count: number) => vi.setSystemTime(START + count * 60_000);
@@ -43,7 +46,16 @@ const friends = (user: string) => get(`/v1/users/${user}/friends`);
 const blockRow = () =>
   DB.prepare('SELECT * FROM cache_entries WHERE resource_key = ?').bind(PROFILE_BLOCK_KEY).first<{
     fetched_at: string;
+    expires_at: string;
   }>();
+/** How long the stored challenge closes the profile pages. */
+const blockSeconds = async () => {
+  const row = await blockRow();
+  return row && (Date.parse(row.expires_at) - Date.parse(row.fetched_at)) / 1_000;
+};
+const afterTheBlock = async () => {
+  vi.setSystemTime(Date.parse((await blockRow())?.expires_at ?? '') + 1_000);
+};
 const leases = () =>
   DB.prepare("SELECT resource_key FROM refresh_leases WHERE resource_key LIKE 'user:%'").all<{
     resource_key: string;
@@ -137,26 +149,79 @@ describe('one challenge answers for every profile page', () => {
   });
 });
 
-describe('after 30 minutes', () => {
-  it('stays shut at 29 and lets a single request through at 31, however many arrive', async () => {
-    await friends('alice');
-    minutes(29);
-    await friends('bob');
-    expect(asked).toHaveLength(1);
-
-    minutes(31);
+describe('once the block expires', () => {
+  it('closes for twice as long after each challenged try, from 1 minute up to 30', async () => {
     const users = ['alice', 'bob', 'carol', 'dave', 'erin'];
-    const answers = await Promise.all(users.map(friends));
-    expect(asked).toHaveLength(2);
-    expect(answers.map(({ status }) => status)).toEqual([502, 502, 502, 502, 502]);
+    await friends('alice');
+    let shutAt = START;
+    for (const [tries, length] of [1, 2, 4, 8, 16, 30, 30].entries()) {
+      vi.setSystemTime(shutAt + length * 60_000 - 1_000);
+      expect((await friends('bob')).status).toBe(502);
+      expect(asked).toHaveLength(tries + 1);
 
-    // The one that tried was challenged, so the 30 minutes start again.
-    minutes(60);
-    await friends('bob');
-    expect(asked).toHaveLength(2);
-    minutes(62);
-    await friends('bob');
-    expect(asked).toHaveLength(3);
+      shutAt += length * 60_000 + 1_000;
+      vi.setSystemTime(shutAt);
+      const answers = await Promise.all(users.map(friends));
+      expect(answers.map(({ status }) => status)).toEqual([502, 502, 502, 502, 502]);
+      expect(asked).toHaveLength(tries + 2);
+    }
+  });
+
+  it('counts several challenges at the same time as one', async () => {
+    respond = () => later(challenge);
+    await Promise.all(['alice', 'bob', 'carol', 'dave', 'erin'].map(friends));
+
+    expect(asked).toHaveLength(5);
+    expect(await blockSeconds()).toBe(60);
+  });
+
+  it('starts from 1 minute again after a page has opened', async () => {
+    await friends('alice');
+    await afterTheBlock();
+    await friends('alice');
+    await afterTheBlock();
+    await friends('alice');
+    expect(await blockSeconds()).toBe(240);
+
+    await afterTheBlock();
+    respond = friendsPage;
+    expect((await friends('bob')).status).toBe(200);
+    expect(await blockRow()).toBeNull();
+
+    respond = challenge;
+    await friends('carol');
+    expect(await blockSeconds()).toBe(60);
+  });
+
+  it.each([
+    ['a user that does not exist', () => html('', 404)],
+    ['an error of MyAnimeList', () => html('', 503)],
+  ])('keeps the length the next challenge doubles after %s', async (_, answer) => {
+    await friends('alice');
+    await afterTheBlock();
+    await friends('alice');
+    await afterTheBlock();
+    const before = await blockRow();
+
+    respond = answer;
+    await friends('nobody');
+    expect(await blockRow()).toEqual(before);
+
+    respond = challenge;
+    await friends('carol');
+    expect(await blockSeconds()).toBe(240);
+  });
+
+  it('starts from 1 minute after a row with a date it cannot read', async () => {
+    await DB.prepare(
+      "INSERT INTO cache_entries(resource_key, expires_at, fetched_at, source_status, parser_version) VALUES (?,?,'','challenged','profile-block-v1')",
+    )
+      .bind(PROFILE_BLOCK_KEY, '2026-12-29T11:00:00.000Z')
+      .run();
+    await friends('alice');
+
+    expect(asked).toHaveLength(1);
+    expect(await blockSeconds()).toBe(60);
   });
 
   it('asks once when the same user is asked for twice at the same time', async () => {
@@ -213,6 +278,55 @@ describe('after 30 minutes', () => {
 
     respond = friendsPage;
     expect((await friends('bob')).status).toBe(200);
+    expect(await blockRow()).toBeNull();
+  });
+});
+
+describe('a request does not refuse itself', () => {
+  /**
+   * `/full` for a profile that expired a minute ago, with no copy of the favorites, just as the block
+   * expires: the profile is served and refreshed behind the response, and that refresh is the single try.
+   */
+  async function fullDuringItsOwnTry(first: () => Response, then = first) {
+    vi.setSystemTime(START - 6 * 3_600_000 - 60_000);
+    respond = profilePage;
+    expect((await get('/v1/users/alice')).status).toBe(200);
+    // Long enough before for any block to be over by now.
+    minutes(-31);
+    respond = challenge;
+    await friends('bob');
+    minutes(0);
+
+    asked = [];
+    let answered = 0;
+    respond = () => later(answered++ === 0 ? first : then);
+    const background: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (work: Promise<unknown>) => background.push(work), passThroughOnException() {} };
+    const full = await get('/v1/users/alice/full', {}, ctx as unknown as ExecutionContext);
+    await Promise.all(background);
+    return full;
+  }
+
+  it('waits for the try behind its own response, and answers when the page opens', async () => {
+    const full = await fullDuringItsOwnTry(profilePage);
+
+    expect(full.status).toBe(200);
+    expect(full.body).toHaveProperty('data.favorites');
+    expect(await blockRow()).toBeNull();
+  });
+
+  it('answers blocked, after one fetch, when that try is challenged', async () => {
+    const full = await fullDuringItsOwnTry(challenge);
+
+    expect(full.status).toBe(502);
+    expect(JSON.stringify(full.body)).toContain('has blocked profile pages');
+    expect(asked).toEqual(['/profile/alice']);
+  });
+
+  it('makes its own try when that one says nothing about the block', async () => {
+    const full = await fullDuringItsOwnTry(() => html('', 404), profilePage);
+
+    expect(full.status).toBe(200);
     expect(await blockRow()).toBeNull();
   });
 });
