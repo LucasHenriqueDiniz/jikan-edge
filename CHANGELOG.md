@@ -8,7 +8,7 @@ This file starts on 2026-07-30 and does not reconstruct earlier history.
 
 ## 2026-12-30
 
-Published version: to be confirmed (the profile pages MyAnimeList blocks).
+Published version: `b7d0f3e9` (the profile pages MyAnimeList blocks).
 
 ### Changed
 
