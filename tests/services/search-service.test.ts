@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { D1CatalogStore } from '../../src/adapters/d1-catalog-store';
+import { USER_SEARCH_PARSER_VERSION } from '../../src/domain/user-search';
 import type { CatalogSource } from '../../src/ports/driven/catalog-source.port';
 import { ServiceError } from '../../src/services/cacheable';
 import { SearchService } from '../../src/services/search.service';
-import { D1CatalogStore } from '../../src/adapters/d1-catalog-store';
 
 function stubDb() {
   const row = { first: async () => null, run: async () => ({ meta: { changes: 1 }, success: true }) };
@@ -138,6 +139,121 @@ describe('user search on an unrecognised page shape', () => {
     const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 1 } as never);
 
     await expect(service.users('nonexistent-shape', 1, 'req')).rejects.toBeInstanceOf(ServiceError);
+  });
+});
+
+describe('user search redirected to a challenged profile page', () => {
+  it('returns the user from the redirect URL with null avatarUrl and joinedAt and a short TTL', async () => {
+    const source: CatalogSource = {
+      getHtml: async (url: string) => ({
+        kind: 'suspicious' as const,
+        reason: 'challenge_or_login',
+        metadata: {
+          url,
+          finalUrl: 'https://myanimelist.net/profile/ZeroCrystal',
+          status: 403,
+          contentType: 'text/html',
+          durationMs: 1,
+          sizeBytes: 600,
+        },
+      }),
+    };
+    const catalog = new D1CatalogStore(stubDb());
+    const service = new SearchService(catalog, source, { catalogTtlSeconds: 3600 } as never);
+
+    const result = await service.users('zerocrysta', 1, 'req');
+
+    expect(result.data).toEqual([
+      {
+        username: 'ZeroCrystal',
+        url: 'https://myanimelist.net/profile/ZeroCrystal',
+        avatarUrl: null,
+        joinedAt: null,
+      },
+    ]);
+    expect(result.ttlSeconds).toBe(60);
+    expect(await catalog.catalogLists.get('catalog:search:users:zerocrysta:page:1')).toBeNull();
+  });
+
+  it('still throws 502 UPSTREAM_SUSPICIOUS when the challenge is not on a profile redirect', async () => {
+    const source: CatalogSource = {
+      getHtml: async (url: string) => ({
+        kind: 'suspicious' as const,
+        reason: 'challenge_or_login',
+        metadata: {
+          url,
+          finalUrl: 'https://myanimelist.net/users.php?q=ZeroCrystal',
+          status: 403,
+          contentType: 'text/html',
+          durationMs: 1,
+          sizeBytes: 600,
+        },
+      }),
+    };
+    const service = new SearchService(new D1CatalogStore(stubDb()), source, { catalogTtlSeconds: 3600 } as never);
+
+    await expect(service.users('ZeroCrystal', 1, 'req')).rejects.toMatchObject({
+      code: 'UPSTREAM_SUSPICIOUS',
+      status: 502,
+    });
+  });
+
+  it('keeps an existing stale cached result instead of replacing it with null fields', async () => {
+    const cached = [
+      {
+        username: 'ZeroCrystal',
+        url: 'https://myanimelist.net/profile/ZeroCrystal',
+        avatarUrl: 'https://cdn.myanimelist.net/images/userimages/1.jpg',
+        joinedAt: 'Jan 1, 2020',
+      },
+    ];
+    const source: CatalogSource = {
+      getHtml: async (url: string) => ({
+        kind: 'suspicious' as const,
+        reason: 'challenge_or_login',
+        metadata: {
+          url,
+          finalUrl: 'https://myanimelist.net/profile/ZeroCrystal',
+          status: 403,
+          contentType: 'text/html',
+          durationMs: 1,
+          sizeBytes: 600,
+        },
+      }),
+    };
+    const db = stubDb();
+    const store = new D1CatalogStore(db);
+    const cacheEntry = {
+      resourceKey: 'catalog:search:users:zerocrystal:page:1',
+      fetchedAt: '2026-12-01T00:00:00.000Z',
+      expiresAt: '2026-12-01T01:00:00.000Z',
+      sourceStatus: 'success' as const,
+      parserVersion: USER_SEARCH_PARSER_VERSION,
+    };
+    const fakeCatalog = {
+      catalogLists: {
+        get: async <T>(key: string) => (key === cacheEntry.resourceKey ? (cached as T) : null),
+        put: async () => {},
+      },
+      cacheEntries: {
+        get: async (key: string) => (key === cacheEntry.resourceKey ? cacheEntry : null),
+        put: async () => {},
+        isFresh: () => false,
+        recordFailedRefresh: async () => {},
+      },
+      refreshLeases: {
+        acquire: async () => true,
+        release: async () => {},
+      },
+    };
+    Object.assign(store, fakeCatalog);
+    const service = new SearchService(store, source, { catalogTtlSeconds: 3600 } as never);
+
+    const result = await service.users('ZeroCrystal', 1, 'req');
+
+    expect(result.data).toEqual(cached);
+    expect(result.stale).toBe(true);
+    expect(result.refreshFailed).toBe(true);
   });
 });
 

@@ -6,6 +6,18 @@ Changes that matter to anyone **consuming** the API. The technical detail behind
 
 This file starts on 2026-07-30 and does not reconstruct earlier history.
 
+## 2027-01-02
+
+Published version: to be confirmed.
+
+### Fixed
+
+- **Exact-match user searches no longer fail with `502` while MyAnimeList blocks profile pages.** When a search at
+  `/v1/users?q=` or `/v4/users?q=` matches a single user, MyAnimeList redirects to `/profile/{username}`, which
+  currently hits a bot challenge. On a cache miss, the route now answers `200` with that single user from the redirect
+  URL (`avatarUrl` and `joinedAt` as `null`) using a short 60-second `Cache-Control` lifetime instead of failing with
+  `502 UPSTREAM_SUSPICIOUS`. Existing cached entries with full profile details are kept as stale fallback.
+
 ## 2026-12-30
 
 Published version: `b7d0f3e9` (the profile pages MyAnimeList blocks).

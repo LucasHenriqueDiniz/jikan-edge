@@ -67,6 +67,7 @@
     <div class="side-list" id="side-list">
       <h2>Releases</h2>
 <ul>
+<li><a href="#2027-01-02">2027-01-02</a></li>
 <li><a href="#2026-12-30">2026-12-30</a></li>
 <li><a href="#2026-12-29">2026-12-29</a></li>
 <li><a href="#2026-12-27">2026-12-27</a></li>
@@ -95,6 +96,15 @@
     </div>
   </nav>
   <div class="doc">
+<section class="entry">
+<h2 id="2027-01-02"><a href="#2027-01-02">2027-01-02</a></h2>
+<p>Published version: to be confirmed.</p>
+<h3 class="group-label fixed">Fixed</h3>
+<ul>
+<li><strong>Exact-match user searches no longer fail with <code>502</code> while MyAnimeList blocks profile pages.</strong> When a search at <code>/v1/users?q=</code> or <code>/v4/users?q=</code> matches a single user, MyAnimeList redirects to <code>/profile/{username}</code>, which currently hits a bot challenge. On a cache miss, the route now answers <code>200</code> with that single user from the redirect URL (<code>avatarUrl</code> and <code>joinedAt</code> as <code>null</code>) using a short 60-second <code>Cache-Control</code> lifetime instead of failing with <code>502 UPSTREAM_SUSPICIOUS</code>. Existing cached entries with full profile details are kept as stale fallback.</li>
+</ul>
+</section>
+
 <section class="entry">
 <h2 id="2026-12-30"><a href="#2026-12-30">2026-12-30</a></h2>
 <p>Published version: <code>b7d0f3e9</code> (the profile pages MyAnimeList blocks).</p>
