@@ -17,12 +17,13 @@ import { parseCharacterSearch } from '../parsers/character-search.parser';
 import { ParserError } from '../parsers/html';
 import { parsePersonSearch } from '../parsers/person-search.parser';
 import { lastSearchPage, parseAnimeSearchResults, parseMangaSearchResults } from '../parsers/search.parser';
-import { parseUserSearch } from '../parsers/user-search.parser';
-import type { CatalogSource } from '../ports/driven/catalog-source.port';
+import { parseUserSearch, entrySchema as userSearchEntrySchema } from '../parsers/user-search.parser';
+import type { CatalogSource, SourceResult } from '../ports/driven/catalog-source.port';
 import type { CatalogStore } from '../ports/driven/catalog-store.port';
 import { SEARCH_PAGE_SIZE, searchUrl, userSearchUrl } from '../source/mal-urls';
 import {
   type CacheDeps,
+  isChallengedProfile,
   ServiceError,
   type ServiceResponse,
   sourceError,
@@ -406,6 +407,31 @@ function buildTitleSearchParams(
   return extra;
 }
 
+// Exact-match user searches redirect straight to `/profile/<username>`. When MyAnimeList challenges
+// that profile page, the redirect URL already names the matching user (issue #115).
+const PROFILE_REDIRECT_PATH = /^\/profile\/([^/]+)\/?$/;
+const CHALLENGED_PROFILE_REDIRECT_TTL_SECONDS = 60;
+
+function challengedRedirectUser(source: Exclude<SourceResult<string>, { kind: 'success' }>): UserSearchResult | null {
+  if (!isChallengedProfile(source) || !source.metadata.finalUrl) return null;
+  const match = new URL(source.metadata.finalUrl).pathname.match(PROFILE_REDIRECT_PATH);
+  if (!match?.[1]) return null;
+  let username: string;
+  try {
+    username = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+  const candidate = {
+    username,
+    url: `https://myanimelist.net/profile/${encodeURIComponent(username)}`,
+    avatarUrl: null,
+    joinedAt: null,
+  };
+  const parsed = userSearchEntrySchema.safeParse(candidate);
+  return parsed.success ? parsed.data : null;
+}
+
 export class SearchService {
   private readonly deps: CacheDeps;
   private readonly catalog: CatalogStore['catalogLists'];
@@ -559,45 +585,73 @@ export class SearchService {
     return this.search('manga', query, slice, filters, requestId, keep);
   }
 
-  users(rawQuery: string | undefined, page: number, requestId: string): Promise<ServiceResponse<UserSearchResult[]>> {
+  async users(
+    rawQuery: string | undefined,
+    page: number,
+    requestId: string,
+  ): Promise<ServiceResponse<UserSearchResult[]>> {
     const query = this.validateQuery(rawQuery);
     const cacheKey = `catalog:search:users:${query.toLowerCase()}:page:${page}`;
-    return withCache(
-      this.deps,
-      cacheKey,
-      this.config.catalogTtlSeconds,
-      USER_SEARCH_PARSER_VERSION,
-      () => this.catalog.get<UserSearchResult[]>(cacheKey),
-      async () => {
-        const source = await this.source.getHtml(userSearchUrl(query, page), []);
-        // "No users found" comes with a 404. Further out MAL stops paginating altogether and answers
-        // 400 (measured: `show=1008` is a 404, `show=2400` a 400), which past page 1 is the same end.
-        if (
-          source.kind === 'not_found' ||
-          (page > 1 && source.kind === 'upstream_error' && source.reason === 'bad_request')
-        ) {
-          return storeEmptyPage(this.catalog, cacheKey, USER_SEARCH_PARSER_VERSION);
-        }
-        if (source.kind !== 'success') throw sourceError(source);
-        let value: UserSearchResult[];
-        try {
-          value = parseUserSearch(source.value, query);
-        } catch (error) {
-          // Two legitimate shapes exist here (a results list, or an exact match redirecting straight
-          // to a single profile), so a blanket requiredMarkers check on getHtml would false-positive
-          // on whichever shape it didn't ask for. Anything that fails to parse as either is upstream
-          // behaving unexpectedly, not a bug on our side — the same 502 every other route gives for a
-          // suspicious response, instead of leaking a raw ParserError as a generic 500.
-          if (error instanceof ParserError)
-            throw sourceError({ kind: 'suspicious', reason: error.message, metadata: source.metadata });
-          throw error;
-        }
-        const fetchedAt = new Date().toISOString();
-        await this.catalog.put(cacheKey, value, fetchedAt, USER_SEARCH_PARSER_VERSION);
-        return value;
-      },
-      requestId,
-    );
+    let challengedRedirect: UserSearchResult[] | null = null;
+    try {
+      return await withCache(
+        this.deps,
+        cacheKey,
+        this.config.catalogTtlSeconds,
+        USER_SEARCH_PARSER_VERSION,
+        () => this.catalog.get<UserSearchResult[]>(cacheKey),
+        async () => {
+          const source = await this.source.getHtml(userSearchUrl(query, page), []);
+          // "No users found" comes with a 404. Further out MAL stops paginating altogether and answers
+          // 400 (measured: `show=1008` is a 404, `show=2400` a 400), which past page 1 is the same end.
+          if (
+            source.kind === 'not_found' ||
+            (page > 1 && source.kind === 'upstream_error' && source.reason === 'bad_request')
+          ) {
+            return storeEmptyPage(this.catalog, cacheKey, USER_SEARCH_PARSER_VERSION);
+          }
+          if (source.kind !== 'success') {
+            const redirectedUser = challengedRedirectUser(source);
+            if (redirectedUser) {
+              // Keep any previously stored full entry intact via withCache's stale fallback; only
+              // answer the redirect-derived match on a cold miss, without caching it long-term.
+              const existing = await this.catalog.get<UserSearchResult[]>(cacheKey);
+              if (existing === null) challengedRedirect = [redirectedUser];
+            }
+            throw sourceError(source);
+          }
+          let value: UserSearchResult[];
+          try {
+            value = parseUserSearch(source.value, query);
+          } catch (error) {
+            // Two legitimate shapes exist here (a results list, or an exact match redirecting straight
+            // to a single profile), so a blanket requiredMarkers check on getHtml would false-positive
+            // on whichever shape it didn't ask for. Anything that fails to parse as either is upstream
+            // behaving unexpectedly, not a bug on our side — the same 502 every other route gives for a
+            // suspicious response, instead of leaking a raw ParserError as a generic 500.
+            if (error instanceof ParserError)
+              throw sourceError({ kind: 'suspicious', reason: error.message, metadata: source.metadata });
+            throw error;
+          }
+          const fetchedAt = new Date().toISOString();
+          await this.catalog.put(cacheKey, value, fetchedAt, USER_SEARCH_PARSER_VERSION);
+          return value;
+        },
+        requestId,
+      );
+    } catch (error) {
+      if (challengedRedirect) {
+        return {
+          data: challengedRedirect,
+          cached: false,
+          stale: false,
+          refreshFailed: false,
+          fetchedAt: new Date().toISOString(),
+          ttlSeconds: CHALLENGED_PROFILE_REDIRECT_TTL_SECONDS,
+        };
+      }
+      throw error;
+    }
   }
 
   async characters(
